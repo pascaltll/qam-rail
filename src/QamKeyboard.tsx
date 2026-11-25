@@ -1,12 +1,12 @@
 // Teclado en español para las apps de escritorio, a pantalla grande (ver BigKeyboardPage). Cada tecla se manda a la app de delante
 // (backend `desktop_key`); como la app queda debajo, una línea muestra lo escrito. Nunca se registra lo que escribes.
-// Distribución como un teclado real (filas escalonadas, 15 unidades de ancho, flechas siempre a mano, atajos plegados en "Más")
+// Rejilla de 10 columnas (las filas no se escalonan, para que ↑/↓ de la cruceta suban y bajen recto, como en el teclado de Xbox); flechas, Ctrl, AltGr y atajos en «Más»
 // y manejable con el mando: X = borrar, Y = espacio, Start (menú) = Intro, B = cerrar.
 import { Focusable } from "@decky/ui";
 import { useEffect, useRef, useState, type FC, type ReactNode } from "react";
 
 import { kbNote } from "./keyboard";
-import { ROWS, SYMBOL_ROWS, keyChar, mirror, padAction, type Key } from "./keyboardLayout";
+import { MAIN_LAYOUT, ROWS, SYMBOL_LAYOUT, SYMBOL_ROWS, keyChar, mirror, padAction, type ActId, type Cell, type Key } from "./keyboardLayout";
 import { createRepeater } from "./keyRepeat";
 import { desktopKey, qamEvent } from "./qamDesktop";
 import { COLORS, Chip, Row } from "./ui";
@@ -32,8 +32,6 @@ const Hold: FC<{ w?: number; fire: () => void; children: ReactNode }> = ({ w = 1
 
 const SHORTCUTS: Array<[label: string, key: string]> = [["Todo", "a"], ["Copiar", "c"], ["Pegar", "v"], ["Cortar", "x"], ["Deshacer", "z"], ["Dirección", "l"], ["Pestaña +", "t"], ["Cerrar pestaña", "w"]];
 const GAP = 4;
-/** Hueco sin tecla (da el escalón de las filas); no recibe foco. */
-const Gap: FC<{ w: number }> = ({ w }) => <div style={{ flex: w, minWidth: 0 }} />;
 
 export const PanelKeyboard: FC<{ notify?: (t: string) => void; onClose?: () => void }> = ({ notify, onClose }) => {
   const [shift, setShift] = useState(false);
@@ -96,6 +94,25 @@ export const PanelKeyboard: FC<{ notify?: (t: string) => void; onClose?: () => v
   /** Tecla de acción que se repite al mantenerla. */
   const rep = (w: number, label: ReactNode, key_: string): ReactNode => <Hold key={key_} w={w} fire={() => send({ key: key_ })}><Chip onClick={() => send({ key: key_ })}>{label}</Chip></Hold>;
   const row = (items: ReactNode[], k: string) => <Row key={k} gap={GAP}>{items}</Row>;
+  /** Mayús como en el móvil: un toque = una letra; otro toque seguido = Bloq Mayús; otro = apagado. */
+  const tapShift = () => { if (caps) setCaps(false); else if (shift) { setShift(false); setCaps(true); } else setShift(true); };
+  /** Una acción de la rejilla (Mayús, borrar, espacio, Intro, 123/ABC, Más, coma, punto, cursor). */
+  const cellAct = (a: ActId, w: number): ReactNode => {
+    switch (a) {
+      case "shift": return key(w, <Chip active={layer} onClick={tapShift}>{big(caps ? "⇪" : "⇧")}</Chip>, "shift");
+      case "bksp": return rep(w, big("⌫"), "BackSpace");
+      case "sym": return key(w, <Chip onClick={() => setSymbols(true)}>123</Chip>, "sym");
+      case "abc": return key(w, <Chip active onClick={() => setSymbols(false)}>ABC</Chip>, "abc");
+      case "more": return key(w, <Chip active={more} onClick={() => setMore(!more)}>{more ? "Menos" : "Más"}</Chip>, "more");
+      case "space": return key(w, <Chip onClick={() => send({ text: " " })}>Espacio</Chip>, "space");
+      case "enter": return act(w, "Intro", "Return");
+      case "comma": return key(w, <Chip onClick={() => send({ text: "," })}>{big(",")}</Chip>, "comma");
+      case "dot": return key(w, <Chip onClick={() => send({ text: "." })}>{big(".")}</Chip>, "dot");
+      case "left": return rep(w, big("←"), "Left");
+      case "right": return rep(w, big("→"), "Right");
+    }
+  };
+  const cells = (cs: Cell[]): ReactNode[] => cs.flatMap((c) => ("act" in c ? [cellAct(c.act, c.w)] : ROWS[c.row].map((kk) => ch(kk, c.row === 2 && kk[0] === "g"))));
 
   return (
     <Focusable
@@ -116,29 +133,20 @@ export const PanelKeyboard: FC<{ notify?: (t: string) => void; onClose?: () => v
       </div>
       {symbols ? (
         <>
-          {SYMBOL_ROWS.map((r, i) => row([...r.map((c) => key(1, <Chip compact={false} autoFocus={i === 0 && c === "1"} onClick={() => send({ text: c })}>{big(c)}</Chip>, c)), ...(i === 0 ? [rep(2, big("⌫"), "BackSpace")] : [])], `s${i}`))}
-          {row([
-            key(2, <Chip active onClick={() => setSymbols(false)}>ABC</Chip>, "abc"),
-            key(8, <Chip onClick={() => send({ text: " " })}>Espacio</Chip>, "space"),
-            act(2, "Intro", "Return"),
-            rep(1, big("←"), "Left"), rep(1, big("→"), "Right"),
-          ], "sr5")}
+          {SYMBOL_ROWS.map((r, i) => row(r.map((c) => key(1, <Chip compact={false} autoFocus={i === 0 && c === "1"} onClick={() => send({ text: c })}>{big(c)}</Chip>, c)), `s${i}`))}
+          {row(cells(SYMBOL_LAYOUT), "sr5")}
         </>
       ) : (<>
-      {row([...ROWS[0].map((k) => ch(k)), rep(2, big("⌫"), "BackSpace")], "r1")}
-      {row([act(1.5, "Tab", "Tab"), ...ROWS[1].map((k) => ch(k)), <Gap key="g" w={2.5} />], "r2")}
-      {row([key(1.75, <Chip active={caps} onClick={() => setCaps(!caps)}>Bloq</Chip>, "caps"), ...ROWS[2].map((k) => ch(k, k[0] === "g")), act(3.25, "Intro", "Return")], "r3")}
-      {row([key(2.25, <Chip active={shift} onClick={() => setShift(!shift)}>Mayús</Chip>, "shift"), ...ROWS[3].map((k) => ch(k)), key(2.75, <Chip active={more} onClick={() => setMore(!more)}>{more ? "Menos" : "Más"}</Chip>, "more")], "r4")}
-      {row([
-        key(1.5, <Chip active={ctrl} onClick={() => setCtrl(!ctrl)}>Ctrl</Chip>, "ctrl"),
-        key(1.5, <Chip active={alt} onClick={() => setAlt(!alt)}>AltGr</Chip>, "alt"),
-        key(8, <Chip onClick={() => send({ text: " " })}>Espacio</Chip>, "space"),
-        rep(1, big("←"), "Left"), rep(1, big("↑"), "Up"), rep(1, big("↓"), "Down"), rep(1, big("→"), "Right"),
-        key(1.5, <Chip onClick={() => setSymbols(true)}>123</Chip>, "sym"),
-      ], "r5")}
+        {MAIN_LAYOUT.map((r, i) => row(cells(r), `r${i}`))}
       </>)}
       {!symbols && more && (
         <>
+          {row([
+            act(1, "Tab", "Tab"),
+            key(1, <Chip active={ctrl} onClick={() => setCtrl(!ctrl)}>Ctrl</Chip>, "ctrl"),
+            key(1, <Chip active={alt} onClick={() => setAlt(!alt)}>AltGr</Chip>, "alt"),
+            rep(1, big("←"), "Left"), rep(1, big("↑"), "Up"), rep(1, big("↓"), "Down"), rep(1, big("→"), "Right"),
+          ], "mv")}
           {row(SHORTCUTS.map(([label, k]) => key(1, <Chip compact onClick={() => send({ text: k, ctrl: true })}>{label}</Chip>, k)), "sc")}
           {row([["Esc", "Escape"], ["Inicio", "Home"], ["Fin", "End"], ["Re Pág", "Prior"], ["Av Pág", "Next"], ["Supr", "Delete"]].map(([label, k]) => key(1, <Chip compact onClick={() => send({ key: k })}>{label}</Chip>, k)), "nv")}
         </>

@@ -1,5 +1,24 @@
 import { describe, it, expect } from "vitest";
-import { ROWS, keyChar, mirror } from "../src/keyboardLayout";
+import { ROWS, keyChar, mirror, MAIN_LAYOUT, SYMBOL_LAYOUT, SYMBOL_ROWS as SYM, GRID_COLS, layoutWidth } from "../src/keyboardLayout";
+
+describe("teclado en rejilla (dev.119)", () => {
+  it("todas las filas de la página de letras y la de símbolos suman las mismas columnas (↑/↓ van rectos)", () => {
+    for (const r of MAIN_LAYOUT) expect(layoutWidth(r)).toBe(GRID_COLS);
+    expect(layoutWidth(SYMBOL_LAYOUT)).toBe(GRID_COLS);
+    for (const r of SYM) expect(r.length).toBe(GRID_COLS);
+  });
+  it("las cinco filas existen y la última lleva espacio, Intro, 123 y Más", () => {
+    expect(MAIN_LAYOUT).toHaveLength(5);
+    const acts = MAIN_LAYOUT[4].flatMap((c) => ("act" in c ? [c.act] : []));
+    for (const a of ["sym", "more", "space", "enter"]) expect(acts).toContain(a);
+    expect(MAIN_LAYOUT[3].some((c) => "act" in c && c.act === "bksp")).toBe(true);
+  });
+  it("«.» y «,» están en la página de letras (no en la de símbolos) y ¿ ¡ en la de símbolos", () => {
+    const acts = MAIN_LAYOUT.flat().flatMap((c) => ("act" in c ? [c.act] : []));
+    expect(acts).toContain("comma"); expect(acts).toContain("dot");
+    expect(SYM.flat()).toContain("¿"); expect(SYM.flat()).toContain("¡");
+  });
+});
 
 describe("teclado del panel (español)", () => {
   it("tiene las 26 letras y la ñ, y cada tecla es un solo carácter por capa", () => {
@@ -8,7 +27,7 @@ describe("teclado del panel (español)", () => {
     for (const k of flat) for (const v of k.filter((x): x is string => !!x)) expect([...v].length).toBe(1);
   });
   it("Mayús, AltGr y su orden", () => {
-    const dos = ROWS[0][2];
+    const dos = ROWS[0][1];
     expect(keyChar(dos, false, false)).toBe("2");
     expect(keyChar(dos, true, false)).toBe('"');
     expect(keyChar(dos, false, true)).toBe("@");
@@ -35,7 +54,7 @@ describe("teclado grande: símbolos y mando", () => {
     for (const c of flat) expect([...c].length).toBe(1);
     expect(new Set(flat).size).toBe(flat.length);
     for (const d of "0123456789") expect(flat).toContain(d);
-    for (const c of "@#$%&*()[]{}<>/\\!?.,:;'\"") expect(flat).toContain(c);
+    for (const c of "@#$%&*()[]{}<>/\\!?:;'\"") expect(flat).toContain(c);
   });
   it("LT=Mayús, RT=símbolos, L3=Bloq, LB/RB=cursor; el resto no se toca", () => {
     expect(padAction(7)).toEqual({ kind: "shift" });
