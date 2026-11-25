@@ -1,5 +1,8 @@
 # Cambios
 
+## dev.129
+- **La gota de arriba y la de abajo se dibujaban a medias (`py_modules/qam_edgefx.py`).** Causa: para esos bordes las filas se calculaban con `bisect_right` mal usado (la mitad derecha de la campana salía vacía, sin suavizado). Ahora se dibuja como la del lado izquierdo y se traspone (abajo, con las filas al revés): misma forma y mismo suavizado en los cuatro bordes; 0,8 ms por fotograma. Prueba nueva: arriba/abajo son la traspuesta exacta de izquierda. Medido en la Ally con los gestos reales de dev.128: 13 gestos reconocidos, cambio de app en 75–128 ms (`edge.cambiado`).
+
 ## dev.128
 - **Los gestos de borde ahora vienen encendidos y «cambiar app» funciona (`main.py`, `py_modules/qam_pad.py`, `py_modules/qam_edge.py`, `src/edgeGestures.ts`).**
   - **Por qué «no se ve ningún indicador» (medido el 25-nov 14:20):** `touch-scroll.json` tenía `"edges": {}` sin `"on"`, es decir, apagados (dev.125 los dejaba apagados por defecto y el ajuste solo aparece con el táctil encendido); además la acción «cambiar app» (`switcher`) estaba sin conectar, así que aunque se activaran no cambiaba nada. La gota SÍ se dibuja en la Ally: se probó con `EdgeFx` sobre gamescope real (`gamescopectl screenshot`: gota azul clara con la app visible alrededor, transparencia por píxel correcta).

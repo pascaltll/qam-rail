@@ -5,7 +5,6 @@ que respete la transparencia por píxel (si no, se vería un rectángulo)."""
 from __future__ import annotations
 
 import ctypes
-from bisect import bisect_right
 
 MAXD = 110        # profundidad máxima de la gota al llegar el dedo a `min_dist` (px)
 SPAN = 260        # mitad del largo de la ventana a lo largo del borde (px)
@@ -40,19 +39,19 @@ def render(edge: str, prof: list, thick: int, color: tuple = BASE) -> bytes:
             body = solid * max(0, d - 1) + (half if d > 0 else b"") + clear * (thick - d)
             rows.append(body if edge == "left" else _mirror(body))
         return b"".join(rows)
+    # arriba/abajo: se dibuja como «izquierda» y se traspone (fila de la imagen = distancia al borde); abajo es lo mismo con las filas al revés
     n = len(prof)
-    c = max(range(n), key=lambda i: prof[i]) if n else 0
-    left = prof[:c + 1]                      # no decreciente
-    right_neg = [-v for v in prof[c:]]       # no decreciente
+    side = render("left", prof, thick, color)
+    stride = thick * 4
+    out = []
     for y in range(thick):
-        yy = y if edge == "top" else thick - 1 - y
-        lo = bisect_right(left, yy)
-        hi = c + len(right_neg) - bisect_right(right_neg, -yy) if prof and prof[c] > yy else lo
-        if not prof or prof[c] <= yy or lo > hi:
-            rows.append(clear * n)
-        else:
-            rows.append(clear * lo + solid * (hi - lo + 1) + clear * (n - hi - 1))
-    return b"".join(rows)
+        row = bytearray(n * 4)
+        for ch in range(4):
+            row[ch::4] = side[y * 4 + ch::stride]
+        out.append(bytes(row))
+    if edge == "bottom":
+        out.reverse()
+    return b"".join(out)
 
 
 def _mirror(row: bytes) -> bytes:
