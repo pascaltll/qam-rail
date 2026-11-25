@@ -50,8 +50,11 @@ const top=o=>Object.keys(o).sort((a,b)=>o[b]-o[a])[0]||null;
 return JSON.stringify({tag:e.tagName,cls:c,t:tx.slice(0,40),largo:tx.length,x:Math.round(r.x/10),y:Math.round(r.y/10),w:Math.round(r.width/10),h:Math.round(r.height/10),
 ae:document.activeElement===e||e.contains(document.activeElement),vis:{p:p,tapa:top(tapa),recorta:top(recorta)}})})()"""
 JS_QAM_ABRIR = """(()=>{const w=window.SteamUIStore&&window.SteamUIStore.GetFocusedWindowInstance&&window.SteamUIStore.GetFocusedWindowInstance();
-const ms=w&&w.MenuStore;if(!ms)return JSON.stringify({ok:false,motivo:'sin MenuStore'});
-try{ms.OpenQuickAccessMenu();return JSON.stringify({ok:true,via:'OpenQuickAccessMenu'})}catch(e){return JSON.stringify({ok:false,motivo:String(e)})}})()"""
+const ms=w&&w.MenuStore;
+try{if(ms){ms.OpenQuickAccessMenu();return JSON.stringify({ok:true,via:'MenuStore'})}
+/* con una app de escritorio (capa X) delante Steam no tiene ventana enfocada: se usa la misma via que el plugin y «Probar transiciones» */
+const n=window.DFL&&window.DFL.Navigation;if(n&&n.OpenQuickAccessMenu){n.OpenQuickAccessMenu();return JSON.stringify({ok:true,via:'DFL.Navigation'})}
+return JSON.stringify({ok:false,motivo:'sin MenuStore ni DFL.Navigation'})}catch(e){return JSON.stringify({ok:false,motivo:String(e)})}})()"""
 JS_QAM_CERRAR = """(()=>{try{if(window.__qamRailCloseModal){window.__qamRailCloseModal();return JSON.stringify({ok:true,via:'__qamRailCloseModal'})}
 const n=window.DFL&&window.DFL.Navigation;if(n&&n.CloseSideMenus){n.CloseSideMenus();return JSON.stringify({ok:true,via:'CloseSideMenus'})}
 return JSON.stringify({ok:false,motivo:'sin funcion para cerrar'})}catch(e){return JSON.stringify({ok:false,motivo:String(e)})}})()"""
