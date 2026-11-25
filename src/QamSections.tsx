@@ -685,14 +685,20 @@ export const PanelSaver: FC = () => {
   );
 };
 
-/** Grupo plegado: una fila (título · resumen · flecha) que al abrirse muestra lo de dentro. Lo poco usado va aquí. */
+/** Grupo plegado: una fila (icono · título · resumen · flecha) con el mismo tamaño y tipografía que los accesos directos (`Shortcut`); al abrirse muestra lo de dentro. Lo poco usado va aquí. */
 export const Fold: FC<{ label: string; hint: string; icon?: string; help?: string; children: ReactNode }> = ({ label, hint, icon, help, children }) => {
   const [open, setOpen] = useState(false);
+  const tap = useTap(() => setOpen(!open));
+  const [f, setF] = useState(false);
   return (
     <>
-      <div style={{ ...cardStyle, padding: "4px 12px" }} {...(help ? { "data-qr-help": help } : {})}>
-        <SmallRow open={open} onOpen={() => setOpen(!open)} label={label} value={open ? "" : hint} icon={icon} />
-      </div>
+      <Focusable data-qr="item" noFocusRing onActivate={tap} onClick={tap} onGamepadFocus={() => setF(true)} onGamepadBlur={() => setF(false)} {...(help ? { "data-qr-help": help } : {})}
+        style={{ ...cardStyle, flexDirection: "row", alignItems: "center", gap: 10, height: 46, padding: "0 14px", ...focusRing(f) }}>
+        {icon && <Icon d={icon} size={18} color={COLORS.muted} />}
+        <span style={{ flexGrow: 1, flexShrink: 0, fontSize: 14, whiteSpace: "nowrap" }}>{label}</span>
+        {!open && <span style={{ fontSize: 12, color: COLORS.muted, whiteSpace: "nowrap", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" }}>{hint}</span>}
+        <Icon d={open ? "M6 15l6-6 6 6" : "M6 9l6 6 6-6"} size={18} color={COLORS.muted} />
+      </Focusable>
       {open && children}
     </>
   );

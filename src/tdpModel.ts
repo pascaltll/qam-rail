@@ -44,7 +44,7 @@ export interface TdpView {
   floor: number | null; // minimo real del equipo si es mayor que el minimo pedible
 }
 
-const BUILTIN_LABEL: Record<string, string> = { quiet: "Eco", balanced: "Equilibrado", turbo: "Máx" };
+const BUILTIN_LABEL: Record<string, string> = { quiet: "Eco", balanced: "Balance", turbo: "Máx" };
 
 export function clampW(w: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, Math.round(w)));

@@ -1,5 +1,12 @@
 # Cambios
 
+## dev.136
+- **Retoques tras ver dev.135 en la Ally (capturas reales con el tema Hooandee):**
+  - **Filas plegables iguales que los accesos directos (`src/QamSections.tsx`):** «Sistema y versión» se partía en dos líneas y las filas plegables no se parecían a «Apariencia» o «Panel de Control». `Fold` ahora tiene el mismo alto (46 px), tipografía (14 px, una línea) y flecha que `Shortcut`; el resumen se recorta con «…» en vez de empujar el título.
+  - **Botón de acción de las listas de Wi‑Fi y Bluetooth (`src/QamNetwork.tsx`):** «Conectar» pasa de texto suelto de acento a botón (pastilla con relleno de acento); «Desconectar» y el estado ocupado, pastilla neutra con contorno. Se distingue la acción principal de la secundaria.
+  - **Preajuste de potencia «Equilibrado» → «Balance» (`tdpModel.ts`, `panelBridge.ts`, ayuda):** en la barra de potencia se veía «Equilibra… 15» recortado junto a Steam, Eco y Máx.
+  - Visto en capturas: Inicio, Rendimiento, Imagen y sonido y Más ya con los grupos plegados (limpios). El texto inglés «MENU»/«BACK» de la barra inferior es de la leyenda de Steam, no nuestro. **Sin confirmar:** el aspecto del botón «Conectar» y del chip «Balance».
+
 ## dev.135
 - **Secciones más limpias: lo menos usado va en grupos plegables (`src/QamSections.tsx`, `src/Qam.tsx`).** Mismo criterio que Inicio (dev.134), con el `Fold` de siempre (cerrado al abrir el panel):
   - **Rendimiento:** «Escalado» (escalador, filtro y nitidez; en el panel sin juego, el aviso «se ajusta por juego»). El límite de FPS y la potencia siguen a la vista.

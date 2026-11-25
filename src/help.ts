@@ -29,7 +29,7 @@ export const HELP: Record<string, HelpEntry> = {
   ] },
   potencia: { title: "Potencia", text: [
     "Los vatios que puede gastar el procesador. Más vatios = más FPS, más calor y menos batería.",
-    "Arrastra la barra o usa los atajos (Eco, Equilibrado, Máx).",
+    "Arrastra la barra o usa los atajos (Eco, Balance, Máx).",
     "Manual: tú eliges. Auto: Panel los ajusta para llegar a la meta de FPS. Descargas: lo mínimo, para bajar cosas.",
     "Si dice «Aplicado X W» distinto de lo pedido, el equipo no permite menos ahora (con cargador suele tener un mínimo más alto).",
   ] },
