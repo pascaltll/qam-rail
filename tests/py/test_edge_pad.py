@@ -96,3 +96,16 @@ swipe(r, ts, mid)
 assert seen == [], seen
 qam_edgefx.EdgeFx = orig
 print("ok fx")
+
+# dev.128: con `edges` vacío ({}) los gestos están encendidos (los apaga {"on": false}); sin la clave, apagados
+r, ts, logs, evs = make({})
+swipe(r, ts, down)
+assert [d["action"] for e, d in evs if e == "edge.action"] == ["qam"]
+r, ts, logs, evs = make({"on": False})
+swipe(r, ts, down)
+assert not [e for e in evs if e[0] == "edge.action"]
+# los lados cambian de app por defecto
+r, ts, logs, evs = make({})
+swipe(r, ts, [(5 + i * 30, 540) for i in range(14)])
+assert [(d["edge"], d["action"]) for e, d in evs if e == "edge.action"] == [("left", "switcher")]
+print("ok dev.128")

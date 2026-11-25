@@ -6,7 +6,7 @@ export interface EdgeState { on: boolean; table: EdgeTable }
 
 export const EDGES: readonly Edge[] = ["top", "bottom", "left", "right"];
 /** Acciones que de verdad ejecuta la interfaz hoy; el resto el backend solo las anota, así que no se ofrecen al ciclar. */
-export const EDGE_CYCLE: readonly EdgeAction[] = ["none", "qam", "keyboard"];
+export const EDGE_CYCLE: readonly EdgeAction[] = ["none", "qam", "keyboard", "switcher"];
 const EDGE_NAME: Record<Edge, string> = { top: "Arriba", bottom: "Abajo", left: "Izquierda", right: "Derecha" };
 const ACTION_NAME: Record<EdgeAction, string> = { none: "nada", qam: "QAM", keyboard: "teclado", switcher: "cambiar app", back: "atrás", home: "inicio", notifications: "avisos" };
 

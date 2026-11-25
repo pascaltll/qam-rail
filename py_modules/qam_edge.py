@@ -12,7 +12,7 @@ from dataclasses import dataclass, field
 
 EDGES = ("top", "bottom", "left", "right")
 ACTIONS = ("none", "qam", "keyboard", "switcher", "back", "home", "notifications")
-DEFAULT_TABLE = {"top": "qam", "bottom": "switcher", "left": "back", "right": "none"}   # propuesta; pendiente de que Carlos la confirme
+DEFAULT_TABLE = {"top": "qam", "bottom": "none", "left": "switcher", "right": "switcher"}   # dev.128: arriba QAM, los lados cambian de app; abajo nada (barras de vídeo)
 
 
 @dataclass

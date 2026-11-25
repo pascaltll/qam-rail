@@ -1,5 +1,11 @@
 # Cambios
 
+## dev.128
+- **Los gestos de borde ahora vienen encendidos y «cambiar app» funciona (`main.py`, `py_modules/qam_pad.py`, `py_modules/qam_edge.py`, `src/edgeGestures.ts`).**
+  - **Por qué «no se ve ningún indicador» (medido el 25-nov 14:20):** `touch-scroll.json` tenía `"edges": {}` sin `"on"`, es decir, apagados (dev.125 los dejaba apagados por defecto y el ajuste solo aparece con el táctil encendido); además la acción «cambiar app» (`switcher`) estaba sin conectar, así que aunque se activaran no cambiaba nada. La gota SÍ se dibuja en la Ally: se probó con `EdgeFx` sobre gamescope real (`gamescopectl screenshot`: gota azul clara con la app visible alrededor, transparencia por píxel correcta).
+  - **Cambios:** gestos encendidos salvo `{"edges": {"on": false}}` (el interruptor del cajón de apps sigue mandando); tabla por defecto: arriba QAM, izquierda y derecha **cambiar app**, abajo nada. `_edge_switch` elige la app de escritorio abierta más reciente que no es la de delante (MRU como Alt+Tab, se actualiza en cada `desktop_run`) y la muestra con el mismo camino que el cajón de apps; con una sola app abierta vuelve a Steam. Anota `edge.cambiar` y `edge.cambiado` (ms) en `timeline.log`. El ciclo del botón de cada borde en el cajón: Nada → QAM → Teclado → Cambiar app.
+  - Sin confirmar con el dedo real: que el gesto se reconozca en cada app y cuánto tarda el cambio (`edge.cambiado`).
+
 ## dev.127
 - **Cambiar de app volvía a la anterior: abrir Stremio se llevaba la ventana de Firefox (`main.py`, `py_modules/qam_desktop.py`).**
   - **Causa (medida el 25-nov 14:07 en `desktop-tag.log` y `timeline.log`):** el vigilante de marcado de Stremio tenía como «clases conocidas» `['Navigator','firefox']` y marcó la ventana `0x3400016` de Firefox con el `STEAM_GAME` de Stremio. Con dos vigilantes vivos a la vez (Firefox y Stremio, ~20 s) cada uno reafirmaba su app en la capa base cada ~3,5 s, y `GAMESCOPECTRL_BASELAYER_APPID` saltaba `[Firefox, Stremio]` ↔ `[Stremio, Firefox]` una vez por segundo (el `foco` del `estado` alternaba igual). Es lo que se veía como «cambia pero regresa a la anterior» y «tarda en cambiar».

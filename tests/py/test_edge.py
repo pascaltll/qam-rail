@@ -58,7 +58,7 @@ assert last(run(r, line(5, 500, 400, 500)))[1]["edge"] == "left"
 
 # --- tabla de acciones
 t = e.GestureTable()
-assert t.resolve("top") == "qam" and t.resolve("right") == "none"
+assert t.resolve("top") == "qam" and t.resolve("right") == "switcher" and t.resolve("bottom") == "none"
 t.set("right", "keyboard"); assert t.resolve("right") == "keyboard"
 assert t.resolve("top", blocked={"top"}) == "none"                                          # la app reserva su borde
 for bad in (("arriba", "qam"), ("top", "volar")):

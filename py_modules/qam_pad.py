@@ -1252,7 +1252,7 @@ class PadRunner:
     def _edge_state(self, ts: "TouchScroll", cfg: dict):
         """Reconocedor de gestos de borde de este táctil, o None si están apagados (`edges` en touch-scroll.json: {"on": true, "table": {...}})."""
         ec = cfg.get("edges") if isinstance(cfg, dict) else None
-        if qam_edge is None or not isinstance(ec, dict) or not ec.get("on"):
+        if qam_edge is None or not isinstance(ec, dict) or not ec.get("on", True):
             self._edge.clear()
             return None
         sig = json.dumps(ec, sort_keys=True)

@@ -247,8 +247,7 @@ class Plugin:
             res["text"] = bool(cfg.get("text", False))
             if isinstance(cfg.get("px"), (int, float)):
                 res["px"] = cfg["px"]
-            if isinstance(cfg.get("edges"), dict):
-                res["edges"] = cfg["edges"]
+            res["edges"] = cfg["edges"] if isinstance(cfg.get("edges"), dict) else {}   # encendidos salvo que se apaguen en el ajuste
         tag = why or ("activo, modo completo" if res and res.get("full") else "activo, modo scroll")
         if tag != getattr(self, "_touch_why", None):
             self._touch_why = tag
@@ -437,6 +436,31 @@ class Plugin:
                 pass
         return {"ok": qam_pad is not None, "on": bool(cfg.get("on", True)), "full": bool(cfg.get("full", False)), "text": bool(cfg.get("text", False))}
 
+    async def _edge_switch(self) -> None:
+        """Gesto «cambiar app»: la app de escritorio abierta más reciente que no es la de delante (como Alt+Tab); si no hay otra, vuelve a Steam."""
+        if getattr(self, "_edge_busy", False):
+            return
+        self._edge_busy = True
+        t0 = time.monotonic()
+        try:
+            keys = [str(k) for k in (await self.desktop_running()).get("keys", []) if not str(k).startswith("qam:")]
+            x = await self._kx()
+            gid = (x.cardinals("GAMESCOPE_FOCUSED_APP") or [None])[0]
+            front = next((k for k in keys if qam_desktop.app_gameid(k) == gid), None)
+            mru = getattr(self, "_app_mru", [])
+            order = [k for k in mru if k in keys] + [k for k in keys if k not in mru]
+            target = next((k for k in order if k != front), None)
+            self._tl("edge.cambiar", de=str(front)[:30], a=str(target)[:30], apps=len(keys))
+            if target:
+                await self.desktop_run(target)
+            elif front:
+                await self.desktop_home()
+            self._tl("edge.cambiado", ms=round((time.monotonic() - t0) * 1000))
+        except Exception as e:  # noqa: BLE001
+            self._pad_log(f"gesto de borde: no se pudo cambiar de app ({e!r})")
+        finally:
+            self._edge_busy = False
+
     async def pad_edges(self, on=None, table=None) -> dict:
         """Gestos de borde del táctil (apagados por defecto): «on» y «table» {borde: acción}. Devuelve el estado guardado."""
         cfg = dict(self._touch_file())
@@ -452,9 +476,9 @@ class Plugin:
             self._touch_cache = None
         except OSError:
             pass
-        table = {"top": "qam", "bottom": "switcher", "left": "back", "right": "none"}   # = qam_edge.DEFAULT_TABLE
+        table = {"top": "qam", "bottom": "none", "left": "switcher", "right": "switcher"}   # = qam_edge.DEFAULT_TABLE
         table.update(ed.get("table") or {})
-        return {"on": bool(ed.get("on", False)), "table": table}
+        return {"on": bool(ed.get("on", True)), "table": table}
 
     async def _pad_env(self) -> tuple:
         _prefix, seen = await self._user_session()
@@ -1622,6 +1646,8 @@ class Plugin:
             self._ui()["combo_at"] = time.time()
         self._tl(ev, **data)
         if ev == "edge.action":   # gesto de borde del táctil: la acción la ejecuta la interfaz (qam, teclado); el resto aún no está conectado
+            if data.get("action") == "switcher":
+                asyncio.ensure_future(self._edge_switch())
             what = {"qam": ("qam_trans", "qam_open"), "keyboard": ("qam_kb",)}.get(data.get("action"))
             if what:
                 try:
@@ -1991,6 +2017,7 @@ class Plugin:
             self._tl("app.abrir_fallo", app=str(key)[:30], error=str(pl.get("error"))[:50])
             return pl
         self._tl("app.abrir", app=str(key)[:30])
+        self._app_mru = [str(key)] + [k for k in getattr(self, "_app_mru", []) if k != str(key)][:8]
         await self._vigilante_start(str(key))
         log = _path("desktop-run.log")
         try:
