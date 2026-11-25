@@ -109,6 +109,13 @@ def _t054_x():
     assert [x["id"] for x in d.windows_to_tag(w, {"0x38000aa", "0x380002c", "0x3800010"}, {"firefox"})] == ["0x38000aa", "0x380002c"]
 
 
+def _t127_foreign():
+    assert d.parse_steam_game("STEAM_GAME(CARDINAL) = 1208746334") == 1208746334
+    assert d.parse_steam_game("STEAM_GAME:  not found.") is None and d.parse_steam_game("") is None
+    mine, other = d.app_gameid("com.stremio.Stremio"), d.app_gameid("org.mozilla.firefox")
+    assert d.foreign_tag(other, mine) and not d.foreign_tag(mine, mine) and not d.foreign_tag(None, mine) and not d.foreign_tag(0, mine)
+
+
 def _t054_base():
     assert d.parse_baselayer("GAMESCOPECTRL_BASELAYER_APPID(CARDINAL) = 413091, 769") == [413091, 769]
     assert d.parse_baselayer("GAMESCOPECTRL_BASELAYER_APPID:  not found.") == []
@@ -230,6 +237,7 @@ H: Handlers=event9 js1
 _t056_pad()
 _t054_exec()
 _t054_x()
+_t127_foreign()
 _t054_base()
 _t054_opts()
 

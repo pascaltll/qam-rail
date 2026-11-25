@@ -1250,6 +1250,15 @@ class Plugin:
         rc2, _o, err2 = await self._x_run(prefix, display, "xprop", "-root", "-f", qam_desktop.BASELAYER, "32c", "-set", qam_desktop.BASELAYER, ", ".join(str(x) for x in new))
         self._tag_log(f"  capa base {'+' if on else '-'}{gid}: {cur} → {new} (código {rc2} {err2.strip()[:80]})")
 
+    async def _foreign_tagged(self, prefix: list, display: str, wid, key: str) -> bool:
+        """¿La ventana ya lleva el STEAM_GAME de otra app? Lo anota en el registro de marcado."""
+        rc, out, _e = await self._x_run(prefix, display, "xprop", "-id", wid, "STEAM_GAME")
+        cur = qam_desktop.parse_steam_game(out) if rc == 0 else None
+        if qam_desktop.foreign_tag(cur, qam_desktop.app_gameid(key)):
+            self._tag_log(f"  {wid}: ya es de otra app (STEAM_GAME {cur}); {key} no la toca")
+            return True
+        return False
+
     async def _win_pid(self, prefix: list, display: str, wid: str) -> int | None:
         rc, out, _e = await self._x_run(prefix, display, "xprop", "-id", wid, "_NET_WM_PID")
         m = re.search(r"=\s*(\d+)", out) if rc == 0 else None
@@ -1289,6 +1298,7 @@ class Plugin:
         Una ventana ya marcada por otra app no se toca."""
         known = self._desk_classes.setdefault(str(key), set())
         claims = self._claims
+        self._desk_last = key   # solo la última app abierta reafirma la capa base (dos vigilantes a la vez la hacían saltar entre sus apps)
         done: set = set()
         pidcache: dict = {}
         self._tag_log(f"== {key}: ventanas antes {len(before)}, clases conocidas {sorted(known)}" + (f", por PID ({path})" if path else ""))
@@ -1321,6 +1331,8 @@ class Plugin:
                 if w["id"] in done:
                     continue
                 done.add(w["id"])
+                if not path and await self._foreign_tagged(prefix, display, w["id"], key):
+                    continue   # ya es de otra app (p. ej. la ventana de Firefox al abrir Stremio): no se toca ni se aprende su clase
                 if first_ms is None:
                     first_ms = round((time.monotonic() - t_open) * 1000)
                     self._tl("app.ventana", app=str(key)[:30], ms=first_ms, ventanas=len(wins))
@@ -1333,7 +1345,7 @@ class Plugin:
                 if qam_desktop.auto_fullscreen_key(str(key)):
                     asyncio.ensure_future(self._auto_fs(w["id"], str(key)))
                 await self._base_layer(prefix, display, key, True)
-            if done and i % 5 == 4:
+            if done and i % 5 == 4 and getattr(self, "_desk_last", key) == key:
                 await self._base_layer(prefix, display, key, True)  # Steam puede reescribir la lista: se vuelve a poner delante
         if not done:   # vigilante: la app se lanzó pero en ~20 s no apareció ninguna ventana que marcar
             self._tl("app.sin_ventana", app=str(key)[:30], segundos=round(time.monotonic() - t_open), ventanas=len(wins))
@@ -1379,6 +1391,7 @@ class Plugin:
     async def _desk_reshow(self, key: str, prefix: list, display: str) -> int:
         """App ya abierta: vuelve a poner STEAM_GAME y la capa base en sus ventanas. Son las que ya marcamos antes (minimizadas) o, si la abrió otro,
         las que casan por clase con el nombre de la app («firefox», «edge»…). Antes «Mostrar» no hacía nada tras Minimizar o con la app abierta fuera."""
+        self._desk_last = key
         app = await self._desk_find(str(key))
         toks = {t for t in re.split(r"[^a-z0-9]+", (str(key).split(".")[-1] if "." in str(key) else str(key)).lower()) if len(t) >= 3}
         toks |= {t for t in re.split(r"[^a-z0-9]+", ((app or {}).get("name") or "").lower()) if len(t) >= 4}
@@ -1391,6 +1404,8 @@ class Plugin:
                 continue
             mine = self._claims.get(w["id"]) == str(key)
             if not mine and (w["id"] in self._claims or not any(t in cls for t in toks)):
+                continue
+            if not mine and await self._foreign_tagged(prefix, display, w["id"], key):
                 continue
             await self._x_run(prefix, display, "xprop", "-id", w["id"], "-f", "STEAM_GAME", "32c", "-set", "STEAM_GAME", str(qam_desktop.app_gameid(key)))
             self._claims[w["id"]] = str(key)

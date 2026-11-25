@@ -1,5 +1,11 @@
 # Cambios
 
+## dev.127
+- **Cambiar de app volvía a la anterior: abrir Stremio se llevaba la ventana de Firefox (`main.py`, `py_modules/qam_desktop.py`).**
+  - **Causa (medida el 25-nov 14:07 en `desktop-tag.log` y `timeline.log`):** el vigilante de marcado de Stremio tenía como «clases conocidas» `['Navigator','firefox']` y marcó la ventana `0x3400016` de Firefox con el `STEAM_GAME` de Stremio. Con dos vigilantes vivos a la vez (Firefox y Stremio, ~20 s) cada uno reafirmaba su app en la capa base cada ~3,5 s, y `GAMESCOPECTRL_BASELAYER_APPID` saltaba `[Firefox, Stremio]` ↔ `[Stremio, Firefox]` una vez por segundo (el `foco` del `estado` alternaba igual). Es lo que se veía como «cambia pero regresa a la anterior» y «tarda en cambiar».
+  - **Arreglo:** una ventana que ya lleva el `STEAM_GAME` de otra app no se marca ni se aprende su clase (`foreign_tag`, también al «volver a mostrar»), y solo el vigilante de la última app abierta reafirma la capa base. Pruebas en `tests/py/test_desktop.py`.
+  - Sin confirmar en el equipo: que cambiar entre Firefox, Edge y Stremio ya no salte. Esto no tiene que ver con los gestos de borde (el 25-nov seguía instalada dev.125 y `touch-scroll.json` no tenía `edges`: no había ningún gesto nuestro activo).
+
 ## dev.126
 - **Indicador de los gestos de borde: una «gota» que se estira desde el borde siguiendo al dedo (`py_modules/qam_edgefx.py`, conectado en `qam_pad.py`).**
   - Mientras el dedo arrastra desde un borde, una ventana X propia (override-redirect, visual de 32 bits con transparencia por píxel, `STEAM_GAME` de la app de delante) dibuja una campana de color acento que crece con `edge.progress`, se ensancha al tirar, sigue al dedo con un poco de inercia, cambia a azul claro al pasar el umbral (`edge.commit`) y se encoge en ~110 ms al soltar o cancelar. Si la app cambia (el gesto surtió efecto) se quita de golpe.

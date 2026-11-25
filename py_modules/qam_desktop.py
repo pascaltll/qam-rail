@@ -415,6 +415,18 @@ def windows_to_tag(now: list, before_ids: set, known_classes: set, min_size: int
 BASELAYER = "GAMESCOPECTRL_BASELAYER_APPID"
 
 
+def parse_steam_game(text: str) -> int | None:
+    """`xprop -id <ventana> STEAM_GAME` → número, o None si la ventana no tiene la propiedad."""
+    m = re.search(r"STEAM_GAME\(CARDINAL\)\s*=\s*(\d+)", text or "")
+    return int(m.group(1)) if m else None
+
+
+def foreign_tag(cur: int | None, mine: int) -> bool:
+    """¿La ventana ya pertenece a OTRA app? (dev.127) Una ventana con STEAM_GAME distinto del nuestro no se vuelve a marcar: antes, abrir Stremio
+    se llevaba la ventana de Firefox (clase conocida por haberla visto «nueva») y la capa base saltaba entre las dos apps cada segundo."""
+    return cur is not None and cur != 0 and cur != mine
+
+
 def app_gameid(key: str) -> int:
     """Número de app propio (≠ 769 y ≠ el de ningún juego real) con el que se marca la ventana de una app de escritorio. Estable por clave."""
     import hashlib
