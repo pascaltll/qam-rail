@@ -11,8 +11,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 EDGES = ("top", "bottom", "left", "right")
-ACTIONS = ("none", "qam", "keyboard", "switcher", "back", "home", "notifications")
-DEFAULT_TABLE = {"top": "qam", "bottom": "none", "left": "switcher", "right": "switcher"}   # dev.128: arriba QAM, los lados cambian de app; abajo nada (barras de vídeo)
+ACTIONS = ("none", "qam", "keyboard", "switcher", "recents", "back", "home", "notifications")
+DEFAULT_TABLE = {"top": "qam", "bottom": "recents", "left": "switcher", "right": "switcher"}   # dev.131: arriba QAM, los lados saltan a la app anterior, abajo el cambiador visual
 
 
 @dataclass

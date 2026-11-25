@@ -1,5 +1,12 @@
 # Cambios
 
+## dev.131
+- **Cambiador visual de apps: gesto desde el borde de abajo (`src/switcher.ts`, `src/SwitcherPage.tsx`, `src/switcherModel.ts`, `main.py`).**
+  - Nueva acción de borde `recents` («ver apps»), por defecto en el borde de abajo (los lados siguen saltando a la app anterior, arriba el QAM). Abre una ruta propia y transparente, con el mismo patrón que el teclado grande (escudo de lo que Steam pinta, espera al fundido, overlay de Steam con el motivo `cambiador`, salida animada, overlay abajo y luego atrás): fondo oscurecido sobre la app y una tarjeta por app abierta (icono y nombre; la de delante marcada «Abierta ahora») más «Steam». Tocar una tarjeta cambia con el overlay aún arriba (la app nueva se ve detrás) y cierra; tocar fuera o B cierra; el mando empieza en la primera que no es la actual.
+  - Backend: `desktop_front` (qué app está delante), indicador `switcher` en la caja negra y en el táctil (con el cambiador abierto el toque es de Steam), evento `qam_switcher`. El ciclo del botón de cada borde en el cajón: Nada → QAM → Teclado → App anterior → Ver apps.
+  - Gancho `window.__qamRailSw` (open/close/isOpen) para probarlo por CDP. 469 pruebas TS (modelo y ciclo de vida de la ruta) y todas las de Python.
+  - **Sin confirmar en la Ally:** aspecto, que el overlay suba sin parpadeo sobre la app (mismo mecanismo que el teclado) y que tocar una tarjeta cambie sin saltos.
+
 ## dev.130
 - **Pruebas de carreras del marcado de ventanas, con un Xvfb real y apps falsas (`tests/py/test_desk_tag_race.py`) + un hueco que encontraron.**
   - La prueba arranca un Xvfb, carga `Plugin` con `decky` simulado y lanza los vigilantes reales (`_desk_tag`, `_desk_reshow`) con ventanas falsas (WM_CLASS de Firefox, Edge con ventanas `crx__…`, Stremio, una app de clase desconocida) que aparecen a ritmos distintos. Comprueba: (1) Firefox y Edge a la vez, cada ventana con su dueño y la capa base sin saltos; (2) Stremio con el vigilante de Firefox vivo; (3) una ventana ya de otra app no se toca aunque la clase esté «contaminada»; (4) una clase desconocida la reclama el vigilante de la última app abierta; (5) «volver a mostrar» no se lleva ventanas ajenas. Se omite sin Xvfb/xprop/xwininfo. Autocomprobación: con `QAM_RACE_MUTANTE=1` (sin las protecciones de dev.127) falla y reproduce el fallo real (la ventana de Firefox con el `STEAM_GAME` de Edge).

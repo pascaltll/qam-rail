@@ -24,6 +24,8 @@ import { currentPalette } from "./appearance";
 import { situation } from "./situation";
 import { addEventListener, definePlugin, removeEventListener, routerHook, toaster } from "@decky/api";
 import { BigKeyboardPage } from "./BigKeyboardPage";
+import { SwitcherPage } from "./SwitcherPage";
+import { SWITCHER_ROUTE, installSwitcherHook, toggleSwitcher } from "./switcher";
 import { BIG_KEYBOARD_ROUTE, closeBigKeyboard, installKbHook, openBigKeyboard, toggleBigKeyboard } from "./bigKeyboard";
 import { Navigation, staticClasses } from "@decky/ui";
 import { useEffect, useState } from "react";
@@ -58,6 +60,10 @@ export default definePlugin(() => {
   let routeOn = false;
   const onKbCombo = (): void => { toggleBigKeyboard(); };   // Steam + Y en el mando (lo avisa el backend)
   let kbListening = false;
+  const onSwitcher = (): void => { toggleSwitcher(); };   // gesto de borde «ver apps» (lo avisa el backend)
+  let swListening = false;
+  let swRoute = false;
+  let unhookSw: () => void = () => undefined;
   // Prueba de transiciones (dev.84): el backend pide abrir/cerrar el QAM de Steam y el teclado grande, y mide lo que tarda.
   const onTrans = (what: string): void => {
     try {
@@ -74,6 +80,9 @@ export default definePlugin(() => {
   let unhookKb: () => void = () => undefined;
   whenActive(() => {
     try { addEventListener("qam_kb", onKbCombo); kbListening = true; } catch { /* sin eventos: queda el chip «Teclado» */ }
+    try { unhookSw = installSwitcherHook(); } catch { /* sin gancho: solo falta la prueba por CDP */ }
+    try { addEventListener("qam_switcher", onSwitcher); swListening = true; } catch { /* sin eventos: no hay cambiador por gesto */ }
+    try { routerHook.addRoute(SWITCHER_ROUTE, SwitcherPage, { exact: true }); swRoute = true; } catch { /* sin ruta: no hay cambiador */ }
     try { addEventListener("qam_trans", onTrans); transListening = true; } catch { /* sin eventos: no hay prueba de transiciones */ }
     try { unhookKb = installKbHook(); } catch { /* sin gancho: solo falta la prueba por CDP */ }
     try { routerHook.addRoute(BIG_KEYBOARD_ROUTE, BigKeyboardPage, { exact: true }); routeOn = true; } catch { /* sin ruta: el teclado grande no se ofrece */ }
@@ -206,6 +215,9 @@ export default definePlugin(() => {
     content: <Content />,
     icon: <FaThLarge />,
     onDismount() {
+      if (swListening) { try { removeEventListener("qam_switcher", onSwitcher); } catch { /* nada */ } }
+      try { unhookSw(); } catch { /* nada */ }
+      if (swRoute) { try { routerHook.removeRoute(SWITCHER_ROUTE); } catch { /* nada */ } }
       if (kbListening) { try { removeEventListener("qam_kb", onKbCombo); } catch { /* nada */ } }
       if (transListening) { try { removeEventListener("qam_trans", onTrans); } catch { /* nada */ } }
       if (routeOn) { try { routerHook.removeRoute(BIG_KEYBOARD_ROUTE); } catch { /* nada */ } }

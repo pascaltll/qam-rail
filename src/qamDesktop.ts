@@ -16,6 +16,7 @@ export interface Pin { key: string; name: string; source: string; icon: string |
 
 export const desktopRun = callable<[key: string], { ok: boolean; error?: string }>("desktop_run");
 export const desktopRunning = callable<[], { keys: string[]; apps?: Pin[] }>("desktop_running");
+export const desktopFront = callable<[], { key: string | null }>("desktop_front");
 export const desktopStop = callable<[key: string], { ok: boolean; error?: string | null }>("desktop_stop");
 export const desktopOverlay = callable<[on: boolean, reason?: string], { ok: boolean; skipped?: boolean; error?: string }>("desktop_overlay");
 /** Caja negra: avisa de un evento de la interfaz (panel.abre, kb.cierra…). Nunca lleva lo que se escribe. */

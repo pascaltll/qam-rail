@@ -8,7 +8,7 @@ import re
 import time
 
 EV_OK = re.compile(r"^[a-z][a-z0-9_.]{0,31}$")
-FLAGS = {"panel", "kb", "steamkb"}   # interfaz que Steam puede estar dibujando sobre la app
+FLAGS = {"panel", "kb", "steamkb", "switcher"}   # interfaz que Steam puede estar dibujando sobre la app
 
 
 def clean_data(data) -> dict:
@@ -64,7 +64,7 @@ class Watchdog:
 
     def check(self, snap: dict, ui: dict, now: float) -> list:
         found = []
-        shown = bool(ui.get("panel") or ui.get("kb") or ui.get("steamkb"))
+        shown = bool(ui.get("panel") or ui.get("kb") or ui.get("steamkb") or ui.get("switcher"))
         overlay, focused = snap.get("overlay"), snap.get("focused")
         w0, h0 = snap.get("screen") or (0, 0)
         if self._held("overlay_sin_ui", overlay == 1 and not shown, now):

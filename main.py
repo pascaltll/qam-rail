@@ -238,8 +238,8 @@ class Plugin:
         cfg = self._touch_file()
         if not cfg.get("on", True):
             why, res = "apagado en el ajuste", None
-        elif self._ui().get("panel") or self._ui().get("kb"):
-            why, res = "el panel o el teclado grande figuran abiertos", None
+        elif self._ui().get("panel") or self._ui().get("kb") or self._ui().get("switcher"):
+            why, res = "el panel, el teclado grande o el cambiador de apps figuran abiertos", None
         else:
             why = ""
             res = dict(cfg["map"]) if isinstance(cfg.get("map"), dict) else {}
@@ -436,6 +436,16 @@ class Plugin:
                 pass
         return {"ok": qam_pad is not None, "on": bool(cfg.get("on", True)), "full": bool(cfg.get("full", False)), "text": bool(cfg.get("text", False))}
 
+    async def desktop_front(self) -> dict:
+        """Clave de la app de escritorio que se ve delante ahora (para marcarla en el cambiador de apps), o None (Steam)."""
+        try:
+            keys = [str(k) for k in (await self.desktop_running()).get("keys", [])]
+            x = await self._kx()
+            gid = (x.cardinals("GAMESCOPE_FOCUSED_APP") or [None])[0]
+            return {"key": next((k for k in keys if qam_desktop.app_gameid(k) == gid), None)}
+        except Exception:  # noqa: BLE001
+            return {"key": None}
+
     async def _edge_switch(self) -> None:
         """Gesto «cambiar app»: la app de escritorio abierta más reciente que no es la de delante (como Alt+Tab); si no hay otra, vuelve a Steam."""
         if getattr(self, "_edge_busy", False):
@@ -468,7 +478,7 @@ class Plugin:
         if on is not None:
             ed["on"] = bool(on)
         if isinstance(table, dict):
-            ed["table"] = {k: v for k, v in table.items() if k in ("top", "bottom", "left", "right") and v in ("none", "qam", "keyboard", "switcher", "back", "home", "notifications")}
+            ed["table"] = {k: v for k, v in table.items() if k in ("top", "bottom", "left", "right") and v in ("none", "qam", "keyboard", "switcher", "recents", "back", "home", "notifications")}
         cfg["edges"] = ed
         try:
             with open(_path("touch-scroll.json"), "w", encoding="utf-8") as fh:
@@ -476,7 +486,7 @@ class Plugin:
             self._touch_cache = None
         except OSError:
             pass
-        table = {"top": "qam", "bottom": "none", "left": "switcher", "right": "switcher"}   # = qam_edge.DEFAULT_TABLE
+        table = {"top": "qam", "bottom": "recents", "left": "switcher", "right": "switcher"}   # = qam_edge.DEFAULT_TABLE
         table.update(ed.get("table") or {})
         return {"on": bool(ed.get("on", True)), "table": table}
 
@@ -1631,7 +1641,7 @@ class Plugin:
 
     def _ui(self) -> dict:
         if not hasattr(self, "_ui_v"):
-            self._ui_v = {"panel": False, "kb": False, "steamkb": False, "combo_at": 0.0, "panel_at": 0.0}
+            self._ui_v = {"panel": False, "kb": False, "steamkb": False, "switcher": False, "combo_at": 0.0, "panel_at": 0.0}
         return self._ui_v
 
     async def qam_event(self, ev: str, data=None) -> None:
@@ -1653,7 +1663,7 @@ class Plugin:
         if ev == "edge.action":   # gesto de borde del táctil: la acción la ejecuta la interfaz (qam, teclado); el resto aún no está conectado
             if data.get("action") == "switcher":
                 asyncio.ensure_future(self._edge_switch())
-            what = {"qam": ("qam_trans", "qam_open"), "keyboard": ("qam_kb",)}.get(data.get("action"))
+            what = {"qam": ("qam_trans", "qam_open"), "keyboard": ("qam_kb",), "recents": ("qam_switcher",)}.get(data.get("action"))
             if what:
                 try:
                     asyncio.ensure_future(decky.emit(*what))
@@ -1771,7 +1781,7 @@ class Plugin:
         while True:
             try:
                 ui = self._ui()
-                if not (self._claims or ui["panel"] or ui["kb"] or ui["steamkb"]):
+                if not (self._claims or ui["panel"] or ui["kb"] or ui["steamkb"] or ui["switcher"]):
                     await asyncio.sleep(4)
                     continue
                 x, snap = await self._wd_snapshot()
@@ -1819,7 +1829,7 @@ class Plugin:
                 if r.get("ok") and not r.get("skipped"):
                     fixed.append("overlay a 0")
             ui = self._ui()
-            ui["panel"] = ui["kb"] = ui["steamkb"] = False
+            ui["panel"] = ui["kb"] = ui["steamkb"] = ui["switcher"] = False
         except Exception as e:  # noqa: BLE001
             self._tl("reparacion.error", error=str(e)[:80])
             return {"ok": False, "error": str(e)[:100], "fixed": fixed}
