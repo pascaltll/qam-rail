@@ -1,5 +1,10 @@
 # Cambios
 
+## dev.133
+- **Inicio: «Abiertas ahora» y «Apps de escritorio» rediseñados (`src/QamOpenApps.tsx`).**
+  - Dos tarjetas en vez de una: «Abiertas ahora» con fichas de 92×96 px (icono de 56, punto verde de estado, nombre en negrita hasta 2 líneas) y «Apps de escritorio» con filas: interruptores «Mando como ratón», «Puntero Xbox», «Animación al volver» (cada uno con su nota), «Táctil en las apps» como selector de tres posiciones (No · Desplazar · Completo, antes un chip que ciclaba sin decir cuál venía), «Tocar un texto abre el teclado», «Gestos desde el borde» con la acción de cada borde en una rejilla de 2×2, y al pie «Teclado» y «Reparar» como botones con contorno. Se acabaron los textos cortados («Puntero Xbo…», «Táctil: compl…»).
+  - Se quita `touchNext` (ya no se cicla). Maqueta: `scripts/menu_maqueta.sh` ahora también pinta `inicio.png`. **Sin confirmar en la Ally** (solo visto en la maqueta con la paleta por defecto); la navegación con la cruceta pasa a ser una sola columna de filas.
+
 ## dev.132
 - **Rediseño del menú de opciones de cada app y deslizadores más gruesos (`src/QamDeskMenu.tsx`, `src/uiKit.tsx` nuevo, `src/ui.tsx`).**
   - **Menú de la app (mantener pulsado / X):** cabecera con icono grande, nombre y estado («Abierta», «Cerrada», «App de QAM»); un botón principal ancho de 54 px (Mostrar/Abrir) con acento; fichas apiladas de 76 px con icono para Minimizar, Cerrar y Forzar cierre (esta en tono rojo); en navegadores, «Tamaño de la interfaz al abrir» como selector segmentado y los interruptores «Táctil» y «Pantalla completa» con su nota; «Reiniciar para aplicar» como botón principal; pie con botones fantasma (Opciones, Agregar/Quitar de QAM, Volver) tras un separador. Antes eran fichas de 40 px apretadas sin jerarquía.

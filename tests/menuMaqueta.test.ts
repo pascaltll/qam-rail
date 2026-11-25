@@ -19,11 +19,18 @@ vi.mock("../src/qamDesktop", async (orig) => {
     loadRunning: vi.fn(async () => ["app.demo"]),
     runningCached: () => ["app.demo"],
     desktopOpts: vi.fn(async () => ({ ok: true, browser: opts.browser, scale: 1.25, touch: true, fullscreen: true })),
+    runningAppsCached: () => [{ key: "a", name: "Firefox", source: "flatpak", icon: null }, { key: "b", name: "Microsoft Edge", source: "flatpak", icon: null }, { key: "c", name: "Stremio", source: "flatpak", icon: null }],
+    padMouse: vi.fn(async () => ({ ok: true, on: true })),
+    padTouch: vi.fn(async () => ({ ok: true, on: true, full: true, text: true })),
+    padEdges: vi.fn(async () => ({ on: true, table: { top: "qam", bottom: "recents", left: "switcher", right: "switcher" } })),
+    desktopAnim: vi.fn(async () => ({ ok: true, on: true })),
+    desktopCursor: vi.fn(async () => ({ ok: true, on: false })),
   };
 });
 vi.mock("../src/nav", () => ({ takeFocus: vi.fn() }));
 
 import { DeskMenu } from "../src/QamDeskMenu";
+import { OpenAppsStrip } from "../src/QamOpenApps";
 import { XSlider, ICONS2, COLORS } from "../src/ui";
 
 async function render(el: ReturnType<typeof h>): Promise<string> {
@@ -55,6 +62,10 @@ describe("maqueta del menú de apps", () => {
       const { mkdirSync, writeFileSync } = await import("node:fs" as string) as { mkdirSync: (d: string, o: object) => void; writeFileSync: (f: string, c: string) => void };
       mkdirSync(dir, { recursive: true });
       writeFileSync(`${dir}/menu.html`, page(html));
+      const inicio = await render(h("div", { style: { display: "flex", flexDirection: "column", gap: 10 } }, h(OpenAppsStrip, { notify: () => undefined, after: () => undefined })));
+      expect(inicio).toContain("Abiertas ahora");
+      expect(inicio).toContain("Mando como ratón");
+      writeFileSync(`${dir}/inicio.html`, page(inicio));
       const sl = await render(h("div", { style: { display: "flex", flexDirection: "column", gap: 10 } },
         h(XSlider, { label: "Brillo", icon: ICONS2.sliders, value: 62, min: 0, max: 100, step: 1, suffix: "%", accent: true, onChange: () => undefined }),
         h(XSlider, { label: "Volumen", icon: ICONS2.speaker, value: 35, min: 0, max: 100, step: 1, suffix: "%", onChange: () => undefined })));
