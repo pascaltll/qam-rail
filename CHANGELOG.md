@@ -1,5 +1,12 @@
 # Cambios
 
+## dev.132
+- **Rediseño del menú de opciones de cada app y deslizadores más gruesos (`src/QamDeskMenu.tsx`, `src/uiKit.tsx` nuevo, `src/ui.tsx`).**
+  - **Menú de la app (mantener pulsado / X):** cabecera con icono grande, nombre y estado («Abierta», «Cerrada», «App de QAM»); un botón principal ancho de 54 px (Mostrar/Abrir) con acento; fichas apiladas de 76 px con icono para Minimizar, Cerrar y Forzar cierre (esta en tono rojo); en navegadores, «Tamaño de la interfaz al abrir» como selector segmentado y los interruptores «Táctil» y «Pantalla completa» con su nota; «Reiniciar para aplicar» como botón principal; pie con botones fantasma (Opciones, Agregar/Quitar de QAM, Volver) tras un separador. Antes eran fichas de 40 px apretadas sin jerarquía.
+  - **Piezas nuevas (`uiKit.tsx`):** `Tile` (tonos principal/normal/peligro/fantasma, zonas de 48 px o más, estado pulsado y foco), `SectionLabel`, `StatusDot` y `withAlpha` (en `ui.tsx`: transparencia válida con cualquier formato de color del tema; `#rrggbb` + alfa fallaría con los temas que usan `rgba()`).
+  - **Deslizadores (`XSlider`):** pista de 12 px (16 en los grandes) con sombra interior, relleno con brillo del acento, pulgar de 26 px con sombra y aro de acento al enfocar con el mando, zona de toque de 36 px. Antes pista de 8 px y pulgar de 18.
+  - **Para verlo sin la Ally:** `scripts/menu_maqueta.sh` (renderiza los componentes reales con `@decky/ui` simulado y los pinta con Firefox headless; `tests/menuMaqueta.test.ts`). Visto en la maqueta con la paleta por defecto; **sin confirmar visualmente en la Ally** ni con otros temas (Hooandee, Cristal). 473 pruebas TS.
+
 ## dev.131
 - **Cambiador visual de apps: gesto desde el borde de abajo (`src/switcher.ts`, `src/SwitcherPage.tsx`, `src/switcherModel.ts`, `main.py`).**
   - Nueva acción de borde `recents` («ver apps»), por defecto en el borde de abajo (los lados siguen saltando a la app anterior, arriba el QAM). Abre una ruta propia y transparente, con el mismo patrón que el teclado grande (escudo de lo que Steam pinta, espera al fundido, overlay de Steam con el motivo `cambiador`, salida animada, overlay abajo y luego atrás): fondo oscurecido sobre la app y una tarjeta por app abierta (icono y nombre; la de delante marcada «Abierta ahora») más «Steam». Tocar una tarjeta cambia con el overlay aún arriba (la app nueva se ve detrás) y cierra; tocar fuera o B cierra; el mando empieza en la primera que no es la actual.

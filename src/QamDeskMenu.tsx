@@ -6,7 +6,8 @@ import {
 } from "./qamDesktop";
 import { takeFocus } from "./nav";
 import { appsControl } from "./qamApps";
-import { COLORS, Chip, ICONS2, Row, cardStyle } from "./ui";
+import { AppGlyph, COLORS, ICONS2, Row, Segments, ToggleRow, cardStyle } from "./ui";
+import { SectionLabel, StatusDot, Tile } from "./uiKit";
 
 /** `qam`: app de QAM (MiniTube…) con las órdenes de su lanzador; sin él, app de escritorio. */
 export const DeskMenu: FC<{ app: { key: string; name: string; qam?: { id: string; controls: string[]; running?: boolean } }; notify: (t: string) => void; onClose: () => void; after?: () => void; onOptions?: (id: string) => void; pinned?: boolean; onPin?: () => void }> = ({ app, notify, onClose, after, onOptions, pinned, onPin }) => {
@@ -56,32 +57,41 @@ export const DeskMenu: FC<{ app: { key: string; name: string; qam?: { id: string
     void loadRunning(true);
     onClose();
   };
-  const icon = (id: string) => (id === "open" || id === "show" ? ICONS2.play : id === "minimize" ? ICONS2.download : ICONS2.trash);
+  const icon = (id: string) => (id === "open" || id === "show" ? ICONS2.play : id === "minimize" ? ICONS2.download : id === "close" ? ICONS2.stop : ICONS2.trash);
   const opts = menuOptions(running).filter((o) => !app.qam || app.qam.controls.includes(o.id === "open" ? "show" : o.id));
+  const main = opts.find((o) => o.id === "open" || o.id === "show");
+  const more = opts.filter((o) => o !== main);
+  const browser = bopts?.ok && (bopts.browser === "chromium" || bopts.browser === "firefox") ? bopts : null;
   return (
     <div ref={box}>
-      <div style={{ ...cardStyle, display: "flex", flexDirection: "column", gap: 8 }}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8 }}>
-          <span style={{ fontSize: 14, fontWeight: 700, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{app.name}</span>
-          <span style={{ fontSize: 11, color: COLORS.muted }}>{app.qam ? "app de QAM" : running ? "abierta" : "cerrada"}</span>
+      <div style={{ ...cardStyle, display: "flex", flexDirection: "column", gap: 12 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+          <AppGlyph name={app.name} size={56} />
+          <div style={{ minWidth: 0, display: "flex", flexDirection: "column", gap: 3 }}>
+            <span style={{ fontSize: 17, fontWeight: 800, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{app.name}</span>
+            <StatusDot on={app.qam ? (app.qam.running ?? true) : running} label={app.qam ? "App de QAM" : running ? "Abierta" : "Cerrada"} />
+          </div>
         </div>
-        <Row gap={6}>{opts.slice(0, 2).map((o) => <Chip key={o.id} compact active={o.id === "open" || o.id === "show"} icon={icon(o.id)} onClick={() => void go(o.id)}>{o.label}</Chip>)}</Row>
-        {opts.length > 2 && <Row gap={6}>{opts.slice(2).map((o) => <Chip key={o.id} compact icon={icon(o.id)} onClick={() => void go(o.id)}>{o.label}</Chip>)}</Row>}
-        {bopts?.ok && (bopts.browser === "chromium" || bopts.browser === "firefox") && (
+        {main && <Row gap={8}><Tile tone="primary" icon={icon(main.id)} autoFocus onTap={() => void go(main.id)}>{main.label}</Tile></Row>}
+        {more.length > 0 && (
+          <Row gap={8}>{more.map((o) => <Tile key={o.id} stack tone={o.id === "kill" ? "danger" : "normal"} icon={icon(o.id)} onTap={() => void go(o.id)}>{o.label}</Tile>)}</Row>
+        )}
+        {browser && (
           <>
-            <div style={{ fontSize: 11, color: COLORS.muted }}>Tamaño de la interfaz del navegador (al abrirlo de nuevo)</div>
-            <Row gap={6}>{SCALES.map((sc) => <Chip key={sc} compact active={bopts.scale === sc} onClick={() => setOpt(sc, null)}>{scaleLabel(sc)}</Chip>)}</Row>
-            <Row gap={6}>
-              <Chip compact active={bopts.touch} onClick={() => setOpt(null, !bopts.touch)}>{bopts.touch ? "Táctil: sí" : "Táctil: no"}</Chip>
-              {bopts.browser === "chromium" && <Chip compact active={bopts.fullscreen} onClick={() => setOpt(null, null, !bopts.fullscreen)}>{bopts.fullscreen ? "Pantalla completa" : "Con pestañas"}</Chip>}
-            </Row>
-            {changed && running && <Row gap={6}><Chip compact active icon={ICONS2.refresh} onClick={() => void restart()}>Reiniciar para aplicar</Chip></Row>}
+            <SectionLabel>Tamaño de la interfaz al abrir</SectionLabel>
+            <Segments opts={SCALES.map((sc) => ({ value: sc, label: scaleLabel(sc) }))} value={browser.scale} onPick={((v: number) => setOpt(v, null)) as never} tall />
+            <ToggleRow label="Táctil" note="Gestos de dedo y botones grandes" icon={ICONS2.sliders} on={browser.touch} onToggle={() => setOpt(null, !browser.touch)} />
+            {browser.browser === "chromium" && (
+              <ToggleRow label="Pantalla completa" note={browser.fullscreen ? "Sin pestañas ni barra" : "Con pestañas y barra"} icon={ICONS2.globe} on={browser.fullscreen} onToggle={() => setOpt(null, null, !browser.fullscreen)} />
+            )}
+            {changed && running && <Row gap={8}><Tile tone="primary" icon={ICONS2.refresh} onTap={() => void restart()}>Reiniciar para aplicar</Tile></Row>}
           </>
         )}
-        <Row gap={6}>
-          {app.qam && onOptions && <Chip compact icon={ICONS2.plug} onClick={() => { const id = app.qam?.id; onClose(); if (id) onOptions(id); }}>Opciones…</Chip>}
-          {onPin && <Chip compact active={pinned} icon={pinned ? ICONS2.trash : ICONS2.plus} onClick={() => { onClose(); onPin(); }}>{pinned ? "Quitar de QAM" : "Agregar a QAM"}</Chip>}
-          <Chip compact onClick={onClose}>Cancelar</Chip>
+        <div style={{ height: 1, background: COLORS.track, margin: "2px 0" }} />
+        <Row gap={8}>
+          {app.qam && onOptions && <Tile tone="ghost" icon={ICONS2.plug} onTap={() => { const id = app.qam?.id; onClose(); if (id) onOptions(id); }}>Opciones</Tile>}
+          {onPin && <Tile tone="ghost" icon={pinned ? ICONS2.trash : ICONS2.plus} onTap={() => { onClose(); onPin(); }}>{pinned ? "Quitar de QAM" : "Agregar a QAM"}</Tile>}
+          <Tile tone="ghost" onTap={onClose}>Volver</Tile>
         </Row>
       </div>
     </div>

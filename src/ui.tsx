@@ -20,6 +20,11 @@ export const COLORS = {
 };
 
 /** Escala de radios: pequeño (chips, campos), mediano (fichas, filas) y grande (tarjetas, paneles). */
+/** Color con transparencia, sea cual sea el formato del color del tema (#rrggbb, rgba(), var()): `#rrggbb` + alfa en hex; el resto con color-mix. */
+export const withAlpha = (c: string, a: number): string => {
+  const v = Math.min(1, Math.max(0, a));
+  return /^#[0-9a-f]{6}$/i.test(c) ? `${c}${Math.round(v * 255).toString(16).padStart(2, "0")}` : `color-mix(in srgb, ${c} ${Math.round(v * 100)}%, transparent)`;
+};
 export const RADIUS = { sm: 8, md: 12, lg: 16 } as const;
 
 // Con fuentes de emoji al final: los emojis de los mensajes se ven en color en vez de cuadros.
@@ -157,11 +162,12 @@ export const XSlider: FC<{
         <span style={{ flexGrow: 1, fontSize: 13, color: COLORS.muted, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{label}</span>
         <span style={{ fontSize: big ? 22 : 13, fontWeight: 700 }}>{format ? format(value) : `${Math.round(value)}${suffix}`}</span>
       </div>
-      {/* Zona de toque alta (28 px) con la pista fina centrada: facil de agarrar con el dedo. */}
-      <div {...drag} style={{ ...drag.style, position: "relative", height: 28, margin: "-9px 0 -9px" }}>
-        <div style={{ position: "absolute", left: 0, right: 0, top: 10, height: big ? 10 : 8, borderRadius: 5, background: COLORS.track }} />
-        <div style={{ position: "absolute", left: 0, top: 10, height: big ? 10 : 8, width: `${pct}%`, borderRadius: 5, background: accent ? COLORS.accent : COLORS.text }} />
-        <div style={{ position: "absolute", left: `${pct}%`, top: 5, width: 18, height: 18, marginLeft: -9, borderRadius: "50%", background: "#fff", pointerEvents: "none" }} />
+      {/* Zona de toque alta (36 px) con la pista gruesa centrada y un pulgar grande: fácil de agarrar con el dedo (dev.132). */}
+      <div {...drag} style={{ ...drag.style, position: "relative", height: 36, margin: "-8px 0 -8px" }}>
+        <div style={{ position: "absolute", left: 0, right: 0, top: 18 - (big ? 8 : 6), height: big ? 16 : 12, borderRadius: 8, background: COLORS.track, boxShadow: "inset 0 1px 2px rgba(0,0,0,0.35)" }} />
+        <div style={{ position: "absolute", left: 0, top: 18 - (big ? 8 : 6), height: big ? 16 : 12, width: `${pct}%`, borderRadius: 8, background: accent ? COLORS.accent : COLORS.text, boxShadow: accent ? `0 0 10px ${withAlpha(COLORS.accent, 0.33)}` : "none" }} />
+        <div style={{ position: "absolute", left: `${pct}%`, top: 5, width: 26, height: 26, marginLeft: -13, borderRadius: "50%", background: "#fff", pointerEvents: "none",
+          boxShadow: focused ? `0 0 0 5px ${withAlpha(COLORS.accent, 0.27)}, 0 2px 6px rgba(0,0,0,0.45)` : "0 2px 6px rgba(0,0,0,0.45)" }} />
       </div>
     </Focusable>
   );
