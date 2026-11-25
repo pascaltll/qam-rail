@@ -42,3 +42,24 @@ Exporta lo que salga y repite.
 - No escribas ni registres nunca lo que el usuario teclea (regla del proyecto).
 - `tests/py/test_xerr.py` falla con segfault en la Ally desde antes de `dev.105` (levanta su propio Xvfb `:78`); no indica que la X real esté rota. Sin diagnosticar.
 - Hallazgos ya conocidos del navegador (Ctrl falso ignorado, menús como ventanas aparte, `<select>`, pantalla completa por `_NET_WM_STATE`…): `AUTOPRUEBA-NAVEGADOR.md`. No los redescubras.
+
+## Lo aprendido el 25-nov (dev.116): cómo ver y arreglar lo que gamescope no muestra
+
+**Regla de oro:** gamescope solo dibuja ventanas de X con la propiedad `STEAM_GAME` (número de app). Una ventana sin ella puede estar creada, mapeada y perfectamente pintada y no verse. Síntoma típico: el botón que abre el menú sale pulsado y no hay menú.
+
+**Dos ventanas distintas en la capa X** (no las confundas):
+- Ventanas de la app (`Navigator`/`firefox`, 1920×1080): las etiqueta `_desk_tag` con `STEAM_GAME` durante ~20 s tras abrir la app y las pone en `GAMESCOPECTRL_BASELAYER_APPID`.
+- Menús, listas y tooltips: ventanas **override-redirect** aparte (el ☰ de Firefox: 754×1018 en 930,70). Salen mucho después de esos 20 s. Desde dev.116 `PadRunner._tag_popups` les copia el `STEAM_GAME` de la app que gamescope muestra (`GAMESCOPE_FOCUSED_APP`). Los diálogos con marco abiertos tarde siguen sin etiquetar.
+
+**Cómo ver la verdad (sin tocar la pantalla, solo lectura):**
+- `DISPLAY=:0 gamescopectl screenshot /ruta/x.png` → lo que gamescope **compone de verdad** (incluye overlay y menús). Es la única captura que dice qué ve el usuario. Funciona.
+- `DISPLAY=:0 import -window 0x<id> png:/ruta/x.png` (hay que dar el id de ventana y el prefijo `png:`) → lo que una ventana **tiene pintado**, aunque gamescope no la enseñe. **No incluye los menús** (son ventanas aparte). `import -window root` no sirvió.
+- Comparar las dos capturas separa «Firefox no lo pintó» de «gamescope no lo muestra».
+- `XOut.windows()` lista ventanas hijas de la raíz con su flag override-redirect; `XOut.window_probe(wid, w, h)` dice si una ventana está pintada (≈16 colores = pintada, 1 = vacía; el menú de Firefox sale vacío a los 0,1 s y pintado a los 0,3 s).
+- `xprop -root GAMESCOPE_FOCUSED_APP GAMESCOPECTRL_BASELAYER_APPID` y `xprop -id <ventana de Steam> STEAM_OVERLAY`. Con el QAM abierto: `FOCUSED_APP=769`, `STEAM_OVERLAY=1`; cerrado: el número de la app y `0`.
+
+**Cómo reproducir un toque en la capa X desde un script** (el camino real del táctil, sin el dedo): un `PadRunner` con `_x = XOut(":0", None)`, un `TouchScroll((0,W),(0,H),(W,H))` con `full = force_full = True` registrado en `r._ts`, y `r._touch_feed(ts, Finger().down(x,y), t)` / `.up()`; un bucle a 60 Hz que llame a `r._pend_run(now)`, `ts.tick` y `ts.poll`. Las coordenadas del táctil de la Ally coinciden con las de pantalla (1920×1080). El botón ☰ de Firefox está en (1640, 44). Plantilla: `scripts/capax_toque.py`.
+
+**Abrir el QAM por CDP con una app X delante:** `SteamUIStore.GetFocusedWindowInstance()` es `null` (Steam no tiene ventana enfocada). Usar `DFL.Navigation.OpenQuickAccessMenu()`, como el plugin y «Probar transiciones» (arreglado en `bp_nav.py qam abrir`, 25-nov).
+
+**Transparencia de los menús de Firefox:** el fondo del menú tiene alfa ≈90 % (`0xe6…`, tema de Firefox); con gamescope se ve el texto de la página a través. No es del plugin.
