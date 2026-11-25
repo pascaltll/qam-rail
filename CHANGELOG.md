@@ -1,5 +1,12 @@
 # Cambios
 
+## dev.138
+- **Modo juego: primero el juego (`src/Qam.tsx`, `src/QamTdp.tsx`, `src/QamSections.tsx`).** Capturas reales con un juego en marcha (26-nov):
+  - **Inicio con juego:** «Abiertas ahora» y «Opciones de escritorio» ocupaban lo primero, antes del nombre del juego y de su potencia (que quedaba cortada). Ahora van **debajo** del contenido del juego; sin juego (o con el Inicio normal) siguen arriba.
+  - **Energía con juego:** la tarjeta «Vatios sugeridos · Simple» (3 líneas de texto, selector y «Vatios automáticos») iba antes del deslizador de potencia y partía su título en 3 líneas. Ahora la potencia va primero y «Vatios sugeridos · <tipo>» es una fila plegable con el resumen («8 W · Ahorro»); dentro sigue todo igual.
+  - «Sistema y versión» acorta su resumen («versión y ajustes») para que no se corte.
+  - **Descartado tras mirarlo:** «ctrnative.sh» es el nombre real del juego (atajo no‑Steam), no un nombre de proceso; Firefox/Edge en Inicio y en Apps no son un duplicado (uno es lo abierto ahora, el otro el lanzador); «Pruebas y herramientas» ya está plegado. Sin confirmar en la Ally; el escalado, la nitidez y el color por juego están en Rendimiento y Pantalla (más abajo del primer pantallazo).
+
 ## dev.137
 - **Cabeceras unificadas, «Versión instalada» con botones y etiquetas de apps sin cortar (`src/QamSections.tsx`, `src/uiKit.tsx`, `src/QamChannel.tsx`).**
   - **Cabeceras:** `Label` (p. ej. «Sistema») y `SectionLabel` pasan a la misma forma que el título de las tarjetas (12 px, negrita, espaciado de letras, mayúsculas/minúsculas según el tema con `labelCase()`); antes unas iban en mayúsculas y otras en frase.

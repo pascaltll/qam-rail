@@ -443,7 +443,7 @@ export const QamApp: FC<{ log: (m: string) => void; onNative: (tab?: number) => 
         <Fade k={mode}>
           {/* Con un juego abierto pero viendo el Inicio normal (A sobre Inicio): que se note y se pueda volver. */}
           {game && mode === "normal" && <Chip icon={ICONS2.play} active onClick={toggleNormal}>{`Volver al Inicio de ${game.name}`}</Chip>}
-          <OpenAppsStrip notify={notify} after={onClose} />
+          {!(mode === "game" && game && homeMode !== "pelicula") && <OpenAppsStrip notify={notify} after={onClose} />}
           {!inGame && <HomeModeBar active={homeMode} game={false} onPick={pickHomeMode} />}
           {mode === "game" && game && homeMode !== "pelicula" ? (
             <HomeGame log={log} game={game} bright={brightCard} vol={volCard}
@@ -459,6 +459,7 @@ export const QamApp: FC<{ log: (m: string) => void; onNative: (tab?: number) => 
               apps={<AppRow apps={apps.pinned.length ? apps.pinned : apps.more} notify={notify} onAll={() => { setAppsTab("apps"); setSection("apps"); }} after={onClose} />}
               music={<MusicCard dock onOpen={() => onNative(TAB.soundtrack)} onAlbum={openAlbum} />} />
           )}
+          {mode === "game" && game && homeMode !== "pelicula" && <OpenAppsStrip notify={notify} after={onClose} />}
         </Fade>
       );
       break;
@@ -544,7 +545,7 @@ export const QamApp: FC<{ log: (m: string) => void; onNative: (tab?: number) => 
         <>
           <Shortcut icon={<ShortIcon d={MORE_ICON.look} />} label="Apariencia" hint="colores, acento, fluidez del panel" onOpen={() => { setLook(true); window.setTimeout(() => focusBody(), 90); }} />
           <Shortcut icon={<ShortIcon d={MORE_ICON.panel} />} label="Panel de Control" hint="CPU, GPU, mandos" onOpen={openPanel} />
-          <Fold label="Sistema y versión" hint="versión, Ajustes de Steam, ayuda" icon={ICONS2.sliders}>
+          <Fold label="Sistema y versión" hint="versión y ajustes" icon={ICONS2.sliders}>
             <QamChannelCard notify={notify} />
             <QamSelfUpdateCard notify={notify} />
             <Label>Sistema</Label>

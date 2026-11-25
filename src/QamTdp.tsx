@@ -190,8 +190,8 @@ export const EnergyTdp: FC<{ log: (m: string) => void; modes?: ReactNode; saver?
   const t = useTdp(log, { liveMs: 3000 });
   return (
     <>
-      {kind?.(t)}
       <PowerCard t={t} variant="full" zones modes={modes} extra={saver} onForget={() => t.forgetLearned()} />
+      {kind?.(t)}
     </>
   );
 };

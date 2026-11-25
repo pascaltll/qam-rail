@@ -604,6 +604,7 @@ export const GameKindCard: FC<{ gameKey: string; name?: string; t: UseTdp; notif
   }
   if (kind === "app") return null;
   return (
+    <Fold label={`Vatios sugeridos · ${def.label}`} hint={`${cur.watts} W · ${MODES.find((m) => m.id === mode)?.label ?? ""}`} icon={ICONS.bolt} help="preset">
     <Card help="preset" title={`Vatios sugeridos · ${def.label}`} right={<Chip compact grow={false} icon={ICONS.bolt} onClick={() => apply(kind, saving)}>Aplicar vatios</Chip>}>
       <div style={{ display: "flex", gap: 6 }}>
         {([
@@ -626,6 +627,7 @@ export const GameKindCard: FC<{ gameKey: string; name?: string; t: UseTdp; notif
           onToggle={() => { const n = !autoPref; setKindAuto(n); setAutoPref(n); }} />
       )}
     </Card>
+    </Fold>
   );
 };
 
