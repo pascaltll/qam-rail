@@ -189,6 +189,33 @@ describe("mando", () => {
   });
 });
 
+describe("cierre con animación: comportamiento del navegador de Steam", () => {
+  it("setTimeout llamado como método de otro objeto lanza «Illegal invocation» (dev.120 se quedaba cerrando para siempre): el temporizador por defecto no lo hace", async () => {
+    const real = globalThis.setTimeout;
+    const strict = function (this: unknown, ...a: Parameters<typeof setTimeout>) {
+      if (this !== undefined && this !== globalThis) throw new TypeError("Illegal invocation");
+      return real(...a);
+    } as unknown as typeof setTimeout;
+    globalThis.setTimeout = strict;
+    try {
+      const done = vi.fn();
+      const c = createCloser(done, 5);
+      expect(c.request()).toBe(true);
+      await new Promise((r) => real(r, 40));
+      expect(done).toHaveBeenCalledTimes(1);
+      expect(c.state).toBe("closed");
+    } finally { globalThis.setTimeout = real; }
+  });
+  it("si el temporizador falla, cierra enseguida en vez de quedarse a medias", () => {
+    const done = vi.fn();
+    const c = createCloser(done, 170, undefined, { set: () => { throw new Error("sin temporizador"); }, clear: () => undefined });
+    expect(c.request()).toBe(true);
+    expect(done).toHaveBeenCalledTimes(1);
+    expect(c.state).toBe("closed");
+    expect(c.request()).toBe(false);
+  });
+});
+
 describe("cierre con animación", () => {
   afterEach(() => vi.useRealTimers());
   it("pide cerrar una vez: arranca la animación y cierra a los ms, una sola vez", () => {

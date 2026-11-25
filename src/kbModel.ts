@@ -133,12 +133,20 @@ export function padPress(st: KbState, c: PadCmd): { state: KbState; send: KbSend
 
 /** Cierre con animación de salida: `request` la inicia una sola vez y `done` se llama exactamente una vez (al acabar el tiempo o con `force`).
  *  Si el cierre se pide dos veces (B y Steam+Y seguidos) o la animación no llega a terminar, no se cierra dos veces ni se queda abierto. */
-export function createCloser(done: () => void, ms: number, onStart?: () => void, timers: { set: typeof setTimeout; clear: typeof clearTimeout } = { set: setTimeout, clear: clearTimeout }) {
+export function createCloser(done: () => void, ms: number, onStart?: () => void, timers: { set: (f: () => void, ms: number) => unknown; clear: (t: unknown) => void } = {
+  // Funciones flecha: en el navegador de Steam `setTimeout` lanza «Illegal invocation» si se llama como método de otro objeto (`timers.set(...)`), cosa que Node no hace.
+  set: (f, t) => setTimeout(f, t), clear: (t) => clearTimeout(t as ReturnType<typeof setTimeout>),
+}) {
   let state: "open" | "closing" | "closed" = "open";
-  let t: ReturnType<typeof setTimeout> | null = null;
-  const finish = () => { if (state === "closed") return; state = "closed"; if (t) timers.clear(t); t = null; done(); };
+  let t: unknown = null;
+  const finish = () => { if (state === "closed") return; state = "closed"; if (t) { try { timers.clear(t); } catch { /* nada */ } } t = null; done(); };
   return {
-    request(): boolean { if (state !== "open") return false; state = "closing"; onStart?.(); t = timers.set(finish, ms); return true; },
+    request(): boolean {
+      if (state !== "open") return false;
+      state = "closing"; onStart?.();
+      try { t = timers.set(finish, ms); } catch { finish(); }   // si no hay temporizador, nunca se queda a medias en «cerrando»: se cierra ya
+      return true;
+    },
     force(): void { finish(); },
     get state() { return state; },
   };
