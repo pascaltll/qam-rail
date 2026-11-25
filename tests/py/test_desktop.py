@@ -116,6 +116,17 @@ def _t127_foreign():
     assert d.foreign_tag(other, mine) and not d.foreign_tag(mine, mine) and not d.foreign_tag(None, mine) and not d.foreign_tag(0, mine)
 
 
+def _t127_clase():
+    ed, ff, st = "com.microsoft.Edge", "org.mozilla.firefox", "com.stremio.Stremio"
+    allk = {ed, ff, st}
+    assert d.key_token(ed) == "edge" and d.key_token(ff) == "firefox" and d.key_token("x.gui") == ""
+    assert d.belongs_elsewhere(["microsoft-edge", "Microsoft-edge"], ff, allk)          # ventana de Edge vista por el vigilante de Firefox
+    assert d.belongs_elsewhere(["Navigator", "firefox"], ed, allk)
+    assert not d.belongs_elsewhere(["microsoft-edge", "Microsoft-edge"], ed, allk)      # la suya
+    assert not d.belongs_elsewhere(["forgeinator"], ff, allk)                           # clase desconocida (app propia): vale
+    assert not d.belongs_elsewhere(["Navigator", "firefox"], ff, set())
+
+
 def _t054_base():
     assert d.parse_baselayer("GAMESCOPECTRL_BASELAYER_APPID(CARDINAL) = 413091, 769") == [413091, 769]
     assert d.parse_baselayer("GAMESCOPECTRL_BASELAYER_APPID:  not found.") == []
@@ -238,6 +249,7 @@ _t056_pad()
 _t054_exec()
 _t054_x()
 _t127_foreign()
+_t127_clase()
 _t054_base()
 _t054_opts()
 

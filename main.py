@@ -1250,8 +1250,12 @@ class Plugin:
         rc2, _o, err2 = await self._x_run(prefix, display, "xprop", "-root", "-f", qam_desktop.BASELAYER, "32c", "-set", qam_desktop.BASELAYER, ", ".join(str(x) for x in new))
         self._tag_log(f"  capa base {'+' if on else '-'}{gid}: {cur} → {new} (código {rc2} {err2.strip()[:80]})")
 
-    async def _foreign_tagged(self, prefix: list, display: str, wid, key: str) -> bool:
-        """¿La ventana ya lleva el STEAM_GAME de otra app? Lo anota en el registro de marcado."""
+    async def _foreign_tagged(self, prefix: list, display: str, wid, key: str, classes=()) -> bool:
+        """¿La ventana es de otra app? Por su clase (Edge ≠ Firefox) o porque ya lleva el STEAM_GAME de otra. Lo anota en el registro de marcado."""
+        others = set(self._desk_pins()) | {str(k) for k in self._claims.values() if not str(k).startswith("qam:")}
+        if qam_desktop.belongs_elsewhere(list(classes), str(key), others):
+            self._tag_log(f"  {wid}: su clase {list(classes)} es de otra app; {key} no la toca")
+            return True
         rc, out, _e = await self._x_run(prefix, display, "xprop", "-id", wid, "STEAM_GAME")
         cur = qam_desktop.parse_steam_game(out) if rc == 0 else None
         if qam_desktop.foreign_tag(cur, qam_desktop.app_gameid(key)):
@@ -1331,7 +1335,7 @@ class Plugin:
                 if w["id"] in done:
                     continue
                 done.add(w["id"])
-                if not path and await self._foreign_tagged(prefix, display, w["id"], key):
+                if not path and await self._foreign_tagged(prefix, display, w["id"], key, w["classes"]):
                     continue   # ya es de otra app (p. ej. la ventana de Firefox al abrir Stremio): no se toca ni se aprende su clase
                 if first_ms is None:
                     first_ms = round((time.monotonic() - t_open) * 1000)
@@ -1405,7 +1409,7 @@ class Plugin:
             mine = self._claims.get(w["id"]) == str(key)
             if not mine and (w["id"] in self._claims or not any(t in cls for t in toks)):
                 continue
-            if not mine and await self._foreign_tagged(prefix, display, w["id"], key):
+            if not mine and await self._foreign_tagged(prefix, display, w["id"], key, w["classes"]):
                 continue
             await self._x_run(prefix, display, "xprop", "-id", w["id"], "-f", "STEAM_GAME", "32c", "-set", "STEAM_GAME", str(qam_desktop.app_gameid(key)))
             self._claims[w["id"]] = str(key)

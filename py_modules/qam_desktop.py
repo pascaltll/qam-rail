@@ -421,6 +421,22 @@ def parse_steam_game(text: str) -> int | None:
     return int(m.group(1)) if m else None
 
 
+def key_token(key: str) -> str:
+    """Palabra que identifica la app en la clase de sus ventanas: el último trozo de la clave («com.microsoft.Edge» → «edge»), o «» si es demasiado corto."""
+    parts = [p for p in re.split(r"[^a-z0-9]+", str(key).lower()) if p]
+    return parts[-1] if parts and len(parts[-1]) >= 4 else ""
+
+
+def belongs_elsewhere(classes: list, key: str, others) -> bool:
+    """¿La clase de la ventana es claramente de OTRA app conocida (y no de ésta)? (dev.127) Un vigilante de marcado recoge ventanas nuevas de cualquier
+    clase durante ~20 s; si abres Firefox y Edge a la vez, cada uno se llevaba ventanas del otro. Ventanas de clase desconocida siguen valiendo (apps propias)."""
+    cls = " ".join(c or "" for c in classes).lower()
+    mine = key_token(key)
+    if mine and mine in cls:
+        return False
+    return any(t and t in cls for t in (key_token(o) for o in others if o != key))
+
+
 def foreign_tag(cur: int | None, mine: int) -> bool:
     """¿La ventana ya pertenece a OTRA app? (dev.127) Una ventana con STEAM_GAME distinto del nuestro no se vuelve a marcar: antes, abrir Stremio
     se llevaba la ventana de Firefox (clase conocida por haberla visto «nueva») y la capa base saltaba entre las dos apps cada segundo."""
