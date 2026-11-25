@@ -64,7 +64,8 @@ describe("maqueta del menú de apps", () => {
       writeFileSync(`${dir}/menu.html`, page(html));
       const inicio = await render(h("div", { style: { display: "flex", flexDirection: "column", gap: 10 } }, h(OpenAppsStrip, { notify: () => undefined, after: () => undefined })));
       expect(inicio).toContain("Abiertas ahora");
-      expect(inicio).toContain("Mando como ratón");
+      expect(inicio).toContain("Opciones de escritorio");
+      expect(inicio).not.toContain("Mando como ratón");   // plegado por defecto: Inicio queda limpio
       writeFileSync(`${dir}/inicio.html`, page(inicio));
       const sl = await render(h("div", { style: { display: "flex", flexDirection: "column", gap: 10 } },
         h(XSlider, { label: "Brillo", icon: ICONS2.sliders, value: 62, min: 0, max: 100, step: 1, suffix: "%", accent: true, onChange: () => undefined }),

@@ -1,5 +1,8 @@
 # Cambios
 
+## dev.134
+- **Inicio más limpio: los ajustes de escritorio van en una fila plegable (`src/QamOpenApps.tsx`).** Con apps abiertas, Inicio muestra solo «Abiertas ahora» y una fila «Opciones de escritorio · mando · táctil · gestos» (el `Fold` de siempre, cerrado por defecto); al tocarla se despliega la tarjeta con los interruptores, el selector de táctil, los gestos de borde y los botones Teclado/Reparar de dev.133. Se pliega de nuevo cada vez que se abre el panel. Visto en la maqueta; **sin confirmar en la Ally**.
+
 ## dev.133
 - **Inicio: «Abiertas ahora» y «Apps de escritorio» rediseñados (`src/QamOpenApps.tsx`).**
   - Dos tarjetas en vez de una: «Abiertas ahora» con fichas de 92×96 px (icono de 56, punto verde de estado, nombre en negrita hasta 2 líneas) y «Apps de escritorio» con filas: interruptores «Mando como ratón», «Puntero Xbox», «Animación al volver» (cada uno con su nota), «Táctil en las apps» como selector de tres posiciones (No · Desplazar · Completo, antes un chip que ciclaba sin decir cuál venía), «Tocar un texto abre el teclado», «Gestos desde el borde» con la acción de cada borde en una rejilla de 2×2, y al pie «Teclado» y «Reparar» como botones con contorno. Se acabaron los textos cortados («Puntero Xbo…», «Táctil: compl…»).

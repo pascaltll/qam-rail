@@ -4,7 +4,7 @@ import { useEffect, useState, type FC, type ReactNode } from "react";
 
 import { backToSteam, desktopAnim, desktopCursor, desktopRepair, loadRunning, openDesktopApp, padEdges, padMouse, padTouch, touchLabel, type TouchState, runningAppsCached, showOpenStrip, type Pin } from "./qamDesktop";
 import { openBigKeyboard } from "./bigKeyboard";
-import { Card } from "./QamSections";
+import { Card, Fold } from "./QamSections";
 import { useTap } from "./tap";
 import { tickEvery } from "./ticker";
 import { EDGES, edgeLabel, nextAction, type EdgeAction, type EdgeTable } from "./edgeGestures";
@@ -67,7 +67,8 @@ export const OpenAppsStrip: FC<{ notify: (t: string) => void; after: () => void 
             onTap={() => { void backToSteam().then((r) => { if (!r.ok) notify("No se pudo volver a Steam"); else after(); }); }} />
         </Focusable>
       </Card>
-      <Card title="Apps de escritorio">
+      <Fold label="Opciones de escritorio" hint="mando · táctil · gestos" icon={ICONS2.sliders}>
+      <Card>
         {pad !== null && <ToggleRow label="Mando como ratón" note={pad ? "El mando mueve el puntero en la app" : "El mando se comporta como siempre"} icon={ICONS2.sliders} on={pad}
           onToggle={() => void padMouse(!pad).then((p) => { setPad(p.on); notify(p.on ? "Mando como ratón: sí" : "Mando como ratón: no"); })} />}
         {cur !== null && <ToggleRow label="Puntero Xbox" note="Cursor con el estilo de la consola" icon={ICONS2.play} on={cur}
@@ -104,6 +105,7 @@ export const OpenAppsStrip: FC<{ notify: (t: string) => void; after: () => void 
           <Tile tone="ghost" icon={ICONS2.refresh} onTap={() => void desktopRepair().then((r) => notify(r.ok ? (r.fixed?.length ? `Reparado: ${r.fixed.join(", ")}` : "Nada que reparar") : `No se pudo reparar: ${r.error ?? "?"}`)).catch(() => notify("No se pudo reparar"))}>Reparar</Tile>
         </Row>
       </Card>
+      </Fold>
     </>
   );
 };
