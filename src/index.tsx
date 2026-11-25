@@ -24,7 +24,7 @@ import { currentPalette } from "./appearance";
 import { situation } from "./situation";
 import { addEventListener, definePlugin, removeEventListener, routerHook, toaster } from "@decky/api";
 import { BigKeyboardPage } from "./BigKeyboardPage";
-import { BIG_KEYBOARD_ROUTE, closeBigKeyboard, openBigKeyboard, toggleBigKeyboard } from "./bigKeyboard";
+import { BIG_KEYBOARD_ROUTE, closeBigKeyboard, installKbHook, openBigKeyboard, toggleBigKeyboard } from "./bigKeyboard";
 import { Navigation, staticClasses } from "@decky/ui";
 import { useEffect, useState } from "react";
 import { FaThLarge } from "react-icons/fa";
@@ -71,9 +71,11 @@ export default definePlugin(() => {
     } catch { /* la prueba lo anota como «no llegó» */ }
   };
   let transListening = false;
+  let unhookKb: () => void = () => undefined;
   whenActive(() => {
     try { addEventListener("qam_kb", onKbCombo); kbListening = true; } catch { /* sin eventos: queda el chip «Teclado» */ }
     try { addEventListener("qam_trans", onTrans); transListening = true; } catch { /* sin eventos: no hay prueba de transiciones */ }
+    try { unhookKb = installKbHook(); } catch { /* sin gancho: solo falta la prueba por CDP */ }
     try { routerHook.addRoute(BIG_KEYBOARD_ROUTE, BigKeyboardPage, { exact: true }); routeOn = true; } catch { /* sin ruta: el teclado grande no se ofrece */ }
     applyRail();
     if (chan?.notice) toaster.toast({ title: `QAM Rail (${kindName(chan.me)})`, body: chan.notice });
@@ -207,6 +209,7 @@ export default definePlugin(() => {
       if (kbListening) { try { removeEventListener("qam_kb", onKbCombo); } catch { /* nada */ } }
       if (transListening) { try { removeEventListener("qam_trans", onTrans); } catch { /* nada */ } }
       if (routeOn) { try { routerHook.removeRoute(BIG_KEYBOARD_ROUTE); } catch { /* nada */ } }
+      try { unhookKb(); } catch { /* nada */ }
       cancelBoot();
       window.clearTimeout(confirmTimer);
       if (active) {

@@ -32,11 +32,42 @@ export function openBigKeyboard(): boolean {
   }
 }
 
-/** Cierra el teclado y devuelve a Steam a donde estaba. */
+/** La página del teclado registra aquí su cierre animado (null al desmontarse). Con ella montada, cerrar = salida animada y luego `closeBigKeyboardNow`. */
+let exitHook: (() => boolean) | null = null;
+export function setKbExit(f: (() => boolean) | null): void { exitHook = f; }
+
+/** Cierra el teclado: con la página montada, con su animación de salida; si no, de inmediato. */
 export function closeBigKeyboard(): void {
+  if (exitHook) {
+    try { exitHook(); return; } catch { /* sin animación: se cierra ya */ }
+  }
+  closeBigKeyboardNow();
+}
+
+/** Cierra de verdad (sin animación): vuelve a Steam a donde estaba y baja el overlay. Solo una vez por apertura. */
+export function closeBigKeyboardNow(): void {
   const was = shown;
   shown = false;
   if (!was) return;
   try { Navigation.NavigateBack(); } catch { /* nada */ }
   void Promise.resolve(desktopOverlay(false, "teclado")).catch(() => undefined);
+}
+
+/** La ruta desapareció por su cuenta (Steam navegó a otra página): se anota como cerrado y se baja el overlay, sin volver atrás. */
+export function kbRouteGone(): void {
+  if (!shown) return;
+  shown = false;
+  void Promise.resolve(desktopOverlay(false, "teclado")).catch(() => undefined);
+}
+
+/** Prueba por CDP: con `window.__qamRailKbDry = true` el teclado no escribe en la app (solo refleja lo pulsado en su vista previa). */
+export function kbDry(): boolean {
+  try { return !!(window as unknown as { __qamRailKbDry?: boolean }).__qamRailKbDry; } catch { return false; }
+}
+
+/** Gancho para scripts por CDP (scripts/bp_teclado.py): abrir, cerrar y saber si está abierto sin el combo del mando. Devuelve cómo quitarlo. */
+export function installKbHook(): () => void {
+  const w = window as unknown as { __qamRailKb?: unknown };
+  w.__qamRailKb = { open: () => openBigKeyboard(), close: () => closeBigKeyboard(), isOpen: () => isBigKeyboardOpen() };
+  return () => { delete w.__qamRailKb; };
 }

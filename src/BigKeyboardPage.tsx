@@ -1,13 +1,14 @@
 // Página del teclado grande: fondo transparente (se quitan los fondos de los contenedores mientras está abierta) y el teclado abajo.
 import { Navigation } from "@decky/ui";
-import { useCallback, useEffect, useRef, type FC } from "react";
+import { useCallback, useEffect, useRef, useState, type FC } from "react";
 
-import { closeBigKeyboard, isBigKeyboardOpen } from "./bigKeyboard";
+import { closeBigKeyboardNow, isBigKeyboardOpen, kbRouteGone, setKbExit } from "./bigKeyboard";
+import { KB_OUT_MS } from "./kbStyle";
+import { createCloser } from "./kbModel";
+import { fxStyle } from "./fx";
 import { kbNote } from "./keyboard";
 import { qamEvent } from "./qamDesktop";
 import { PanelKeyboard } from "./QamKeyboard";
-import { solid } from "./color";
-import { COLORS } from "./ui";
 
 /** Alto de la barra de ayudas de Steam (MENÚ / ATRÁS) que va por encima de cualquier ruta: sin este margen tapa la fila de la barra espaciadora. */
 export const STEAM_FOOTER = 68;
@@ -25,19 +26,26 @@ export const BigKeyboardPage: FC = () => {
       saved.current = [];
     }
   }, []);
+  // Cierre con animación de salida: B, ✕ o Steam+Y piden cerrar; la tecla se desliza hacia abajo y a los KB_OUT_MS se cierra la ruta (una sola vez).
+  const [closing, setClosing] = useState(false);
+  const lite = fxStyle() === "no";
+  const closer = useRef(createCloser(closeBigKeyboardNow, lite ? 0 : KB_OUT_MS, () => setClosing(true))).current;
+  useEffect(() => {
+    if (stale) return undefined;
+    setKbExit(() => closer.request());
+    return () => { setKbExit(null); kbRouteGone(); };
+  }, [stale, closer]);
   useEffect(() => {
     if (!stale) return undefined;
     kbNote("teclado grande: entrada vieja del historial, se sale");
     try { Navigation.NavigateBack(); } catch { /* nada */ }
     return undefined;
   }, [stale]);
-  useEffect(() => { if (stale) return undefined; kbNote("teclado grande: abierto"); qamEvent("kb.abre").catch(() => undefined); return () => { kbNote("teclado grande: cerrado"); qamEvent("kb.cierra").catch(() => undefined); closeBigKeyboard(); }; }, []);
+  useEffect(() => { if (stale) return undefined; kbNote("teclado grande: abierto"); qamEvent("kb.abre").catch(() => undefined); return () => { kbNote("teclado grande: cerrado"); qamEvent("kb.cierra").catch(() => undefined); }; }, []);
   if (stale) return <div />;
   return (
     <div ref={ref} style={{ position: "fixed", inset: `0 0 ${STEAM_FOOTER}px 0`, background: "transparent", display: "flex", flexDirection: "column", justifyContent: "flex-end" }}>
-      <div style={{ padding: "6px 10px 8px", background: solid(COLORS.panel), boxShadow: "0 -6px 18px rgba(0,0,0,0.45)", display: "flex", flexDirection: "column", gap: 3 }}>
-        <PanelKeyboard onClose={closeBigKeyboard} />
-      </div>
+      <PanelKeyboard onClose={() => { closer.request(); }} closing={closing} lite={lite} />
     </div>
   );
 };

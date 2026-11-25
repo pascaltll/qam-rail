@@ -1,0 +1,191 @@
+#!/usr/bin/env python3
+"""Prueba de funcionamiento del teclado grande EN LA ALLY, por CDP (127.0.0.1:8080), sin tocar la pantalla ni usar el combo del mando.
+Uso:  python3 scripts/bp_teclado.py [--captura] [--json]
+Abre el teclado con el gancho `window.__qamRailKb` (dev.120 o posterior), lo deja en «modo prueba» (`__qamRailKbDry`: NO escribe en la app, solo
+refleja la pulsación en su vista previa) y comprueba: que aparece y cuánto tarda, que ocupa un tamaño razonable, que las teclas son tocables y caben
+en pantalla, que las filas están alineadas, que el foco inicial cae en una tecla, que las pulsaciones llegan (letra, Mayús, Bloq, 123, Más, Ctrl),
+que cerrar hace la animación de salida y deja todo cerrado (ruta y overlay). Con --captura guarda `gamescopectl screenshot` en ~/qam-capturas/.
+Respeta el interruptor de parada ~/.qam-nav-stop de bp_nav.py. Sale con código 1 si algo falla. Mueve la interfaz de Steam: déjala quieta mientras corre."""
+import importlib.util
+import json
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+AQUI = Path(__file__).resolve().parent
+
+
+def _bp():
+    spec = importlib.util.spec_from_file_location("bp_nav", AQUI / "bp_nav.py")
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    return m
+
+
+# ---- lógica pura (con pruebas en tests/py/test_bp_teclado.py)
+def alineada(filas: list[list[tuple[float, float]]], tol: float = 1.5) -> list[str]:
+    """filas = por fila [(x_izq, x_der)…] de sus teclas. Devuelve los fallos: cada fila debe llenar el mismo ancho y cada corte de la fila de
+    abajo caer en un corte de la fila de encima (los bordes de las teclas están en las mismas líneas)."""
+    fallos = []
+    if not filas:
+        return ["no hay filas"]
+    izq = [f[0][0] for f in filas if f]
+    der = [f[-1][1] for f in filas if f]
+    if max(izq) - min(izq) > tol:
+        fallos.append(f"bordes izquierdos distintos: {min(izq):.1f}..{max(izq):.1f}")
+    if max(der) - min(der) > tol:
+        fallos.append(f"bordes derechos distintos: {min(der):.1f}..{max(der):.1f}")
+    return fallos
+
+
+def cortes_ok(arriba: list[tuple[float, float]], abajo: list[tuple[float, float]], tol: float = 1.5) -> list[str]:
+    """Cada borde interior de las teclas de `abajo` debe coincidir con algún borde (izquierdo o derecho) de las de `arriba`."""
+    lineas = sorted({x for a, b in arriba for x in (a, b)})
+    malos = []
+    for a, b in abajo:
+        for x in (a, b):
+            if all(abs(x - l) > tol for l in lineas):
+                malos.append(f"corte en x={x:.1f} sin línea de arriba")
+    return malos
+
+
+def veredicto(res: list[tuple[str, bool, str]]) -> int:
+    for nombre, ok, det in res:
+        print(("OK    " if ok else "FALLA ") + nombre + (f" — {det}" if det else ""))
+    malos = [n for n, ok, _ in res if not ok]
+    print(f"\n{len(res) - len(malos)}/{len(res)} bien" + (f"; fallan: {', '.join(malos)}" if malos else ""))
+    return 1 if malos else 0
+
+
+JS_MEDIR = r"""(()=>{
+const w=document.querySelector('.qk-wrap'); if(!w) return null;
+const R=e=>{const r=e.getBoundingClientRect();return [r.left,r.top,r.right,r.bottom]};
+const rows=[...w.querySelectorAll('.qk-row')].map(r=>[...r.querySelectorAll('.qk')].map(k=>({id:k.dataset.qk,r:R(k)})));
+const wr=R(w), cs=getComputedStyle(w);
+const act=document.activeElement;
+return {vw:innerWidth,vh:innerHeight,dpr:devicePixelRatio,wrap:wr,opacity:+cs.opacity,anim:cs.animationName,out:w.classList.contains('qk-out'),
+ rows,foco:act&&act.dataset?act.dataset.qk||null:null,preview:(w.querySelector('.qk-txt')||{}).textContent||''}})()"""
+
+JS_CLICK = "(id=>{const k=document.querySelector('.qk[data-qk=\"'+id+'\"]'); if(!k) return false; k.click(); return true})(%s)"
+
+
+def main() -> int:
+    args = sys.argv[1:]
+    bp = _bp()
+    rec = bp.parada_activa()
+    if rec:
+        print("PARADO:", bp.mensaje_parada(rec, bp.PARADA))
+        return 2
+    WS = bp._ws_class()
+    ws = bp.conectar(WS, "Steam Big Picture Mode")
+    if ws is None:
+        print("No encuentro la página «Steam Big Picture Mode» por CDP (¿Steam en Game Mode?).")
+        return 2
+    ev = lambda js: bp.evaluar(ws, js)   # noqa: E731
+    res: list[tuple[str, bool, str]] = []
+    add = lambda n, ok, d="": res.append((n, bool(ok), d))   # noqa: E731
+
+    if not ev("typeof window.__qamRailKb==='object'"):
+        print("No está el gancho window.__qamRailKb: instala dev.120 o posterior y reinicia el cargador (el plugin lo pone al cargar).")
+        return 2
+    if ev("window.__qamRailKb.isOpen()"):
+        ev("window.__qamRailKb.close()")
+        time.sleep(0.6)
+    ev("window.__qamRailKbDry=true")
+    try:
+        t0 = time.monotonic()
+        ok_open = ev("window.__qamRailKb.open()")
+        add("abrir devuelve true", ok_open is True, str(ok_open))
+        m = None
+        for _ in range(60):
+            m = ev(JS_MEDIR)
+            if m:
+                break
+            time.sleep(0.05)
+        ms = round((time.monotonic() - t0) * 1000)
+        add("aparece el teclado", bool(m), f"{ms} ms hasta verlo en el DOM")
+        if not m:
+            return veredicto(res)
+        add("aparece en menos de 700 ms", ms < 700, f"{ms} ms")
+        time.sleep(0.5)   # que acabe la animación de entrada
+        m = ev(JS_MEDIR)
+        vw, vh = m["vw"], m["vh"]
+        wl, wt, wr, wb = m["wrap"]
+        alto = (wb - wt) / vh
+        add("la animación de entrada terminó (opaco)", m["opacity"] > 0.99, f"opacidad {m['opacity']}")
+        add("ocupa menos del 58 % del alto", alto < 0.58, f"{alto * 100:.0f} % ({round(wb - wt)} de {vh} px CSS)")
+        add("el ancho cubre la pantalla", wl <= 1 and wr >= vw - 1, f"{wl:.0f}..{wr:.0f} de {vw}")
+        teclas = [k for f in m["rows"] for k in f]
+        chicas = [k["id"] for k in teclas if (k["r"][3] - k["r"][1]) < 34 or (k["r"][2] - k["r"][0]) < 40]
+        add("todas las teclas son tocables (≥ 34×40 px CSS)", not chicas, ", ".join(chicas[:6]))
+        fuera = [k["id"] for k in teclas if k["r"][0] < -1 or k["r"][2] > vw + 1 or k["r"][3] > vh + 1 or k["r"][1] < -1]
+        add("ninguna tecla se sale de la pantalla", not fuera, ", ".join(fuera[:6]))
+        filas = [[(k["r"][0], k["r"][2]) for k in f] for f in m["rows"]]
+        add("5 filas de teclas", len(filas) == 5, str(len(filas)))
+        add("bordes izquierdo y derecho alineados en todas las filas", not alineada(filas), "; ".join(alineada(filas)))
+        add("la fila de abajo cae en las líneas de las letras", not cortes_ok(filas[3], filas[4]), "; ".join(cortes_ok(filas[3], filas[4])[:3]))
+        add("dígitos, letras y la fila de la ñ comparten cortes", not cortes_ok(filas[1], filas[0]) and not cortes_ok(filas[1], filas[2]))
+        add("el foco inicial cae en una tecla", bool(m["foco"]), str(m["foco"]))
+        if "--captura" in args:
+            d = Path.home() / "qam-capturas"
+            d.mkdir(exist_ok=True)
+            out = d / f"teclado-{time.strftime('%H%M%S')}.png"
+            subprocess.run(["gamescopectl", "screenshot", str(out)], env={"DISPLAY": ":0", "PATH": "/usr/bin:/bin"}, timeout=10, check=False)
+            print("captura:", out)
+
+        # ---- pulsaciones (modo prueba: nada llega a la app)
+        def vista() -> str:
+            return (ev(JS_MEDIR) or {}).get("preview", "")
+
+        ev(JS_CLICK % '"c:q"'); time.sleep(0.15)
+        add("una letra llega a la vista previa", "q" in vista(), vista())
+        ev(JS_CLICK % '"shift"'); time.sleep(0.15)
+        add("Mayús cambia las letras a mayúscula", ev("document.querySelector('.qk[data-qk=\"c:q\"]').textContent") == "Q")
+        ev(JS_CLICK % '"c:a"'); time.sleep(0.15)
+        add("tras la mayúscula vuelve a minúscula", ev("document.querySelector('.qk[data-qk=\"c:q\"]').textContent") == "q" and vista().endswith("A"), vista())
+        ev(JS_CLICK % '"shift"'); ev(JS_CLICK % '"shift"'); time.sleep(0.15)
+        add("dos toques en Mayús = Bloq (⇪)", "⇪" in (ev("document.querySelector('.qk[data-qk=\"shift\"]').textContent") or ""))
+        ev(JS_CLICK % '"shift"'); time.sleep(0.1)
+        ev(JS_CLICK % '"sym"'); time.sleep(0.25)
+        add("123 enseña los símbolos con el mismo alto", bool(ev("!!document.querySelector('.qk[data-qk=\"c:@\"]')")) and len((ev(JS_MEDIR) or {}).get("rows", [])) == 5)
+        m2 = ev(JS_MEDIR)
+        add("el alto del teclado no cambia entre páginas", abs((m2["wrap"][3] - m2["wrap"][1]) - (wb - wt)) < 2, f"{(m2['wrap'][3] - m2['wrap'][1]):.0f} vs {(wb - wt):.0f}")
+        ev(JS_CLICK % '"abc"'); time.sleep(0.2)
+        ev(JS_CLICK % '"more"'); time.sleep(0.25)
+        m3 = ev(JS_MEDIR)
+        add("«Más» tiene 5 filas y el mismo alto", len(m3["rows"]) == 5 and abs((m3["wrap"][3] - m3["wrap"][1]) - (wb - wt)) < 2)
+        ev(JS_CLICK % '"ctrl"'); time.sleep(0.15)
+        add("Ctrl se enciende", "qk-on" in (ev("document.querySelector('.qk[data-qk=\"ctrl\"]').className") or ""))
+        ev(JS_CLICK % '"abc"'); time.sleep(0.2)
+
+        # ---- cerrar con animación
+        t1 = time.monotonic()
+        ev("window.__qamRailKb.close()")
+        visto_out = False
+        gone_ms = None
+        for _ in range(60):
+            time.sleep(0.02)
+            s = ev("(()=>{const w=document.querySelector('.qk-wrap');return w?w.classList.contains('qk-out'):'gone'})()")
+            if s is True:
+                visto_out = True
+            if s == "gone":
+                gone_ms = round((time.monotonic() - t1) * 1000)
+                break
+        add("al cerrar se ve la animación de salida", visto_out)
+        add("tras la salida el teclado desaparece y no queda abierto", gone_ms is not None and ev("window.__qamRailKb.isOpen()") is False, f"{gone_ms} ms")
+        add("cerrar tarda menos de 600 ms", gone_ms is not None and gone_ms < 600, f"{gone_ms} ms")
+        ov = subprocess.run(["bash", "-c", "export DISPLAY=:0; W=$(xwininfo -root -tree | grep -m1 'Steam Big Picture Mode' | awk '{print $1}'); xprop -id $W STEAM_OVERLAY"],
+                            capture_output=True, text=True, timeout=10).stdout.strip()
+        add("el overlay quedó en 0 al cerrar", ov.endswith("= 0") or "not found" in ov, ov)
+    finally:
+        ev("window.__qamRailKbDry=false")
+        if ev("window.__qamRailKb.isOpen()"):
+            ev("window.__qamRailKb.close()")
+    if "--json" in args:
+        print(json.dumps([{"n": n, "ok": ok, "d": d} for n, ok, d in res], ensure_ascii=False))
+    return veredicto(res)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
