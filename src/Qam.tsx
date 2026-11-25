@@ -544,17 +544,19 @@ export const QamApp: FC<{ log: (m: string) => void; onNative: (tab?: number) => 
         <>
           <Shortcut icon={<ShortIcon d={MORE_ICON.look} />} label="Apariencia" hint="colores, acento, fluidez del panel" onOpen={() => { setLook(true); window.setTimeout(() => focusBody(), 90); }} />
           <Shortcut icon={<ShortIcon d={MORE_ICON.panel} />} label="Panel de Control" hint="CPU, GPU, mandos" onOpen={openPanel} />
-          <QamChannelCard notify={notify} />
-          <QamSelfUpdateCard notify={notify} />
-          <Label>Sistema</Label>
-          <Shortcut icon={<ShortIcon d={ICONS2.sliders} />} label="Ajustes de Steam" onOpen={() => onNative(TAB.settings)} />
-          <Shortcut icon={<ShortIcon d={MORE_ICON.keyboard} />} label="Teclado en pantalla" hint="o Steam + X" onOpen={() => {
-            crumb("teclado en pantalla");
-            onClose();
-            window.setTimeout(() => { void toggleKeyboard().then((m) => { if (!m) notify("Steam no deja abrir el teclado desde aquí: usa Steam + X"); else crumb(`teclado: ${m}`); }); }, 350);
-          }} />
-          <Shortcut icon={<ShortIcon d={MORE_ICON.help} />} label="Ayuda de Steam" onOpen={() => onNative(TAB.help)} />
-          <Shortcut icon={<ShortIcon d={ICONS.grid} />} label="QAM de Steam" hint="el menú original" onOpen={() => onNative()} />
+          <Fold label="Sistema y versión" hint="versión, Ajustes de Steam, ayuda" icon={ICONS2.sliders}>
+            <QamChannelCard notify={notify} />
+            <QamSelfUpdateCard notify={notify} />
+            <Label>Sistema</Label>
+            <Shortcut icon={<ShortIcon d={ICONS2.sliders} />} label="Ajustes de Steam" onOpen={() => onNative(TAB.settings)} />
+            <Shortcut icon={<ShortIcon d={MORE_ICON.keyboard} />} label="Teclado en pantalla" hint="o Steam + X" onOpen={() => {
+              crumb("teclado en pantalla");
+              onClose();
+              window.setTimeout(() => { void toggleKeyboard().then((m) => { if (!m) notify("Steam no deja abrir el teclado desde aquí: usa Steam + X"); else crumb(`teclado: ${m}`); }); }, 350);
+            }} />
+            <Shortcut icon={<ShortIcon d={MORE_ICON.help} />} label="Ayuda de Steam" onOpen={() => onNative(TAB.help)} />
+            <Shortcut icon={<ShortIcon d={ICONS.grid} />} label="QAM de Steam" hint="el menú original" onOpen={() => onNative()} />
+          </Fold>
           {/* Lo que se usa poco, plegado: una sola parada de mando en vez de dos. */}
           <Fold label="Pruebas y herramientas" hint={mods.length ? `módulos: ${mods.map((m) => m.name).join(", ")}` : "diagnóstico, prueba de CPU"} icon={MORE_ICON.tests}>
             <Shortcut icon={<ShortIcon d={MORE_ICON.tests} />} label="Pruebas y diagnóstico" hint="probar, aislar, informe" onOpen={() => setDiag(true)} />

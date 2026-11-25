@@ -238,7 +238,9 @@ export const DisplaySection: FC<{ gameKey: string | null; notify: (t: string) =>
     <>
       <SteamPerfCard view={view} write={write} onNative={onNativePerf} notify={notify}
         right={inGame ? <ScopeBadge /> : undefined} />
-      {(view?.scaler || view?.filter) && (inGame ? (
+      {(view?.scaler || view?.filter) && (
+        <Fold label="Escalado" hint={inGame ? "escalador, filtro, nitidez" : "se ajusta por juego"} icon={ICONS2.sliders} help="escalado">
+      {inGame ? (
         <Card title="Escalado" help="escalado">
           {view.scaler && <Options opts={view.scaler.options} value={view.scaler.value} onPick={(v: number) => write.scaler(v)} />}
           {view.filter && <Options opts={view.filter.options} value={view.filter.value} onPick={(v: number) => write.filter(v)} />}
@@ -252,12 +254,15 @@ export const DisplaySection: FC<{ gameKey: string | null; notify: (t: string) =>
           {view.scaler && <GreyOptions labels={view.scaler.options.map((o) => o.label)} active={null} />}
           <div style={small}>Se ajusta para cada juego. Ábrelo y cámbialo aquí o en Inicio.</div>
         </Card>
-      ))}
+      )}
+        </Fold>
+      )}
       {inGame && color.data?.appid && <UpscalerCard appid={color.data.appid} onPanel={onPanel} />}
     </>
   );
   return (
     <>
+      <Fold label="Color y pantalla" hint="looks, modo noche, HDR" icon={ICONS2.moon} help="color">
       <Card title="Color" right={inGame ? <ScopeBadge /> : undefined} help="color">
         {ls.length ? <Options opts={ls.map((l) => ({ value: l.key, label: l.label }))} value={ls.find((l) => l.active)?.key ?? lastLook.get(lookKey(color.data)) ?? null} onPick={(k: string) => applyLook(k, color.data, color.set, notify)} />
           : <div style={small}>{color.missing ? "Panel de Control no responde." : color.data && !color.data.supported ? "Este equipo no permite ajustar el color." : "Leyendo…"}</div>}
@@ -278,7 +283,10 @@ export const DisplaySection: FC<{ gameKey: string | null; notify: (t: string) =>
           <XSlider label="Calidez" icon={ICONS2.moon} value={night.warmth} min={0} max={100} step={5} suffix="%" onChange={night.setWarmth} />
         )}
       </Card>
-      <SoundCard notify={notify} onPanel={onPanel} />
+      </Fold>
+      <Fold label="Sonido" hint="salida, mezcla, efectos" icon={ICONS2.speaker}>
+        <SoundCard notify={notify} onPanel={onPanel} />
+      </Fold>
     </>
   );
 };

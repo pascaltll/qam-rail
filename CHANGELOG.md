@@ -1,5 +1,12 @@
 # Cambios
 
+## dev.135
+- **Secciones más limpias: lo menos usado va en grupos plegables (`src/QamSections.tsx`, `src/Qam.tsx`).** Mismo criterio que Inicio (dev.134), con el `Fold` de siempre (cerrado al abrir el panel):
+  - **Rendimiento:** «Escalado» (escalador, filtro y nitidez; en el panel sin juego, el aviso «se ajusta por juego»). El límite de FPS y la potencia siguen a la vista.
+  - **Imagen y sonido:** «Color y pantalla» (looks, modo noche, HDR) y «Sonido» (salida, mezcla, efectos); Brillo y Volumen siguen arriba.
+  - **Más:** «Sistema y versión» (versión instalada, actualización, Ajustes de Steam, teclado, ayuda, QAM de Steam); Apariencia y Panel de Control siguen a la vista, y «Pruebas y herramientas» ya estaba plegado.
+  - Las pruebas de humo (`tests/smoke.test.ts`) despliegan primero el grupo que comprueban. 473 pruebas TS. **Sin confirmar visualmente en la Ally**; ojo: la actualización disponible queda dentro de «Sistema y versión».
+
 ## dev.134
 - **Inicio más limpio: los ajustes de escritorio van en una fila plegable (`src/QamOpenApps.tsx`).** Con apps abiertas, Inicio muestra solo «Abiertas ahora» y una fila «Opciones de escritorio · mando · táctil · gestos» (el `Fold` de siempre, cerrado por defecto); al tocarla se despliega la tarjeta con los interruptores, el selector de táctil, los gestos de borde y los botones Teclado/Reparar de dev.133. Se pliega de nuevo cada vez que se abre el panel. Visto en la maqueta; **sin confirmar en la Ally**.
 

@@ -242,6 +242,7 @@ describe("QamApp (humo)", () => {
     expect(host.textContent).toContain("Tienda");
     expect(host.textContent).toContain("Ajustes de Decky");
     await click(rail()[2]);
+    await click(byText("Color y pantalla"));   // dev.135: Color y Sonido van plegados
     const t = shown();
     expect(t).toContain("Modo noche");
     // Imagen y sonido lleva también brillo y volumen (quien entra, los busca); no lleva FPS ni escalado.
@@ -320,6 +321,7 @@ describe("QamApp (humo)", () => {
   it("Pantalla sin juego: fluidez y color de Steam; escalado apagado (es por juego)", async () => {
     const root = await mount();
     await click(rail()[1]); // Rendimiento: FPS y escalado
+    await click(byText("Escalado"));   // dev.135: el escalado va plegado
     const t = host.textContent ?? "";
     expect(t).toContain("Límite de FPS");
     expect(t).toContain("Refresco");
@@ -330,6 +332,7 @@ describe("QamApp (humo)", () => {
     await click(byText("Estirar"));
     expect(perf.SetSplitScalingScaler).not.toHaveBeenCalled();
     await click(rail()[2]); // Imagen y sonido: color
+    await click(byText("Color y pantalla"));
     expect(host.textContent).toContain("OLED");
     await click(byText("Cine"));
     const { callPanel } = await import("../src/panelBridge");
@@ -343,6 +346,7 @@ describe("QamApp (humo)", () => {
     extra.get_color_state = { ...(extra.get_color_state as object), appid: "730", follows_global: true };
     const root = await mount();
     await click(rail()[1]);
+    await click(byText("Escalado"));   // dev.135: el escalado va plegado
     expect(host.textContent).toContain("Este juego");
     expect(host.textContent).not.toContain("Como en Steam");
     await click(byText("Estirar"));
@@ -354,6 +358,7 @@ describe("QamApp (humo)", () => {
     expect(saved.games?.["730"]?.scaler).toBe(5);
     expect(saved.games?.["730"]?.filter).toBe(3);
     await click(rail()[2]);
+    await click(byText("Color y pantalla"));
     await click(byText("Cine"));
     await flush();
     const { callPanel } = await import("../src/panelBridge");
