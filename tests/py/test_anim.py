@@ -35,10 +35,10 @@ async def t_anim():
     main.qam_pad.XOut = lambda d, a: fx
     async def env(self): return ":0", None
     main.Plugin._pad_env = env
-    # activada por defecto; el interruptor la apaga y la guarda
-    assert (await p.desktop_anim())["on"] is True
-    assert (await p.desktop_anim(False))["on"] is False
+    # apagada por defecto (dev.118: corte limpio, sin redimensionar); sin elección guardada no encoge nada
+    assert (await p.desktop_anim())["on"] is False
     assert await p._anim_start() is None and fx.log == []
+    assert (await p.desktop_anim(False))["on"] is False
     await p.desktop_anim(True)
     st = await p._anim_start()
     assert st and fx.log[0][0] == 0x3400016 and fx.log[0][1] < 1920, fx.log  # encogida antes de quitar el panel
