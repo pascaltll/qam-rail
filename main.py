@@ -1845,6 +1845,17 @@ class Plugin:
             self._tag_log(f"  animación: {len(wids)} ventana(s) {int((time.monotonic() - t0) * 1000)} ms")
             await self._anim_nudge(wids, (w, h))
 
+    async def _set_overlay_x(self, wid, val: int) -> int:
+        """STEAM_OVERLAY por Xlib sobre la conexión ya abierta (sin lanzar `xprop`: ~25 ms menos al abrir el panel). 0 = escrito y releído; otro valor = usar xprop."""
+        try:
+            x = await self._kx()
+            n = int(str(wid), 0)
+            if x.set_cardinal(n, "STEAM_OVERLAY", val) and x.cardinals("STEAM_OVERLAY", n) == [val]:
+                return 0
+        except Exception:  # noqa: BLE001
+            pass
+        return 1
+
     async def desktop_overlay(self, on: bool, reason: str = "panel") -> dict:
         """Con el panel abierto y alguna app de escritorio en marcha, sube STEAM_OVERLAY=1 en la ventana de Steam (gamescope dibuja entonces
         la interfaz de Steam —el panel, el teclado— por encima de la app, como con un juego). Al cerrar vuelve a 0, que es lo que Steam deja."""
@@ -1852,7 +1863,7 @@ class Plugin:
             return {"ok": False}
         t0 = time.monotonic()
         try:
-            if on and not (await self.desktop_running()).get("keys") and not self._qam_keys:
+            if on and not self._claims and not self._qam_keys and not (await self.desktop_running()).get("keys"):   # _claims = hay una app marcada delante: sin consultar systemd/flatpak (decenas de ms)
                 return {"ok": True, "skipped": True}
             if not on:
                 if not getattr(self, "_ov_prev", None):
@@ -1870,7 +1881,9 @@ class Plugin:
             wid = await self._steam_wid(prefix, display)
             if not wid:
                 return {"ok": False, "error": "no hay ventana de Steam"}
-            rc2, _o, err = await self._x_run(prefix, display, "xprop", "-id", wid, "-f", "STEAM_OVERLAY", "32c", "-set", "STEAM_OVERLAY", str(val))
+            rc2, err = await self._set_overlay_x(wid, val), ""
+            if rc2 != 0:   # sin Xlib (o la propiedad no quedó): xprop como antes
+                rc2, _o, err = await self._x_run(prefix, display, "xprop", "-id", wid, "-f", "STEAM_OVERLAY", "32c", "-set", "STEAM_OVERLAY", str(val))
             if rc2 != 0:  # la ventana de Steam pudo recrearse: nuevo id y un segundo intento
                 wid = await self._steam_wid(prefix, display, fresh=True)
                 if wid:
