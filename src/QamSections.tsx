@@ -33,7 +33,7 @@ import { CardDepth, COLORS, Chip, ICONS, ICONS2, Icon, Keep, Row, Segments, Togg
 export const small = { fontSize: 12, get color() { return COLORS.muted; }, lineHeight: "16px" };
 
 export const Label: FC<{ children: ReactNode }> = ({ children }) => (
-  <div style={{ fontSize: 13, color: COLORS.muted, margin: "4px 2px 0" }}>{children}</div>
+  <div style={{ fontSize: 12, fontWeight: 700, letterSpacing: 0.3, color: COLORS.muted, margin: "4px 2px 0", textTransform: labelCase() }}>{children}</div>
 );
 
 /** Tarjeta con titulo pequeño. */
@@ -749,12 +749,14 @@ const AppIcon: FC<{ name: string; capsule?: string | null; icon?: ReactNode; bg?
   return (
     <Focusable data-qr="item" noFocusRing onActivate={tap} onClick={tap} onGamepadFocus={() => setF(true)} onGamepadBlur={() => setF(false)} {...(menuProps as object)}
       style={{ width: 84, display: "flex", flexDirection: "column", alignItems: "center", gap: 5, padding: 4, borderRadius: 18, boxSizing: "border-box", background: f ? COLORS.track : "transparent", ...focusRing(f) }}>
-      <div style={{ width: size, height: size, borderRadius: 18, overflow: "hidden", background: bg ?? (capsule ? "rgba(255,255,255,0.1)" : colorFor(name)), display: "flex", alignItems: "center", justifyContent: "center", color: "#fff", fontSize: 22, fontWeight: 700,
+      <div style={{ position: "relative", width: size, height: size, borderRadius: 18, overflow: "hidden", background: bg ?? (capsule ? "rgba(255,255,255,0.1)" : colorFor(name)), display: "flex", alignItems: "center", justifyContent: "center", color: "#fff", fontSize: 22, fontWeight: 700,
         boxShadow: "0 2px 6px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.18)", backgroundImage: capsule ? undefined : "linear-gradient(160deg, rgba(255,255,255,0.18), rgba(0,0,0,0.12))" }}>
         {capsule ? <img src={capsule} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
           : icon ?? name.slice(0, 1).toUpperCase()}
+        {running && <span style={{ position: "absolute", right: 3, bottom: 3, width: 12, height: 12, borderRadius: 6, background: COLORS.ok, boxShadow: "0 0 0 2px rgba(0,0,0,0.55)" }} />}
       </div>
-      <div style={{ fontSize: 12, color: COLORS.text, textAlign: "center", lineHeight: 1.15, maxHeight: 28, overflow: "hidden", width: "100%" }}>{running ? "● " : ""}{name}</div>
+      <div style={{ fontSize: 12, fontWeight: 600, color: COLORS.text, textAlign: "center", lineHeight: 1.15, width: "100%", overflowWrap: "anywhere", overflow: "hidden",
+        display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical" }}>{name}</div>
     </Focusable>
   );
 };

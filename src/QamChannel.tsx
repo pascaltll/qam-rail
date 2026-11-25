@@ -3,7 +3,8 @@
 import { useEffect, useState, type FC } from "react";
 
 import { Card, small } from "./QamSections";
-import { Chip, Row } from "./ui";
+import { ICONS2, Row } from "./ui";
+import { Tile } from "./uiKit";
 import { channelInfo, channelLine, channelSwitch, kindName, other, switchMessage, type ChannelInfo } from "./qamChannel";
 
 export const QamChannelCard: FC<{ notify: (t: string) => void }> = ({ notify }) => {
@@ -28,13 +29,13 @@ export const QamChannelCard: FC<{ notify: (t: string) => void }> = ({ notify }) 
         <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
           <div style={{ fontSize: 13, fontWeight: 700 }}>¿Pasar a la versión {kindName(o.kind)}?</div>
           <div style={{ ...small, fontSize: 11 }}>Decky se reinicia unos segundos y el panel se cierra. La otra versión queda instalada y en pausa.</div>
-          <Row gap={6}>
-            <Chip compact active onClick={() => void go()}>Sí, reiniciar</Chip>
-            <Chip compact onClick={() => setAsk(false)}>Cancelar</Chip>
+          <Row gap={8}>
+            <Tile tone="primary" icon={ICONS2.refresh} onTap={() => void go()}>Sí, reiniciar</Tile>
+            <Tile tone="ghost" onTap={() => setAsk(false)}>Cancelar</Tile>
           </Row>
         </div>
       )}
-      {!ask && o.installed && <Row gap={6}><Chip compact onClick={() => !busy && setAsk(true)}>Pasar a {kindName(o.kind)}</Chip></Row>}
+      {!ask && o.installed && <Row gap={8}><Tile icon={ICONS2.download} disabled={busy} onTap={() => !busy && setAsk(true)}>Pasar a {kindName(o.kind)}</Tile></Row>}
     </Card>
   );
 };

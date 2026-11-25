@@ -1,5 +1,12 @@
 # Cambios
 
+## dev.137
+- **Cabeceras unificadas, «Versión instalada» con botones y etiquetas de apps sin cortar (`src/QamSections.tsx`, `src/uiKit.tsx`, `src/QamChannel.tsx`).**
+  - **Cabeceras:** `Label` (p. ej. «Sistema») y `SectionLabel` pasan a la misma forma que el título de las tarjetas (12 px, negrita, espaciado de letras, mayúsculas/minúsculas según el tema con `labelCase()`); antes unas iban en mayúsculas y otras en frase.
+  - **Versión instalada:** «Pasar a estable/desarrollo» es una ficha con icono; en la confirmación, «Sí, reiniciar» es el botón principal y «Cancelar» el de contorno (antes dos chips iguales).
+  - **Cajón de apps:** el nombre bajo cada icono ocupa hasta 2 líneas con corte de palabra (antes «LetMeReShad…» se cortaba) y la app abierta lleva un punto verde sobre el icono en vez de «● » delante del nombre.
+  - Sin confirmar en la Ally. No se agrupan las apps del cajón por categoría: esa agrupación ya existe en la pestaña «Steam» (apps del equipo) y el cajón es un lanzador de pocas apps; se retoma si crece.
+
 ## dev.136
 - **Retoques tras ver dev.135 en la Ally (capturas reales con el tema Hooandee):**
   - **Filas plegables iguales que los accesos directos (`src/QamSections.tsx`):** «Sistema y versión» se partía en dos líneas y las filas plegables no se parecían a «Apariencia» o «Panel de Control». `Fold` ahora tiene el mismo alto (46 px), tipografía (14 px, una línea) y flecha que `Shortcut`; el resumen se recorta con «…» en vez de empujar el título.

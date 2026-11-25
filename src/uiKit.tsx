@@ -3,7 +3,7 @@
 import { Focusable } from "@decky/ui";
 import { useState, type CSSProperties, type FC, type ReactNode } from "react";
 
-import { COLORS, FONT, Icon, focusRing, withAlpha } from "./ui";
+import { COLORS, FONT, Icon, focusRing, labelCase, withAlpha } from "./ui";
 import { useTap } from "./tap";
 
 export type Tone = "primary" | "normal" | "danger" | "ghost";
@@ -50,7 +50,7 @@ export const Tile: FC<{ tone?: Tone; icon?: string; stack?: boolean; autoFocus?:
 
 /** Cabecera de sección dentro de una tarjeta: una sola forma en todo el panel (texto pequeño, atenuado, sin mayúsculas forzadas). */
 export const SectionLabel: FC<{ children: ReactNode; right?: ReactNode }> = ({ children, right }) => (
-  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, margin: "4px 2px 0", fontSize: 12, fontWeight: 700, letterSpacing: 0.3, color: COLORS.muted }}>
+  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, margin: "4px 2px 0", fontSize: 12, fontWeight: 700, letterSpacing: 0.3, color: COLORS.muted, textTransform: labelCase() }}>
     <span>{children}</span>{right}
   </div>
 );
