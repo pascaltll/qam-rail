@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 vi.mock("@decky/ui", () => ({
   Focusable: ({ children, className, style, onCancel, ...rest }: Record<string, unknown>) =>
-    h("div", { className, style, "data-cancel": onCancel ? "1" : undefined, "data-sec": typeof rest.onSecondaryButton === "function" ? "1" : undefined, ref: rest.ref as never }, children as never),
+    h("div", { className, style, "data-fc": rest["flow-children"] as never, "data-nep": rest.navEntryPreferPosition as never, "data-cancel": onCancel ? "1" : undefined, "data-sec": typeof rest.onSecondaryButton === "function" ? "1" : undefined, ref: rest.ref as never }, children as never),
   DialogButton: ({ children, className, onClick, autoFocus, ...rest }: Record<string, unknown>) =>
     h("button", { className, onClick: onClick as never, "data-qk": rest["data-qk"], "aria-pressed": rest["aria-pressed"], "data-af": autoFocus ? "1" : undefined }, children as never),
   Navigation: { Navigate: vi.fn(), NavigateBack: vi.fn() }, Router: {}, showModal: vi.fn(), findModuleExport: () => undefined,
@@ -62,6 +62,37 @@ describe("teclado grande: lo que se dibuja", () => {
     await mount({ closing: true, lite: true });
     const c = host.querySelector(".qk-wrap")!.className;
     expect(c).toContain("qk-out"); expect(c).toContain("qk-lite");
+  });
+});
+
+describe("teclado grande: navegación con la cruceta (la estructura que Steam necesita)", () => {
+  // Con filas de div sueltos Abajo iba a la tecla de la derecha y Arriba a la de la izquierda (medido en la Ally con dev.120).
+  it("el teclado es una columna de filas: cada fila es una fila de teclas y mantiene la columna al entrar con ↑/↓", async () => {
+    await mount();
+    expect(host.querySelector(".qk-wrap")!.getAttribute("data-fc")).toBe("column");
+    expect(host.querySelector(".qk-body")!.getAttribute("data-fc")).toBe("column");
+    expect(host.querySelector(".qk-bar")!.getAttribute("data-fc")).toBe("row");
+    const rs = [...host.querySelectorAll(".qk-row")];
+    expect(rs).toHaveLength(5);
+    for (const r of rs) { expect(r.getAttribute("data-fc")).toBe("row"); expect(r.getAttribute("data-nep")).toBe("2"); }
+  });
+  it("lo mismo en las páginas de símbolos y «Más»", async () => {
+    await mount();
+    for (const id of ["sym", "abc", "more"]) {
+      await click(id);
+      const rs = [...host.querySelectorAll(".qk-row")];
+      expect(rs, id).toHaveLength(5);
+      for (const r of rs) { expect(r.getAttribute("data-fc")).toBe("row"); expect(r.getAttribute("data-nep")).toBe("2"); }
+    }
+  });
+  it("cada tecla cuelga directamente de su fila (sin filas de por medio que rompan la navegación)", async () => {
+    await mount();
+    for (const r of host.querySelectorAll(".qk-row")) for (const b of r.querySelectorAll(".qk")) expect(b.closest(".qk-row")).toBe(r);
+  });
+  it("la leyenda del mando (X, Y, ☰, B) está dentro del teclado", async () => {
+    await mount();
+    const t = host.querySelector(".qk-legend")!.textContent!;
+    for (const w of ["Borrar", "Espacio", "Intro", "Cerrar"]) expect(t).toContain(w);
   });
 });
 

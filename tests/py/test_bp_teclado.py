@@ -35,3 +35,20 @@ with contextlib.redirect_stdout(buf):
 out = buf.getvalue()
 assert "OK    a" in out and "FALLA b — mal" in out and "1/2 bien; fallan: b" in out, out
 print("TODO OK test_bp_teclado")
+
+# ---- cruceta: movimientos razonables (el fallo de dev.120: Abajo iba a la tecla de la derecha)
+def t(row, cx, w=80): return {"row": row, "cx": cx, "w": w}
+assert m.mov_ok("Down", t(2, 500), t(3, 520)) is None                      # abajo: fila siguiente, casi misma columna
+assert "fila" in m.mov_ok("Down", t(2, 500), t(2, 590))                    # abajo fue a la derecha (el fallo medido)
+assert "columna" in m.mov_ok("Down", t(2, 500), t(3, 900))                 # bajó pero saltó de columna
+assert m.mov_ok("Down", t(4, 500), t(4, 500)) is None                      # borde de abajo: se queda
+assert m.mov_ok("Up", t(0, 500), t(-1, 480)) is None                       # arriba de la fila 0 está la barra (✕)
+assert "fila" in m.mov_ok("Up", t(2, 500), t(2, 410))                      # arriba fue a la izquierda (el fallo medido)
+assert m.mov_ok("Up", t(-1, 800), t(-1, 800)) is None                      # borde de arriba
+assert m.mov_ok("Right", t(2, 500), t(2, 590)) is None
+assert "no se movió" in m.mov_ok("Right", t(2, 500), t(2, 500))
+assert "otro lado" in m.mov_ok("Right", t(2, 500), t(2, 410))
+assert "fila" in m.mov_ok("Left", t(2, 500), t(3, 410))
+assert m.mov_ok("Left", t(2, 500), t(2, 410)) is None
+assert "sin foco" in m.mov_ok("Down", None, t(1, 1))
+print("TODO OK test_bp_teclado (cruceta)")

@@ -50,6 +50,34 @@ def cortes_ok(arriba: list[tuple[float, float]], abajo: list[tuple[float, float]
     return malos
 
 
+def mov_ok(direccion: str, ant: dict | None, nue: dict | None, filas: int = 5) -> str | None:
+    """¿Fue razonable el movimiento de la cruceta? ant/nue = {'row': fila (-1 = barra de arriba), 'cx': centro x, 'w': ancho de la tecla}.
+    Abajo/Arriba cambian de fila (o se quedan si ya es el borde) y casi mantienen la columna; Izquierda/Derecha se quedan en la fila y van hacia su lado.
+    Devuelve None si está bien o el motivo si no (el fallo que se vio en dev.120: Abajo iba a la tecla de la derecha)."""
+    if not ant or not nue:
+        return "sin foco antes o después"
+    dr, dx = nue["row"] - ant["row"], nue["cx"] - ant["cx"]
+    tol = (ant["w"] + nue["w"]) / 2 + 6
+    if direccion in ("Down", "Up"):
+        quiere = 1 if direccion == "Down" else -1
+        borde = (direccion == "Down" and ant["row"] >= filas - 1) or (direccion == "Up" and ant["row"] <= -1)
+        if borde and dr == 0 and abs(dx) < 1:
+            return None
+        if dr != quiere:
+            return f"{direccion}: fila {ant['row']}→{nue['row']} (esperaba {ant['row'] + quiere})"
+        if abs(dx) > tol:
+            return f"{direccion}: la columna saltó {dx:.0f}px (máx. {tol:.0f})"
+        return None
+    quiere = 1 if direccion == "Right" else -1
+    if dr != 0:
+        return f"{direccion}: cambió de fila {ant['row']}→{nue['row']}"
+    if abs(dx) < 1:
+        return f"{direccion}: no se movió"
+    if dx * quiere < 0:
+        return f"{direccion}: fue hacia el otro lado ({dx:.0f}px)"
+    return None
+
+
 def veredicto(res: list[tuple[str, bool, str]]) -> int:
     for nombre, ok, det in res:
         print(("OK    " if ok else "FALLA ") + nombre + (f" — {det}" if det else ""))
@@ -67,6 +95,14 @@ const act=document.activeElement;
 return {vw:innerWidth,vh:innerHeight,dpr:devicePixelRatio,wrap:wr,opacity:+cs.opacity,anim:cs.animationName,out:w.classList.contains('qk-out'),
  rows,foco:act&&act.dataset?act.dataset.qk||null:null,preview:(w.querySelector('.qk-txt')||{}).textContent||''}})()"""
 
+JS_FOCO = r"""(()=>{const a=document.querySelector('.gpfocus'); if(!a||!a.dataset||!a.dataset.qk) return null;
+const r=a.getBoundingClientRect(); const row=a.closest('.qk-row'); const rows=[...document.querySelectorAll('.qk-row')];
+return {id:a.dataset.qk,row:row?rows.indexOf(row):-1,cx:(r.left+r.right)/2,w:r.width}})()"""
+JS_PONER_FOCO = "(id=>{const k=document.querySelector('.qk[data-qk=\"'+id+'\"]'); if(!k) return false; k.focus(); return true})(%s)"
+JS_ABAJO = r"""(()=>{const w=document.querySelector('.qk-wrap'); if(!w) return null; const vw=innerWidth, vh=innerHeight;
+const top=document.elementFromPoint(vw/2,vh-3); const r=w.getBoundingClientRect();
+return {bottom:r.bottom,vh:vh,encima:!!(top&&top.closest&&top.closest('.qk-wrap')),leyenda:/CERRAR TECLADO/i.test(document.body.innerText||'')&&[...document.querySelectorAll('*')].some(e=>/CERRAR TECLADO/i.test(e.textContent||'')&&e.children.length===0&&e.getBoundingClientRect().height>0&&getComputedStyle(e).display!=='none')}})()"""
+
 JS_CLICK = "(id=>{const k=document.querySelector('.qk[data-qk=\"'+id+'\"]'); if(!k) return false; k.click(); return true})(%s)"
 
 
@@ -83,19 +119,25 @@ def main() -> int:
         print("No encuentro la página «Steam Big Picture Mode» por CDP (¿Steam en Game Mode?).")
         return 2
     ev = lambda js: bp.evaluar(ws, js)   # noqa: E731
+    # El código del plugin corre en SharedJSContext (ahí vive el gancho y la marca de «modo prueba»); el teclado se DIBUJA en «Steam Big Picture Mode».
+    hook = bp.conectar(WS, "SharedJSContext")
+    if hook is None:
+        print("No encuentro la página SharedJSContext por CDP.")
+        return 2
+    hk = lambda js: bp.evaluar(hook, js)   # noqa: E731
     res: list[tuple[str, bool, str]] = []
     add = lambda n, ok, d="": res.append((n, bool(ok), d))   # noqa: E731
 
-    if not ev("typeof window.__qamRailKb==='object'"):
+    if not hk("typeof window.__qamRailKb==='object'"):
         print("No está el gancho window.__qamRailKb: instala dev.120 o posterior y reinicia el cargador (el plugin lo pone al cargar).")
         return 2
-    if ev("window.__qamRailKb.isOpen()"):
-        ev("window.__qamRailKb.close()")
+    if hk("window.__qamRailKb.isOpen()"):
+        hk("window.__qamRailKb.close()")
         time.sleep(0.6)
-    ev("window.__qamRailKbDry=true")
+    hk("window.__qamRailKbDry=true")
     try:
         t0 = time.monotonic()
-        ok_open = ev("window.__qamRailKb.open()")
+        ok_open = hk("window.__qamRailKb.open()")
         add("abrir devuelve true", ok_open is True, str(ok_open))
         m = None
         for _ in range(60):
@@ -127,6 +169,25 @@ def main() -> int:
         add("la fila de abajo cae en las líneas de las letras", not cortes_ok(filas[3], filas[4]), "; ".join(cortes_ok(filas[3], filas[4])[:3]))
         add("dígitos, letras y la fila de la ñ comparten cortes", not cortes_ok(filas[1], filas[0]) and not cortes_ok(filas[1], filas[2]))
         add("el foco inicial cae en una tecla", bool(m["foco"]), str(m["foco"]))
+        ab = ev(JS_ABAJO) or {}
+        add("el teclado llega hasta el borde de abajo (sin margen)", ab.get("bottom", 0) >= ab.get("vh", 1) - 1.5, f"termina en {ab.get('bottom')} de {ab.get('vh')}")
+        add("la leyenda de Steam no tapa el teclado (oculta) y la del teclado sí está", ab.get("encima") is True and ab.get("leyenda") is False, str(ab))
+
+        # ---- cruceta: cada movimiento debe ir donde toca (Abajo = fila de abajo en la misma columna…)
+        bp.foco_emulado(ws, True)
+        ev(JS_PONER_FOCO % '"c:g"'); time.sleep(0.3)
+        malos = []
+        pasos = ["Down", "Down", "Up", "Up", "Up", "Right", "Right", "Left", "Down", "Down", "Down", "Down", "Up", "Left", "Left", "Down", "Up"]
+        for d in pasos:
+            ant = ev(JS_FOCO)
+            bp.pulsar(ws, d, "keydown")
+            time.sleep(0.3)
+            nue = ev(JS_FOCO)
+            motivo = mov_ok(d, ant, nue)
+            if motivo:
+                malos.append(f"{(ant or {}).get('id')}→{(nue or {}).get('id')} {motivo}")
+        add("la cruceta mueve el foco donde toca (17 movimientos)", not malos, "; ".join(malos[:4]))
+        ev(JS_PONER_FOCO % '"c:g"'); time.sleep(0.2)
         if "--captura" in args:
             d = Path.home() / "qam-capturas"
             d.mkdir(exist_ok=True)
@@ -161,7 +222,7 @@ def main() -> int:
 
         # ---- cerrar con animación
         t1 = time.monotonic()
-        ev("window.__qamRailKb.close()")
+        hk("window.__qamRailKb.close()")
         visto_out = False
         gone_ms = None
         for _ in range(60):
@@ -173,15 +234,15 @@ def main() -> int:
                 gone_ms = round((time.monotonic() - t1) * 1000)
                 break
         add("al cerrar se ve la animación de salida", visto_out)
-        add("tras la salida el teclado desaparece y no queda abierto", gone_ms is not None and ev("window.__qamRailKb.isOpen()") is False, f"{gone_ms} ms")
+        add("tras la salida el teclado desaparece y no queda abierto", gone_ms is not None and hk("window.__qamRailKb.isOpen()") is False, f"{gone_ms} ms")
         add("cerrar tarda menos de 600 ms", gone_ms is not None and gone_ms < 600, f"{gone_ms} ms")
         ov = subprocess.run(["bash", "-c", "export DISPLAY=:0; W=$(xwininfo -root -tree | grep -m1 'Steam Big Picture Mode' | awk '{print $1}'); xprop -id $W STEAM_OVERLAY"],
                             capture_output=True, text=True, timeout=10).stdout.strip()
         add("el overlay quedó en 0 al cerrar", ov.endswith("= 0") or "not found" in ov, ov)
     finally:
-        ev("window.__qamRailKbDry=false")
-        if ev("window.__qamRailKb.isOpen()"):
-            ev("window.__qamRailKb.close()")
+        hk("window.__qamRailKbDry=false")
+        if hk("window.__qamRailKb.isOpen()"):
+            hk("window.__qamRailKb.close()")
     if "--json" in args:
         print(json.dumps([{"n": n, "ok": ok, "d": d} for n, ok, d in res], ensure_ascii=False))
     return veredicto(res)

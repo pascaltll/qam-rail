@@ -14,20 +14,20 @@ export function renderKeyboard(page: Page, st: Partial<KbState> = {}, opts: { fo
   const vars = Object.entries(kbVars(PAL)).map(([k, v]) => `${k}:${v}`).join(";");
   const cells = rows.map((r, i) => `<div class="qk-row" style="--qk-i:${i}">${r.map((k) =>
     `<div class="qk-cell" style="grid-column:span ${spanOf(k)}"><button class="qk qk-${k.kind}${k.on ? " qk-on" : ""}${opts.focus === k.id ? " gpfocus" : ""}" data-qk="${esc(k.id)}">${esc(k.label)}${k.dot ? '<span class="qk-dot"></span>' : ""}</button></div>`).join("")}</div>`).join("");
-  const txt = opts.typed ? `<span>${esc(opts.typed)}</span>` : `<span class="qk-hint">Lo que escribas aparece aquí y se manda a la app</span>`;
-  return `<div class="qk-wrap${opts.out ? " qk-out" : ""}" style="${vars}"><div class="qk-bar"><div class="qk-txt">${txt}<span class="qk-caret"></span></div><button class="qk qk-act qk-close">✕ Cerrar</button></div><div class="qk-body qk-nostagger">${cells}</div></div>`;
+  const txt = opts.typed ? `<span>${esc(opts.typed)}</span>` : `<span class="qk-hint">Lo que escribas se manda a la app</span>`;
+  return `<div class="qk-wrap${opts.out ? " qk-out" : ""}" style="${vars}"><div class="qk-bar"><div class="qk-txt">${txt}<span class="qk-caret"></span></div><div class="qk-legend"><span class="qk-lg"><i class="qk-gl qk-gx">X</i>Borrar</span><span class="qk-lg"><i class="qk-gl qk-gy">Y</i>Espacio</span><span class="qk-lg"><i class="qk-gl qk-gm">☰</i>Intro</span><span class="qk-lg"><i class="qk-gl qk-gb">B</i>Cerrar</span></div><button class="qk qk-act qk-close">✕ Cerrar</button></div><div class="qk-body qk-nostagger">${cells}</div></div>`;
 }
 
 export function pageHtml(inner: string, label: string): string {
   return `<!doctype html><meta charset="utf-8"><style>
 html{zoom:2.13} body{margin:0;width:902px;height:508px;position:relative;overflow:hidden;font-family:"Noto Sans",Arial,sans-serif;background:linear-gradient(160deg,#10131a,#1d2433 60%,#0d1017)}
 .app{position:absolute;inset:0 0 0 0;color:#6b7690;padding:18px;font-size:13px}.app h1{font-size:22px;color:#aab3c7;margin:0 0 6px}
-.dock{position:absolute;left:0;right:0;bottom:34px}.footer{position:absolute;left:0;right:0;bottom:0;height:34px;background:#0b0d12;color:#8892a6;font-size:12px;display:flex;align-items:center;padding:0 14px}
+.dock{position:absolute;left:0;right:0;bottom:0}
 .tag{position:absolute;top:6px;right:10px;font-size:11px;color:#556}
 ${KB_CSS}
 .qk-wrap{animation:none!important}.qk-row{animation:none!important}.qk-body{animation:none!important}
 </style><div class="app"><h1>Aplicación de escritorio (Firefox)</h1>Contenido de la página de ejemplo, detrás del teclado.<div class="tag">${esc(label)}</div></div>
-<div class="dock">${inner}</div><div class="footer">B Atrás · X Borrar · Y Espacio · ☰ Intro</div>`;
+<div class="dock">${inner}</div>`;
 }
 
 describe("maqueta del teclado", () => {

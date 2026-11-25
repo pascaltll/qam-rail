@@ -32,6 +32,10 @@ export const KB_CSS = `
 .qk-bar .qk-hint { color: var(--qk-muted); font-size: 15px; }
 .qk-bar .qk-err { color: #ff9a9a; }
 .qk-bar .qk-caret { display: inline-block; width: 2px; height: 18px; margin-left: 2px; background: var(--qk-accent); animation: qkCaret 1.05s steps(1) infinite; }
+.qk-legend { display: flex; align-items: center; gap: 10px; flex: none; color: var(--qk-muted); font-size: 12px; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; }
+.qk-lg { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.qk-gl { display: inline-flex; align-items: center; justify-content: center; width: 17px; height: 17px; border-radius: 50%; font-style: normal; font-size: 11px; font-weight: 800; color: #fff; box-shadow: inset 0 -1px 0 rgba(0,0,0,.3); }
+.qk-gx { background: #2f6fe0; } .qk-gy { background: #d9a31f; color: #1b1400; } .qk-gb { background: #d4453b; } .qk-gm { background: #5b6478; font-size: 12px; }
 .qk-bar .qk-close { height: 26px !important; width: auto !important; padding: 0 12px !important; font-size: 14px !important; border-radius: 9px !important; flex: none; }
 
 .qk-body { display: flex; flex-direction: column; gap: ${KB_GAP}px; animation: qkPage 150ms ease-out both; }

@@ -6,12 +6,14 @@ import { closeBigKeyboardNow, isBigKeyboardOpen, kbRouteGone, setKbExit } from "
 import { KB_OUT_MS } from "./kbStyle";
 import { createCloser } from "./kbModel";
 import { fxStyle } from "./fx";
+import { createFooterHider } from "./kbFooter";
 import { kbNote } from "./keyboard";
 import { qamEvent } from "./qamDesktop";
 import { PanelKeyboard } from "./QamKeyboard";
 
-/** Alto de la barra de ayudas de Steam (MENÚ / ATRÁS) que va por encima de cualquier ruta: sin este margen tapa la fila de la barra espaciadora. */
-export const STEAM_FOOTER = 68;
+/** Margen de respaldo si la barra de ayudas de Steam (MENÚ / ATRÁS, por encima de cualquier ruta) no se pudo ocultar: sin él taparía la fila de la barra espaciadora.
+ *  Normalmente es 0: la barra se oculta mientras el teclado está abierto y su leyenda va dentro del teclado (kbFooter.ts). */
+export const FOOTER_FALLBACK_MAX = 72;
 
 export const BigKeyboardPage: FC = () => {
   // Si la ruta aparece sin que nosotros la abriéramos (entrada vieja del historial de Steam al cerrar con B: se vio el teclado «sin overlay»), se sale de ella.
@@ -26,6 +28,20 @@ export const BigKeyboardPage: FC = () => {
       saved.current = [];
     }
   }, []);
+  // La leyenda de Steam se oculta mientras el teclado está abierto (se vuelve a mirar cada 400 ms por si Steam la repinta); si no se puede, se reserva su alto.
+  const [reserve, setReserve] = useState(0);
+  const doc = useRef<Document | null>(null);
+  const hooked = useCallback((el: HTMLDivElement | null) => { ref(el); doc.current = el?.ownerDocument ?? doc.current; }, [ref]);
+  useEffect(() => {
+    if (stale) return undefined;
+    const d = doc.current;
+    if (!d) return undefined;
+    const hider = createFooterHider(d);
+    const run = () => setReserve(Math.min(FOOTER_FALLBACK_MAX, hider.tick()));
+    run();
+    const iv = window.setInterval(run, 400);
+    return () => { window.clearInterval(iv); hider.restore(); };
+  }, [stale]);
   // Cierre con animación de salida: B, ✕ o Steam+Y piden cerrar; la tecla se desliza hacia abajo y a los KB_OUT_MS se cierra la ruta (una sola vez).
   const [closing, setClosing] = useState(false);
   const lite = fxStyle() === "no";
@@ -44,7 +60,7 @@ export const BigKeyboardPage: FC = () => {
   useEffect(() => { if (stale) return undefined; kbNote("teclado grande: abierto"); qamEvent("kb.abre").catch(() => undefined); return () => { kbNote("teclado grande: cerrado"); qamEvent("kb.cierra").catch(() => undefined); }; }, []);
   if (stale) return <div />;
   return (
-    <div ref={ref} style={{ position: "fixed", inset: `0 0 ${STEAM_FOOTER}px 0`, background: "transparent", display: "flex", flexDirection: "column", justifyContent: "flex-end" }}>
+    <div ref={hooked} style={{ position: "fixed", inset: `0 0 ${reserve}px 0`, background: "transparent", display: "flex", flexDirection: "column", justifyContent: "flex-end" }}>
       <PanelKeyboard onClose={() => { closer.request(); }} closing={closing} lite={lite} />
     </div>
   );

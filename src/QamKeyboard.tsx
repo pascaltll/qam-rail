@@ -16,6 +16,12 @@ import { desktopKey, qamEvent } from "./qamDesktop";
 import { currentPalette } from "./appearance";
 import { COLORS } from "./ui";
 
+/** NavEntryPositionPreferences.MAINTAIN_X de @decky/ui (valor fijo: así el teclado no depende de que el enum exista en los simulacros de las pruebas). Al entrar en una fila con ↑/↓ se queda en la misma columna. */
+const MAINTAIN_X = 2;
+
+/** Leyenda del mando (la que Steam pinta abajo, oculta mientras el teclado está abierto): botón + lo que hace. */
+const LEGEND: Array<[glyph: string, cls: string, text: string]> = [["X", "qk-gx", "Borrar"], ["Y", "qk-gy", "Espacio"], ["☰", "qk-gm", "Intro"], ["B", "qk-gb", "Cerrar"]];
+
 /** Una tecla se manda con un toque; las de repetición (⌫, flechas) además se repiten al mantenerlas. El clic que llega al soltar se ignora si ya repitió. */
 const Cell: FC<{ k: KbKey; onPress: (k: KbKey) => void; autoFocus: boolean; children: ReactNode }> = ({ k, onPress, autoFocus, children }) => {
   const rep = useRef(createRepeater(() => onPress(k))).current;
@@ -108,23 +114,27 @@ export const PanelKeyboard: FC<{ notify?: (t: string) => void; onClose?: () => v
       onMenuButton={padBtn("Start/menú → Intro", { key: "Return" })} onMenuActionDescription="Intro"
       onCancel={onClose ? (e: CustomEvent) => { e.stopPropagation(); onClose(); } : undefined} onCancelActionDescription={onClose ? "Cerrar teclado" : undefined}
       {...({ onButtonDown: (e: { detail?: { button?: number } }) => padRef.current(e), ref: rootEl } as Record<string, unknown>)}
+      flow-children="column"
       className={`qk-wrap${closing ? " qk-out" : ""}${lite ? " qk-lite" : ""}`}
       style={vars as Record<string, string>}>
       <style>{KB_CSS}</style>
-      <div className="qk-bar">
+      <Focusable className="qk-bar" flow-children="row">
         <div className="qk-txt">
-          {err ? <span className="qk-err">{err}</span> : buf ? <span>{buf}</span> : <span className="qk-hint">Lo que escribas aparece aquí y se manda a la app</span>}
+          {err ? <span className="qk-err">{err}</span> : buf ? <span>{buf}</span> : <span className="qk-hint">Lo que escribas se manda a la app</span>}
           {!err && <span className="qk-caret" />}
         </div>
+        <div className="qk-legend" aria-hidden="true">
+          {LEGEND.map(([g, c, t]) => <span className="qk-lg" key={g}><i className={`qk-gl ${c}`}>{g}</i>{t}</span>)}
+        </div>
         {onClose && <DialogButton className="qk qk-act qk-close" data-qk="close" onClick={onClose}>✕ Cerrar</DialogButton>}
-      </div>
-      <div className="qk-body" key={st.page}>
+      </Focusable>
+      <Focusable className="qk-body" key={st.page} flow-children="column">
         {rows.map((r, i) => (
-          <div className="qk-row" key={`${st.page}-${i}`} style={{ ["--qk-i" as string]: i }}>
+          <Focusable className="qk-row" key={`${st.page}-${i}`} flow-children="row" navEntryPreferPosition={MAINTAIN_X as never} style={{ ["--qk-i" as string]: i }}>
             {r.map((k) => <Cell key={k.id} k={k} onPress={onKey} autoFocus={!!k.first}>{k.label}</Cell>)}
-          </div>
+          </Focusable>
         ))}
-      </div>
+      </Focusable>
     </Focusable>
   );
 };
