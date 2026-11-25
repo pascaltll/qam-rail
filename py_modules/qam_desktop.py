@@ -427,14 +427,19 @@ def key_token(key: str) -> str:
     return parts[-1] if parts and len(parts[-1]) >= 4 else ""
 
 
-def belongs_elsewhere(classes: list, key: str, others) -> bool:
-    """¿La clase de la ventana es claramente de OTRA app conocida (y no de ésta)? (dev.127) Un vigilante de marcado recoge ventanas nuevas de cualquier
-    clase durante ~20 s; si abres Firefox y Edge a la vez, cada uno se llevaba ventanas del otro. Ventanas de clase desconocida siguen valiendo (apps propias)."""
+def class_owner(classes: list, key: str, others) -> str:
+    """De quién parece una ventana por su clase: «mine» (la de esta app), «other» (la de otra app conocida) o «unknown» (de ninguna conocida: apps propias,
+    clases raras). (dev.127) Un vigilante de marcado recoge ventanas nuevas de cualquier clase durante ~20 s; si abres Firefox y Edge a la vez, cada
+    uno se llevaba ventanas del otro."""
     cls = " ".join(c or "" for c in classes).lower()
     mine = key_token(key)
     if mine and mine in cls:
-        return False
-    return any(t and t in cls for t in (key_token(o) for o in others if o != key))
+        return "mine"
+    return "other" if any(t and t in cls for t in (key_token(o) for o in others if o != key)) else "unknown"
+
+
+def belongs_elsewhere(classes: list, key: str, others) -> bool:
+    return class_owner(classes, key, others) == "other"
 
 
 def foreign_tag(cur: int | None, mine: int) -> bool:

@@ -1274,10 +1274,13 @@ class Plugin:
         rc2, _o, err2 = await self._x_run(prefix, display, "xprop", "-root", "-f", qam_desktop.BASELAYER, "32c", "-set", qam_desktop.BASELAYER, ", ".join(str(x) for x in new))
         self._tag_log(f"  capa base {'+' if on else '-'}{gid}: {cur} → {new} (código {rc2} {err2.strip()[:80]})")
 
+    def _other_keys(self) -> set:
+        """Claves de las apps de escritorio conocidas (agregadas al cajón o ya marcadas)."""
+        return set(self._desk_pins()) | {str(k) for k in self._claims.values() if not str(k).startswith("qam:")}
+
     async def _foreign_tagged(self, prefix: list, display: str, wid, key: str, classes=()) -> bool:
         """¿La ventana es de otra app? Por su clase (Edge ≠ Firefox) o porque ya lleva el STEAM_GAME de otra. Lo anota en el registro de marcado."""
-        others = set(self._desk_pins()) | {str(k) for k in self._claims.values() if not str(k).startswith("qam:")}
-        if qam_desktop.belongs_elsewhere(list(classes), str(key), others):
+        if qam_desktop.belongs_elsewhere(list(classes), str(key), self._other_keys()):
             self._tag_log(f"  {wid}: su clase {list(classes)} es de otra app; {key} no la toca")
             return True
         rc, out, _e = await self._x_run(prefix, display, "xprop", "-id", wid, "STEAM_GAME")
@@ -1358,6 +1361,8 @@ class Plugin:
             for w in pick:
                 if w["id"] in done:
                     continue
+                if not path and getattr(self, "_desk_last", key) != key and qam_desktop.class_owner(w["classes"], str(key), self._other_keys()) == "unknown":
+                    continue   # clase que no es de ninguna app conocida: solo la última app abierta la reclama (los otros vigilantes siguen mirando)
                 done.add(w["id"])
                 if not path and await self._foreign_tagged(prefix, display, w["id"], key, w["classes"]):
                     continue   # ya es de otra app (p. ej. la ventana de Firefox al abrir Stremio): no se toca ni se aprende su clase

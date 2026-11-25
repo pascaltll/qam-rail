@@ -1,5 +1,10 @@
 # Cambios
 
+## dev.130
+- **Pruebas de carreras del marcado de ventanas, con un Xvfb real y apps falsas (`tests/py/test_desk_tag_race.py`) + un hueco que encontraron.**
+  - La prueba arranca un Xvfb, carga `Plugin` con `decky` simulado y lanza los vigilantes reales (`_desk_tag`, `_desk_reshow`) con ventanas falsas (WM_CLASS de Firefox, Edge con ventanas `crx__…`, Stremio, una app de clase desconocida) que aparecen a ritmos distintos. Comprueba: (1) Firefox y Edge a la vez, cada ventana con su dueño y la capa base sin saltos; (2) Stremio con el vigilante de Firefox vivo; (3) una ventana ya de otra app no se toca aunque la clase esté «contaminada»; (4) una clase desconocida la reclama el vigilante de la última app abierta; (5) «volver a mostrar» no se lleva ventanas ajenas. Se omite sin Xvfb/xprop/xwininfo. Autocomprobación: con `QAM_RACE_MUTANTE=1` (sin las protecciones de dev.127) falla y reproduce el fallo real (la ventana de Firefox con el `STEAM_GAME` de Edge).
+  - **Hueco encontrado (escenario 4):** una ventana de clase que no es de ninguna app conocida se la llevaba el vigilante más viejo que siguiera vivo. Ahora `class_owner` distingue «mía / de otra / desconocida» y las desconocidas solo las reclama el vigilante de la última app abierta (los demás siguen mirando).
+
 ## dev.129
 - **La gota de arriba y la de abajo se dibujaban a medias (`py_modules/qam_edgefx.py`).** Causa: para esos bordes las filas se calculaban con `bisect_right` mal usado (la mitad derecha de la campana salía vacía, sin suavizado). Ahora se dibuja como la del lado izquierdo y se traspone (abajo, con las filas al revés): misma forma y mismo suavizado en los cuatro bordes; 0,8 ms por fotograma. Prueba nueva: arriba/abajo son la traspuesta exacta de izquierda. Medido en la Ally con los gestos reales de dev.128: 13 gestos reconocidos, cambio de app en 75–128 ms (`edge.cambiado`).
 
