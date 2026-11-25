@@ -101,10 +101,23 @@ describe("ruta del teclado grande", () => {
     await act(async () => { vi.advanceTimersByTime(2000); });
     expect(nav.NavigateBack).not.toHaveBeenCalled();
   });
-  it("sin la página montada, cerrar es inmediato", () => {
+  it("sin la página montada, cerrar es inmediato (sin animación) y vuelve atrás tras bajar el overlay", async () => {
     openBigKeyboard();
     closeBigKeyboard();
+    await act(async () => { await Promise.resolve(); await Promise.resolve(); });
     expect(nav.NavigateBack).toHaveBeenCalledTimes(1);
+  });
+  it("al montarse la página sube el overlay UNA vez, con los fondos ya transparentes (antes de eso no hay overlay)", async () => {
+    openBigKeyboard();
+    expect(ov).not.toHaveBeenCalledWith(true, "teclado");
+    await mount();
+    expect(ov.mock.calls.filter((c) => c[0] === true && c[1] === "teclado")).toHaveLength(1);
+    const root = host.firstElementChild as HTMLElement;
+    expect(root.style.background).toBe("transparent");
+  });
+  it("una ruta vieja (no abierta por nosotros) NO sube el overlay", async () => {
+    await mount();
+    expect(ov).not.toHaveBeenCalledWith(true, "teclado");
   });
 });
 

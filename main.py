@@ -1710,9 +1710,12 @@ class Plugin:
                     self._tl("anomalia", nombre=name, detalle=detail, foco=snap["focused"], overlay=snap["overlay"],
                              ventana=(f"{snap['wins'][0][0]}x{snap['wins'][0][1]}" if snap["wins"] else ""), panel=ui["panel"], teclado=ui["kb"] or ui["steamkb"])
                     self._tl("contexto", ultimos=json.dumps(self._tl_w.recent(12), ensure_ascii=False)[:900])
-                    if name == "ventana_pequena" and snap.get("front"):  # lo único que se arregla solo: es seguro y no tapa nada
+                    if name == "ventana_pequena" and snap.get("front"):  # es seguro y no tapa nada
                         x.resize(snap["front"], *snap["screen"])
                         self._tl("reparacion", que="ventana a pantalla completa")
+                    if name == "teclado_sin_overlay":   # el teclado está abierto y detrás de la app: se vuelve a subir el overlay (sin ello no se ve ni se puede tocar)
+                        r = await self.desktop_overlay(True, reason="teclado")
+                        self._tl("reparacion", que="overlay subido para el teclado", ok=bool(r.get("ok")))
                 await asyncio.sleep(1)
             except asyncio.CancelledError:
                 raise
@@ -1868,7 +1871,19 @@ class Plugin:
         try:
             if on and not self._claims and not self._qam_keys and not (await self.desktop_running()).get("keys"):   # _claims = hay una app marcada delante: sin consultar systemd/flatpak (decenas de ms)
                 return {"ok": True, "skipped": True}
+            if on and reason == "descarga":
+                return {"ok": True, "skipped": True}
+            owners = self.__dict__.setdefault("_ov_owners", set())
+            if reason == "descarga":
+                owners.clear()
+            elif on:
+                owners.add(reason)
+            else:
+                owners.discard(reason)
             if not on:
+                if owners:   # otro sigue necesitando la interfaz de Steam arriba (p. ej. se cerró el panel con el teclado grande abierto): no se baja
+                    self._tl("overlay.sigue", motivo=str(reason)[:12], dueños=",".join(sorted(owners))[:40])
+                    return {"ok": True, "skipped": True, "owners": sorted(owners)}
                 if not getattr(self, "_ov_prev", None):
                     return {"ok": True, "skipped": True}
                 self._ov_prev = None

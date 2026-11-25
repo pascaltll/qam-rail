@@ -20,12 +20,26 @@ export function toggleBigKeyboard(now: number = Date.now()): boolean {
   return openBigKeyboard();
 }
 
-/** Abre la ruta del teclado (con el overlay de Steam arriba, que es lo que deja ver la interfaz sobre la app). */
+/** ¿Ya subió el overlay de Steam para esta apertura? (lo sube la página al montarse; si no llega, un respaldo a los 600 ms). */
+let overlayUp = false;
+const OVERLAY_FALLBACK_MS = 600;
+
+/** La página del teclado ya está montada y con los fondos transparentes: ahora sí se sube el overlay de Steam. Antes se subía ANTES de crear la ruta
+ *  y, mientras tanto, Steam enseñaba su propia pantalla tapando a la app («Firefox desaparece y vuelve con el teclado», medido el 25-nov). */
+export function kbPageReady(): void {
+  if (!shown || overlayUp) return;
+  overlayUp = true;
+  void Promise.resolve(desktopOverlay(true, "teclado")).catch(() => undefined);
+}
+
+/** Abre la ruta del teclado. El overlay de Steam, que es lo que deja ver la interfaz sobre la app, lo sube la página cuando ya es transparente. */
 export function openBigKeyboard(): boolean {
+  if (shown) return true;
   try {
-    void Promise.resolve(desktopOverlay(true, "teclado")).catch(() => undefined);
+    overlayUp = false;
     Navigation.Navigate(BIG_KEYBOARD_ROUTE);
     shown = true;
+    setTimeout(() => { if (shown && !overlayUp) kbPageReady(); }, OVERLAY_FALLBACK_MS);   // por si la página no llega a montarse a tiempo
     return true;
   } catch {
     return false;
@@ -44,19 +58,24 @@ export function closeBigKeyboard(): void {
   closeBigKeyboardNow();
 }
 
-/** Cierra de verdad (sin animación): vuelve a Steam a donde estaba y baja el overlay. Solo una vez por apertura. */
+/** Cierra de verdad (sin animación): primero baja el overlay (la app vuelve a verse) y DESPUÉS vuelve atrás en Steam, para que la pantalla de Steam
+ *  que aparece al volver no se vea un instante sobre la app. Si el backend tarda, a los 400 ms se vuelve atrás igualmente. Solo una vez por apertura. */
 export function closeBigKeyboardNow(): void {
   const was = shown;
   shown = false;
+  overlayUp = false;
   if (!was) return;
-  try { Navigation.NavigateBack(); } catch { /* nada */ }
-  void Promise.resolve(desktopOverlay(false, "teclado")).catch(() => undefined);
+  let back = false;
+  const goBack = (): void => { if (back) return; back = true; try { Navigation.NavigateBack(); } catch { /* nada */ } };
+  void Promise.resolve(desktopOverlay(false, "teclado")).then(goBack, goBack);
+  setTimeout(goBack, 400);
 }
 
 /** La ruta desapareció por su cuenta (Steam navegó a otra página): se anota como cerrado y se baja el overlay, sin volver atrás. */
 export function kbRouteGone(): void {
   if (!shown) return;
   shown = false;
+  overlayUp = false;
   void Promise.resolve(desktopOverlay(false, "teclado")).catch(() => undefined);
 }
 

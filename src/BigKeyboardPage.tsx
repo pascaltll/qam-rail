@@ -2,7 +2,7 @@
 import { Navigation } from "@decky/ui";
 import { useCallback, useEffect, useRef, useState, type FC } from "react";
 
-import { closeBigKeyboardNow, isBigKeyboardOpen, kbRouteGone, setKbExit } from "./bigKeyboard";
+import { closeBigKeyboardNow, isBigKeyboardOpen, kbPageReady, kbRouteGone, setKbExit } from "./bigKeyboard";
 import { KB_OUT_MS } from "./kbStyle";
 import { createCloser } from "./kbModel";
 import { fxStyle } from "./fx";
@@ -31,7 +31,7 @@ export const BigKeyboardPage: FC = () => {
   // La leyenda de Steam se oculta mientras el teclado está abierto (se vuelve a mirar cada 400 ms por si Steam la repinta); si no se puede, se reserva su alto.
   const [reserve, setReserve] = useState(0);
   const doc = useRef<Document | null>(null);
-  const hooked = useCallback((el: HTMLDivElement | null) => { ref(el); doc.current = el?.ownerDocument ?? doc.current; }, [ref]);
+  const hooked = useCallback((el: HTMLDivElement | null) => { ref(el); doc.current = el?.ownerDocument ?? doc.current; if (el && !stale) kbPageReady(); }, [ref, stale]);
   useEffect(() => {
     if (stale) return undefined;
     const d = doc.current;

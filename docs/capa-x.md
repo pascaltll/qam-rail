@@ -63,3 +63,20 @@ Exporta lo que salga y repite.
 **Abrir el QAM por CDP con una app X delante:** `SteamUIStore.GetFocusedWindowInstance()` es `null` (Steam no tiene ventana enfocada). Usar `DFL.Navigation.OpenQuickAccessMenu()`, como el plugin y «Probar transiciones» (arreglado en `bp_nav.py qam abrir`, 25-nov).
 
 **Transparencia de los menús de Firefox:** el fondo del menú tiene alfa ≈90 % (`0xe6…`, tema de Firefox); con gamescope se ve el texto de la página a través. No es del plugin.
+
+## Capturas de la capa X: `scripts/capax.py` (dev.123)
+
+Una sola herramienta para ver lo que ve el usuario y cada capa por separado, sin mover el ratón ni tocar la pantalla (solo lectura):
+
+| Orden | Qué da |
+|---|---|
+| `python3 scripts/capax.py` | **Compuesto**: lo que gamescope compone (app + menús emergentes) más la interfaz de Steam encima si el overlay está arriba (teclado, panel). Es lo más cercano a lo que se ve. |
+| `--gamescope` | Solo lo que compone gamescope. **No incluye la interfaz de Steam** (comprobado con el teclado abierto): por eso el compuesto la pide aparte. |
+| `--steam` | Solo la interfaz de Steam por CDP, con fondo transparente (PNG con alfa). |
+| `--ventana ID\|texto` | Una ventana de X (`import -window`): lo que la app **tiene pintado** aunque gamescope no lo muestre. |
+| `--lista` | Ventanas de X con tamaño, clase y `STEAM_GAME`, y si el overlay está arriba. |
+
+Opciones: `--escala 0.6` (por defecto; menos tokens al leerla; `--completo` = tamaño real), `--recorte x,y,w,h`, `--nombre etiqueta`. Salida en `~/qam-capturas/capax-HHMMSS-<modo>.png`.
+
+Detalles aprendidos: `gamescopectl` necesita `XDG_RUNTIME_DIR` (con un entorno reducido falla en silencio); solo atiende una petición a la vez (varias seguidas dejan solo la primera), así que se espera a que aparezca el archivo. **Privacidad:** la pantalla puede mostrar conversaciones o datos de la app de delante (se vio Discord con mensajes); las capturas se quedan en el equipo, se borran si salen datos personales y no se envían fuera sin mirarlas. Para varias imágenes usa el subagente `revisor-visual` o `--escala` bajo.
+
