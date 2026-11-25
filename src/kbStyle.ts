@@ -19,6 +19,7 @@ export const KB_CSS = `
 .qk-wrap { box-sizing: border-box; padding: 8px 10px 10px; background: var(--qk-panel); border-radius: 22px 22px 0 0;
   box-shadow: 0 -10px 30px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.07); display: flex; flex-direction: column; gap: ${KB_GAP}px;
   animation: qkIn 230ms cubic-bezier(.22,1,.36,1) both; will-change: transform, opacity; font-family: inherit; }
+.qk-wrap.qk-pre, .qk-wrap.qk-pre .qk-row { animation: none !important; opacity: 0; }   /* oculto hasta que el overlay esté arriba: así la animación de entrada se ve */
 .qk-wrap.qk-out { animation: qkOut ${KB_OUT_MS}ms cubic-bezier(.4,0,1,1) both; pointer-events: none; }
 @keyframes qkIn { from { transform: translateY(36px); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes qkOut { from { transform: none; opacity: 1; } to { transform: translateY(36px); opacity: 0; } }

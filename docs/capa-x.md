@@ -80,3 +80,9 @@ Opciones: `--escala 0.6` (por defecto; menos tokens al leerla; `--completo` = ta
 
 Detalles aprendidos: `gamescopectl` necesita `XDG_RUNTIME_DIR` (con un entorno reducido falla en silencio); solo atiende una petición a la vez (varias seguidas dejan solo la primera), así que se espera a que aparezca el archivo. **Privacidad:** la pantalla puede mostrar conversaciones o datos de la app de delante (se vio Discord con mensajes); las capturas se quedan en el equipo, se borran si salen datos personales y no se envían fuera sin mirarlas. Para varias imágenes usa el subagente `revisor-visual` o `--escala` bajo.
 
+## ⚠ No grabar la salida de gamescope por PipeWire (25-nov)
+
+Grabar el nodo PipeWire «gamescope» (`gst-launch-1.0 pipewiresrc path=<id> …`, también con `pw-dump` para hallar el id) **tumbó gamescope**: `coredumpctl` dio SIGSEGV en `radv_handle_image_transition` (libvulkan_radeon) a las 13:30:12, y 7 s antes `gamescope-session-plus` registró `pipewire: warning: out of buffers`. La sesión de Game Mode se reinició (gamescope-session-plus arrancó a las 13:30:13), se cerró la app de delante y el frontend de Decky no se volvió a inyectar en el `SharedJSContext` nuevo (hizo falta reiniciar `plugin_loader`). Hasta entonces habían funcionado dos grabaciones seguidas, así que no es determinista.
+
+**Regla:** no usar PipeWire para capturar gamescope sin permiso expreso de Carlos. Para ver el resultado: `scripts/capax.py` (captura única, sin PipeWire), `gamescopectl screenshot` o, para fotogramas, preguntar antes. Lo que se midió con las grabaciones (antes de la caída) sigue valiendo: con la pantalla de inicio de Steam encima, la zona de la app (40 % de arriba) difiere de la de antes de abrir de 0,004 a **0,067** (RMSE normalizado) durante ~1,5 s; con todo bien queda en ~0,00x. `scripts/bp_teclado.py --transicion` automatiza esa comparación pero queda **bloqueado** salvo `QAM_PERMITIR_GRABAR_GAMESCOPE=1`.
+

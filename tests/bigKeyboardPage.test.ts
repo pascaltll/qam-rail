@@ -107,13 +107,44 @@ describe("ruta del teclado grande", () => {
     await act(async () => { await Promise.resolve(); await Promise.resolve(); });
     expect(nav.NavigateBack).toHaveBeenCalledTimes(1);
   });
-  it("al montarse la página sube el overlay UNA vez, con los fondos ya transparentes (antes de eso no hay overlay)", async () => {
+  it("orden al abrir: escudo → espera a que acabe la transición de Steam → overlay → recién entonces entra el teclado", async () => {
     openBigKeyboard();
-    expect(ov).not.toHaveBeenCalledWith(true, "teclado");
+    // hermanos de la ruta que Steam pinta por encima (reloj, leyenda, página anterior)
+    const sib = document.createElement("div"); document.body.appendChild(sib);
     await mount();
-    expect(ov.mock.calls.filter((c) => c[0] === true && c[1] === "teclado")).toHaveLength(1);
     const root = host.firstElementChild as HTMLElement;
+    host.parentElement!.insertBefore(sib, host);   // hermano de la cadena de la ruta
     expect(root.style.background).toBe("transparent");
+    expect(wrap()!.className).toContain("qk-pre");                           // oculto: la animación de entrada no se gasta sin verse
+    expect(ov).not.toHaveBeenCalledWith(true, "teclado");                    // el overlay todavía NO
+    await act(async () => { vi.advanceTimersByTime(40); });
+    expect(ov).not.toHaveBeenCalledWith(true, "teclado");
+    await act(async () => { vi.advanceTimersByTime(120); await Promise.resolve(); await Promise.resolve(); });   // ≥3 lecturas estables (150 ms)
+    expect(ov.mock.calls.filter((c) => c[0] === true && c[1] === "teclado")).toHaveLength(1);   // sube una sola vez
+    expect(wrap()!.className).toContain("qk-pre");                           // el overlay ya está, pero el teclado entra 60 ms después
+    await act(async () => { vi.advanceTimersByTime(70); });
+    expect(wrap()!.className).not.toContain("qk-pre");
+    sib.remove();
+  });
+  it("el escudo oculta lo que Steam pinta a los lados mientras el teclado está abierto y lo devuelve al cerrar", async () => {
+    openBigKeyboard();
+    await mount();
+    const outer = host.parentElement as HTMLElement;           // el cuerpo del documento
+    const hermano = document.createElement("div"); hermano.style.visibility = "visible";
+    outer.insertBefore(hermano, host);
+    await act(async () => { vi.advanceTimersByTime(350); });   // repaso del escudo (cada 300 ms)
+    expect(hermano.style.getPropertyValue("visibility")).toBe("hidden");
+    act(() => closeBigKeyboard());
+    await act(async () => { vi.advanceTimersByTime(KB_OUT_MS + 10); await Promise.resolve(); });
+    await unmount();
+    expect(hermano.style.getPropertyValue("visibility")).toBe("visible");   // su valor propio de antes
+    hermano.remove();
+  });
+  it("si se cierra antes de que acabe la espera, el overlay no sube", async () => {
+    openBigKeyboard(); await mount();
+    act(() => closeBigKeyboard());
+    await act(async () => { vi.advanceTimersByTime(KB_OUT_MS + 400); await Promise.resolve(); await Promise.resolve(); });
+    expect(ov).not.toHaveBeenCalledWith(true, "teclado");
   });
   it("una ruta vieja (no abierta por nosotros) NO sube el overlay", async () => {
     await mount();

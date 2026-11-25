@@ -22,14 +22,14 @@ export function toggleBigKeyboard(now: number = Date.now()): boolean {
 
 /** ¿Ya subió el overlay de Steam para esta apertura? (lo sube la página al montarse; si no llega, un respaldo a los 600 ms). */
 let overlayUp = false;
-const OVERLAY_FALLBACK_MS = 600;
+const OVERLAY_FALLBACK_MS = 2000;   // la página espera a que acabe la transición de Steam (hasta ~1,3 s) antes de pedir el overlay
 
-/** La página del teclado ya está montada y con los fondos transparentes: ahora sí se sube el overlay de Steam. Antes se subía ANTES de crear la ruta
+/** La página del teclado ya está montada, escudada y con la transición de Steam terminada: ahora sí se sube el overlay de Steam. Antes se subía ANTES de crear la ruta
  *  y, mientras tanto, Steam enseñaba su propia pantalla tapando a la app («Firefox desaparece y vuelve con el teclado», medido el 25-nov). */
-export function kbPageReady(): void {
-  if (!shown || overlayUp) return;
+export function kbPageReady(): Promise<unknown> {
+  if (!shown || overlayUp) return Promise.resolve();
   overlayUp = true;
-  void Promise.resolve(desktopOverlay(true, "teclado")).catch(() => undefined);
+  return Promise.resolve(desktopOverlay(true, "teclado")).catch(() => undefined);
 }
 
 /** Abre la ruta del teclado. El overlay de Steam, que es lo que deja ver la interfaz sobre la app, lo sube la página cuando ya es transparente. */

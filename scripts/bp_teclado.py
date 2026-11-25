@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Prueba de funcionamiento del teclado grande EN LA ALLY, por CDP (127.0.0.1:8080), sin tocar la pantalla ni usar el combo del mando.
-Uso:  python3 scripts/bp_teclado.py [--captura] [--json]
+Uso:  python3 scripts/bp_teclado.py [--captura] [--transicion] [--json]
+--transicion graba la salida de gamescope (PipeWire) mientras abre y cierra el teclado. RIESGO REAL: tumbó gamescope el 25-nov; no corre sin QAM_PERMITIR_GRABAR_GAMESCOPE=1.
 Abre el teclado con el gancho `window.__qamRailKb` (dev.120 o posterior), lo deja en «modo prueba» (`__qamRailKbDry`: NO escribe en la app, solo
 refleja la pulsación en su vista previa) y comprueba: que aparece y cuánto tarda, que ocupa un tamaño razonable, que las teclas son tocables y caben
 en pantalla, que las filas están alineadas, que el foco inicial cae en una tecla, que las pulsaciones llegan (letra, Mayús, Bloq, 123, Más, Ctrl),
@@ -78,6 +79,31 @@ def mov_ok(direccion: str, ant: dict | None, nue: dict | None, filas: int = 5) -
     return None
 
 
+def nodo_gamescope(pw_dump_json: str) -> int | None:
+    """Id del nodo PipeWire «gamescope» (Video/Source) en la salida de `pw-dump`: su flujo es lo que gamescope compone de verdad, con el overlay de Steam."""
+    try:
+        for o in json.loads(pw_dump_json):
+            p = (o.get("info") or {}).get("props") or {}
+            if p.get("media.class") == "Video/Source" and "gamescope" in (p.get("node.name", "") + p.get("node.description", "")).lower():
+                return int(o["id"])
+    except (ValueError, TypeError, KeyError):
+        pass
+    return None
+
+
+def parsear_rmse(salida: str) -> float | None:
+    """`compare -metric RMSE a b null:` escribe «1234 (0.0188)»: devuelve el valor normalizado (0–1)."""
+    import re
+    m = re.search(r"\(([0-9.eE+-]+)\)", salida or "")
+    return float(m.group(1)) if m else None
+
+
+def fotogramas_malos(difs: list[float], umbral: float = 0.02) -> list[int]:
+    """Índices de los fotogramas cuya zona de la app difiere de la de antes de abrir más del umbral. Calibrado en la Ally el 25-nov: con todo bien la zona de la app
+    queda en ~0,00x (parpadeo del cursor del navegador); con la pantalla de inicio de Steam encima subía de 0,004 a 0,067 en ~30 fotogramas (a 20 fps)."""
+    return [i for i, d in enumerate(difs) if d is not None and d > umbral]
+
+
 def veredicto(res: list[tuple[str, bool, str]]) -> int:
     for nombre, ok, det in res:
         print(("OK    " if ok else "FALLA ") + nombre + (f" — {det}" if det else ""))
@@ -104,6 +130,51 @@ const top=document.elementFromPoint(vw/2,vh-3); const r=w.getBoundingClientRect(
 return {bottom:r.bottom,vh:vh,encima:!!(top&&top.closest&&top.closest('.qk-wrap')),leyenda:/CERRAR TECLADO/i.test(document.body.innerText||'')&&[...document.querySelectorAll('*')].some(e=>/CERRAR TECLADO/i.test(e.textContent||'')&&e.children.length===0&&e.getBoundingClientRect().height>0&&getComputedStyle(e).display!=='none')}})()"""
 
 JS_CLICK = "(id=>{const k=document.querySelector('.qk[data-qk=\"'+id+'\"]'); if(!k) return false; k.click(); return true})(%s)"
+
+
+def transicion(bp, hk, WS) -> list[tuple[str, bool, str]]:
+    """Graba la salida de gamescope (PipeWire) mientras se abre y se cierra el teclado y mide si la app se ve todo el rato por encima del teclado.
+    PELIGRO (25-nov): grabar la salida de gamescope por PipeWire TUMBÓ gamescope (SIGSEGV en radv_handle_image_transition, tras «pipewire: out of buffers») y
+    reinició la sesión de Game Mode, cerrando la app de delante. Por eso solo corre con QAM_PERMITIR_GRABAR_GAMESCOPE=1 y con permiso expreso de Carlos."""
+    import os
+    if os.environ.get("QAM_PERMITIR_GRABAR_GAMESCOPE") != "1":
+        return [("transición: grabar y comparar", False, "NO EJECUTADO: grabar gamescope por PipeWire ya lo tumbó una vez (docs/capa-x.md); pide permiso y usa QAM_PERMITIR_GRABAR_GAMESCOPE=1")]
+    import shutil
+    import tempfile
+    res: list[tuple[str, bool, str]] = []
+    if not (shutil.which("gst-launch-1.0") and shutil.which("pw-dump") and (shutil.which("magick") or shutil.which("compare"))):
+        return [("transición: grabar y comparar", False, "faltan gst-launch-1.0, pw-dump o ImageMagick")]
+    env = {**os.environ, "XDG_RUNTIME_DIR": os.environ.get("XDG_RUNTIME_DIR", f"/run/user/{os.getuid()}"), "DISPLAY": os.environ.get("DISPLAY", ":0")}
+    nodo = nodo_gamescope(subprocess.run(["pw-dump"], capture_output=True, text=True, timeout=10, env=env).stdout)
+    if nodo is None:
+        return [("transición: grabar y comparar", False, "no hay nodo PipeWire de gamescope")]
+    d = Path(tempfile.mkdtemp(prefix="kbtrans-"))
+    g = subprocess.Popen(["timeout", "9", "gst-launch-1.0", "-q", "-e", "pipewiresrc", f"path={nodo}", "do-timestamp=true", "!", "videoconvert", "!", "videorate", "!",
+                          "video/x-raw,framerate=20/1", "!", "videoscale", "!", "video/x-raw,width=320,height=180", "!", "pngenc", "!", "multifilesink", f"location={d}/t%04d.png"],
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=env)
+    try:
+        time.sleep(2.0)
+        antes = sorted(d.glob("t*.png"))
+        hk("window.__qamRailKb.open()")
+        time.sleep(2.2)
+        hk("window.__qamRailKb.close()")
+        time.sleep(1.8)
+    finally:
+        g.wait(timeout=15)
+    fr = sorted(d.glob("t*.png"))
+    if len(antes) < 3 or len(fr) < len(antes) + 5:
+        return [("transición: grabar y comparar", False, f"pocos fotogramas ({len(fr)}; gamescope solo emite si la pantalla cambia)")]
+    base = antes[-1]
+    mg = ["magick", "compare"] if shutil.which("magick") else ["compare"]
+    difs: list[float | None] = []
+    for f in fr[len(antes):]:
+        r = subprocess.run([*mg, "-metric", "RMSE", "-crop", "100%x40%+0+0", "+repage", str(base), str(f), "null:"], capture_output=True, text=True, timeout=10)
+        difs.append(parsear_rmse(r.stderr or r.stdout))
+    malos = fotogramas_malos([x for x in difs if x is not None])
+    mx = max((x for x in difs if x is not None), default=0.0)
+    res.append(("transición: la app se ve siempre por encima del teclado (sin la pantalla de inicio de Steam)", not malos, f"{len(difs)} fotogramas, diferencia máx. {mx:.3f} (umbral 0,02; con la pantalla de inicio de Steam encima llegaba a 0,067); malos: {malos[:6]}"))
+    print("fotogramas guardados en", d)
+    return res
 
 
 def main() -> int:
@@ -169,6 +240,8 @@ def main() -> int:
         add("la fila de abajo cae en las líneas de las letras", not cortes_ok(filas[3], filas[4]), "; ".join(cortes_ok(filas[3], filas[4])[:3]))
         add("dígitos, letras y la fila de la ñ comparten cortes", not cortes_ok(filas[1], filas[0]) and not cortes_ok(filas[1], filas[2]))
         add("el foco inicial cae en una tecla", bool(m["foco"]), str(m["foco"]))
+        reloj = ev(r"""(()=>{const l=[...document.querySelectorAll('*')].filter(e=>e.children.length===0&&/^\d{1,2}:\d{2}\s?[AP]M$/i.test((e.textContent||'').trim()));return l.length?l.every(e=>getComputedStyle(e).visibility==='hidden'):'no hay reloj'})()""")
+        add("la barra del reloj de Steam no tapa la de la app (oculta)", reloj in (True, "no hay reloj"), str(reloj))
         ab = ev(JS_ABAJO) or {}
         add("el teclado llega hasta el borde de abajo (sin margen)", ab.get("bottom", 0) >= ab.get("vh", 1) - 1.5, f"termina en {ab.get('bottom')} de {ab.get('vh')}")
         add("la leyenda de Steam no tapa el teclado (oculta) y la del teclado sí está", ab.get("encima") is True and ab.get("leyenda") is False, str(ab))
@@ -243,6 +316,9 @@ def main() -> int:
         hk("window.__qamRailKbDry=false")
         if hk("window.__qamRailKb.isOpen()"):
             hk("window.__qamRailKb.close()")
+    if "--transicion" in args:
+        for n, ok, d in transicion(bp, hk, WS):
+            add(n, ok, d)
     if "--json" in args:
         print(json.dumps([{"n": n, "ok": ok, "d": d} for n, ok, d in res], ensure_ascii=False))
     return veredicto(res)

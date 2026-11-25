@@ -52,3 +52,15 @@ assert "fila" in m.mov_ok("Left", t(2, 500), t(3, 410))
 assert m.mov_ok("Left", t(2, 500), t(2, 410)) is None
 assert "sin foco" in m.mov_ok("Down", None, t(1, 1))
 print("TODO OK test_bp_teclado (cruceta)")
+
+# ---- transición: nodo de PipeWire, métrica de comparación y fotogramas malos
+import json as _j
+dump = _j.dumps([{"id": 77, "info": {"props": {"media.class": "Video/Device"}}}, {"id": 146, "info": {"props": {"media.class": "Video/Source", "node.name": "gamescope"}}},
+                 {"id": 9, "info": {"props": {"media.class": "Audio/Sink", "node.name": "gamescope-audio"}}}])
+assert m.nodo_gamescope(dump) == 146
+assert m.nodo_gamescope("[]") is None and m.nodo_gamescope("no es json") is None and m.nodo_gamescope(_j.dumps([{"id": 1}])) is None
+assert m.parsear_rmse("1234.5 (0.0188)") == 0.0188 and m.parsear_rmse("0 (0)") == 0.0 and m.parsear_rmse("error") is None and m.parsear_rmse("") is None
+assert m.fotogramas_malos([0.0, 0.004, 0.019, 0.03, 0.067, 0.02]) == [3, 4]            # medidos con la pantalla de inicio de Steam encima: sube hasta 0,067
+assert m.fotogramas_malos([0.001, 0.003, 0.002, 0.004, 0.0]) == []                   # todo bien: solo el parpadeo del cursor del navegador
+assert m.fotogramas_malos([0.0, 0.05, 0.08], umbral=0.1) == [] and m.fotogramas_malos([]) == [] and m.fotogramas_malos([None, 0.5]) == [1]
+print("TODO OK test_bp_teclado (transición)")

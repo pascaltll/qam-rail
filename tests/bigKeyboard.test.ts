@@ -22,9 +22,9 @@ describe("teclado grande sobre la app", () => {
     expect(ov).toHaveBeenCalledTimes(1);
     expect(ov).toHaveBeenCalledWith(true, "teclado");
   });
-  it("si la página no llega, a los 600 ms sube el overlay de todos modos (respaldo)", () => {
+  it("si la página no llega, a los 2 s sube el overlay de todos modos (respaldo)", () => {
     openBigKeyboard();
-    vi.advanceTimersByTime(599); expect(ov).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1999); expect(ov).not.toHaveBeenCalled();
     vi.advanceTimersByTime(2); expect(ov).toHaveBeenCalledWith(true, "teclado");
   });
   it("el respaldo no sube nada si ya subió, ni si se cerró antes", () => {
