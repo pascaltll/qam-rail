@@ -2,11 +2,12 @@
 import { Focusable } from "@decky/ui";
 import { useEffect, useState, type FC, type ReactNode } from "react";
 
-import { backToSteam, desktopAnim, desktopCursor, desktopRepair, loadRunning, openDesktopApp, padMouse, padTouch, touchLabel, touchNext, type TouchState, runningAppsCached, showOpenStrip, type Pin } from "./qamDesktop";
+import { backToSteam, desktopAnim, desktopCursor, desktopRepair, loadRunning, openDesktopApp, padEdges, padMouse, padTouch, touchLabel, touchNext, type TouchState, runningAppsCached, showOpenStrip, type Pin } from "./qamDesktop";
 import { openBigKeyboard } from "./bigKeyboard";
 import { Card } from "./QamSections";
 import { useTap } from "./tap";
 import { tickEvery } from "./ticker";
+import { EDGES, edgeLabel, nextAction, type EdgeAction, type EdgeTable } from "./edgeGestures";
 import { AppGlyph, COLORS, Chip, Icon, ICONS2, ToggleRow, focusRing } from "./ui";
 
 /** Ficha de app abierta: icono grande, nombre y un punto verde; una sola parada del mando, toque con respuesta inmediata. */
@@ -35,10 +36,12 @@ export const OpenAppsStrip: FC<{ notify: (t: string) => void; after: () => void 
   const [anim, setAnim] = useState<boolean | null>(null);
   const [cur, setCur] = useState<boolean | null>(null);
   const [touch, setTouch] = useState<TouchState | null>(null);
+  const [edges, setEdges] = useState<{ on: boolean; table: EdgeTable } | null>(null);
   useEffect(() => {
     let on = true;
     void padMouse().then((p) => { if (on) setPad(p.on); }).catch(() => null);
     void padTouch().then((p) => { if (on && p.ok) setTouch(p); }).catch(() => null);
+    void padEdges().then((e) => { if (on) setEdges({ on: e.on, table: e.table as EdgeTable }); }).catch(() => null);
     void desktopAnim().then((p) => { if (on) setAnim(p.on); }).catch(() => null);
     void desktopCursor().then((p) => { if (on && p.ok) setCur(p.on); }).catch(() => null);
     return () => { on = false; };
@@ -71,6 +74,19 @@ export const OpenAppsStrip: FC<{ notify: (t: string) => void; after: () => void 
         <Chip compact icon={ICONS2.terminal} onClick={() => { after(); window.setTimeout(() => { if (!openBigKeyboard()) notify("No se pudo abrir el teclado grande"); }, 350); }}>Teclado</Chip>
         <Chip compact icon={ICONS2.refresh} onClick={() => void desktopRepair().then((r) => notify(r.ok ? (r.fixed?.length ? `Reparado: ${r.fixed.join(", ")}` : "Nada que reparar") : `No se pudo reparar: ${r.error ?? "?"}`)).catch(() => notify("No se pudo reparar"))}>Reparar</Chip>
       </Focusable>
+      {edges !== null && touch !== null && touch.on && (
+        <>
+          <ToggleRow label="Gestos desde el borde" note={edges.on ? "Deslizar el dedo desde un borde hacia dentro" : "Apagado: el dedo solo desplaza y toca"} on={edges.on}
+            onToggle={() => void padEdges(!edges.on).then((e) => { setEdges({ on: e.on, table: e.table as EdgeTable }); notify(e.on ? "Gestos de borde: sí" : "Gestos de borde: no"); })} />
+          {edges.on && (
+            <Focusable style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: 6 }} flow-children="grid">
+              {EDGES.map((e) => (
+                <Chip key={e} compact onClick={() => { const a: EdgeAction = nextAction(edges.table[e]); void padEdges(null, { [e]: a }).then((r) => { setEdges({ on: r.on, table: r.table as EdgeTable }); notify(edgeLabel(e, a)); }); }}>{edgeLabel(e, edges.table[e])}</Chip>
+              ))}
+            </Focusable>
+          )}
+        </>
+      )}
       {touch !== null && touch.on && touch.full && (
         <ToggleRow label="Tocar un texto abre el teclado" note={touch.text ? "Al tocar un campo de texto aparece el teclado grande" : "Con el dedo, solo si el táctil es completo"} on={touch.text}
           onToggle={() => void padTouch(null, null, !touch.text).then((p) => { setTouch(p); notify(p.text ? "Al tocar un texto se abre el teclado" : "Teclado al tocar texto: no"); })} />

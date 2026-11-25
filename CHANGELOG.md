@@ -5,6 +5,7 @@
   - Se conecta `qam_edge.EdgeRecognizer` a `PadRunner._touch_feed`: corre en paralelo al scroll con el dedo. Se activa con `edges: {"on": true, "table": {borde: acción}}` en `touch-scroll.json` (nuevo `pad_edges(on, table)` en `main.py`). Sin ese ajuste no cambia nada.
   - Si el dedo empieza en la franja de un borde (36 px), la rueda se retiene hasta saber si es gesto o scroll; al pasar 90 px no hay clic al soltar. Al confirmarse (`edge.swipe`) se avisa de la acción: `qam` abre el QAM (`qam_trans`/`qam_open`), `keyboard` el teclado grande (`qam_kb`); `switcher`, `back`, `home` y `notifications` solo se anotan en `pad.log` (sin conectar).
   - Tabla por defecto (propuesta, sin confirmar con Carlos): arriba QAM, abajo cambiador, izquierda atrás, derecha nada. Sin interfaz de ajustes todavía.
+  - **Ajustes (`src/edgeGestures.ts`, `src/QamOpenApps.tsx`, `pad_edges` devuelve la tabla completa):** en el cajón de apps, bajo «Escritorio» y con el táctil encendido, fila «Gestos desde el borde» (interruptor) y, si está encendido, cuatro botones que ciclan Nada → QAM → Teclado por borde. Las acciones sin función (cambiar app, atrás, inicio, avisos) no se ofrecen; si el archivo trae una, se rotula «(sin función)». `tests/edgeGestures.test.ts`; 458 pruebas TS pasan.
   - **Sin confirmar en la Ally:** coste en la sensación del scroll (la retención solo afecta a dedos que empiezan en el borde), conflicto con la barra de Firefox arriba, y que `Navigation.OpenQuickAccessMenu` responda con el gesto real.
 
 ## dev.124

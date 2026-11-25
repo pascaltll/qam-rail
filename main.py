@@ -452,7 +452,9 @@ class Plugin:
             self._touch_cache = None
         except OSError:
             pass
-        return {"on": bool(ed.get("on", False)), "table": ed.get("table") or {}}
+        table = {"top": "qam", "bottom": "switcher", "left": "back", "right": "none"}   # = qam_edge.DEFAULT_TABLE
+        table.update(ed.get("table") or {})
+        return {"on": bool(ed.get("on", False)), "table": table}
 
     async def _pad_env(self) -> tuple:
         _prefix, seen = await self._user_session()
