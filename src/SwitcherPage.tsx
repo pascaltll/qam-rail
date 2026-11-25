@@ -95,7 +95,7 @@ export const SwitcherPage: FC = () => {
       style={{ position: "fixed", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", background: "transparent" }}>
       <Focusable onCancel={(e: CustomEvent) => { e.stopPropagation(); closer.request(); }} onCancelActionDescription="Cerrar" flow-children="row"
         style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", gap: 18, padding: 32, boxSizing: "border-box",
-          background: shownIn ? "rgba(0,0,0,0.62)" : "rgba(0,0,0,0)", transition: lite ? "none" : `background ${OUT_MS}ms ease` }}>
+          background: shownIn ? "radial-gradient(ellipse at center, rgba(8,10,16,0.82), rgba(4,5,9,0.93))" : "rgba(0,0,0,0)", transition: lite ? "none" : `background ${OUT_MS}ms ease` }}>
         {cards.slice(0, 6).map((c, i) => (
           <div key={c.id} style={{ opacity: shownIn ? 1 : 0, transform: shownIn ? "translateY(0) scale(1)" : "translateY(40px) scale(0.92)",
             transition: lite ? "none" : `opacity ${OUT_MS}ms ease ${i * 25}ms, transform ${OUT_MS + 60}ms cubic-bezier(.2,.9,.3,1.1) ${i * 25}ms` }}>
