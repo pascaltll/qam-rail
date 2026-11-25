@@ -1415,11 +1415,14 @@ class Plugin:
         return self._steam_wid_c
 
     def _anim_enabled(self) -> bool:
+        """La animación de volver a la app (la ventana crece del 78 % al 100 %) está APAGADA por defecto desde dev.118: redimensionar Firefox/Edge
+        en cada paso les hace recomponer la página (se notaba como tirón), ya provocó una caída de Steam (dev.35) y dejó a Chromium encogido (dev.4x).
+        Quien la encendió a mano con el interruptor la conserva."""
         try:
             with open(_path("desktop-anim.json"), encoding="utf-8") as fh:
-                return bool(json.load(fh).get("on", True))
+                return bool(json.load(fh).get("on", False))
         except (OSError, ValueError, AttributeError):
-            return True
+            return False
 
     async def _kx(self):
         """Conexión a X reutilizada para el teclado del panel (se cierra al descargar o si falla)."""
@@ -1743,7 +1746,7 @@ class Plugin:
         return {"ok": True, "fixed": fixed}
 
     async def desktop_anim(self, on=None) -> dict:
-        """Interruptor de la animación al volver de QAM a la app (activada por defecto)."""
+        """Interruptor de la animación al volver de QAM a la app (apagada por defecto desde dev.118)."""
         if on is not None:
             try:
                 with open(_path("desktop-anim.json"), "w", encoding="utf-8") as fh:
