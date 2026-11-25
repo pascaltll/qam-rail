@@ -72,8 +72,9 @@ def stick_vector(x: float, y: float, dead: float = DEAD) -> tuple:
 
 try:
     import qam_edge
+    import qam_edgefx
 except ImportError:  # pragma: no cover
-    qam_edge = None
+    qam_edge = qam_edgefx = None
 
 
 class PadMapper:
@@ -1081,6 +1082,7 @@ class PadRunner:
         self._tnoted: set = set()
         self._edge: dict = {}       # event → [EdgeRecognizer, retener rueda, última posición] (gestos de borde; apagados por defecto)
         self._edge_sig = None
+        self._efx = None            # EdgeFx: la «gota» que acompaña al gesto de borde (se crea al primer gesto)
         self._edge_table = None
         self._tlogged = 0
         self._text_at = 0.0
@@ -1264,6 +1266,27 @@ class PadRunner:
             self._edge[id(ts)] = [qam_edge.EdgeRecognizer(qam_edge.EdgeConfig(width=sw, height=sh)), False, None, False]
         return self._edge[id(ts)]
 
+    def _edge_fx(self, kind: str, d: dict, pt) -> None:
+        """Indicador visual del gesto (la gota): sigue al dedo con `edge.progress`, cambia de color en `edge.commit` y se encoge al soltar o cancelar."""
+        if qam_edgefx is None or self._x is None:
+            return
+        try:
+            if self._efx is None or self._efx.x is not self._x:
+                self._efx = qam_edgefx.EdgeFx(self._x, self.log)
+            fx = self._efx
+            if kind == "edge.progress" and pt is not None:
+                along = pt[1] if d["edge"] in ("left", "right") else pt[0]
+                if fx.edge != d["edge"] or fx.releasing:
+                    gid = (self._x.cardinals("GAMESCOPE_FOCUSED_APP") or [None])[0]
+                    fx.begin(d["edge"], along, gid)
+                fx.update(d["frac"], along)
+            elif kind == "edge.commit":
+                fx.commit()
+            elif kind in ("edge.swipe", "edge.cancel"):
+                fx.release()
+        except Exception as e:  # noqa: BLE001 — solo estética
+            self.log(f"indicador de borde: {e!r}")
+
     def _edge_step(self, ts: "TouchScroll", er: list, now: float) -> bool:
         """Un fotograma del táctil → reconocedor de borde. Devuelve True si hay que retener la rueda (el dedo empezó en un borde y aún no se sabe
         si es gesto o scroll). Al pasar `commit` no hay clic al soltar; al confirmarse el gesto se avisa de la acción."""
@@ -1285,6 +1308,7 @@ class PadRunner:
         else:
             evs = []
         for kind, d in evs:
+            self._edge_fx(kind, d, pt)
             if kind == "edge.start":
                 er[1] = True
             elif kind in ("edge.cancel", "edge.swipe"):
@@ -1786,6 +1810,11 @@ class PadRunner:
             except Exception as e:  # noqa: BLE001
                 self._pend.clear()
                 self.log(f"táctil: error al enviar el toque: {e!r}")
+        if self._efx is not None:
+            try:
+                self._efx.tick(now)
+            except Exception as e:  # noqa: BLE001 — solo estética
+                self.log(f"indicador de borde: {e!r}")
         if self._x is not None and self._output_tick(now, last):
             scan_at = 0.0
         return scan_at
@@ -1805,6 +1834,8 @@ class PadRunner:
             else:
                 if self._fds:
                     self._close()
+                if self._efx is not None and self._efx.edge is not None:
+                    self._efx.stop()   # el gesto cambió de ventana: la gota no se queda pintada
                 last = 0.0
                 await asyncio.sleep(0.1)   # al volver (cerrar el panel o el teclado) se agarra el táctil en ≤ 0,1 s, no 0,3
         self._close()

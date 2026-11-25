@@ -1,5 +1,11 @@
 # Cambios
 
+## dev.126
+- **Indicador de los gestos de borde: una «gota» que se estira desde el borde siguiendo al dedo (`py_modules/qam_edgefx.py`, conectado en `qam_pad.py`).**
+  - Mientras el dedo arrastra desde un borde, una ventana X propia (override-redirect, visual de 32 bits con transparencia por píxel, `STEAM_GAME` de la app de delante) dibuja una campana de color acento que crece con `edge.progress`, se ensancha al tirar, sigue al dedo con un poco de inercia, cambia a azul claro al pasar el umbral (`edge.commit`) y se encoge en ~110 ms al soltar o cancelar. Si la app cambia (el gesto surtió efecto) se quita de golpe.
+  - Forma y píxeles son puros y se prueban (`tests/py/test_edgefx.py`); la parte X se probó en un Xvfb de pruebas (los cuatro bordes, sin cierres anómalos; captura vista). Un `XDestroyWindow` sin `argtypes` daba segfault y quedó corregido.
+  - **Sin confirmar en la Ally:** que gamescope respete la transparencia por píxel (si no, se vería un rectángulo del tamaño de la ventana, 114×520 px), la fluidez a 60 Hz (cada fotograma manda ~240 KB por X) y el aspecto real. Es la «etapa 1» del plan C; la animación de agua del cambio de ventana (overlay de Steam) queda para después.
+
 ## dev.125
 - **Gestos de borde en el táctil, apagados por defecto (`py_modules/qam_pad.py`, `main.py`, `tests/py/test_edge_pad.py`).**
   - Se conecta `qam_edge.EdgeRecognizer` a `PadRunner._touch_feed`: corre en paralelo al scroll con el dedo. Se activa con `edges: {"on": true, "table": {borde: acción}}` en `touch-scroll.json` (nuevo `pad_edges(on, table)` en `main.py`). Sin ese ajuste no cambia nada.

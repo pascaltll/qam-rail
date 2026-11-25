@@ -73,3 +73,26 @@ r, ts, logs, evs = make({"on": True})
 swipe(r, ts, down); swipe(r, ts, down)
 assert len([e for e in evs if e[0] == "edge.action"]) == 2
 print("ok")
+
+# la gota: se crea con el gesto y se pinta; si el dedo no estaba en un borde no se crea
+import qam_edgefx
+seen = []
+class FakeFx:
+    def __init__(self, x, log): self.x, self.edge, self.releasing = x, None, False
+    def begin(self, edge, along, gid): self.edge = edge; seen.append(("begin", edge, along))
+    def update(self, frac, along): seen.append(("update", round(frac, 1)))
+    def commit(self): seen.append(("commit",))
+    def release(self): seen.append(("release",))
+    def tick(self, now): return False
+orig = qam_edgefx.EdgeFx
+qam_edgefx.EdgeFx = FakeFx
+r, ts, logs, evs = make({"on": True})
+r._x.cardinals = lambda name: [7]
+swipe(r, ts, down)
+assert seen[0][:2] == ("begin", "top") and ("commit",) in seen and seen[-1] == ("release",), seen
+seen.clear()
+r, ts, logs, evs = make({"on": True}); r._x.cardinals = lambda name: [7]
+swipe(r, ts, mid)
+assert seen == [], seen
+qam_edgefx.EdgeFx = orig
+print("ok fx")
