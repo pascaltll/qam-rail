@@ -12,6 +12,7 @@ from __future__ import annotations
 import asyncio
 import ctypes
 import ctypes.util
+import json
 import math
 import os
 import re
@@ -67,6 +68,12 @@ def stick_vector(x: float, y: float, dead: float = DEAD) -> tuple:
         return 0.0, 0.0
     f = ((min(m, 1.0) - dead) / (1.0 - dead)) ** 2
     return x / m * f, y / m * f
+
+
+try:
+    import qam_edge
+except ImportError:  # pragma: no cover
+    qam_edge = None
 
 
 class PadMapper:
@@ -1072,6 +1079,9 @@ class PadRunner:
         self._tfds: dict = {}       # event → fd de una pantalla táctil
         self._ts: dict = {}         # event → TouchScroll
         self._tnoted: set = set()
+        self._edge: dict = {}       # event → [EdgeRecognizer, retener rueda, última posición] (gestos de borde; apagados por defecto)
+        self._edge_sig = None
+        self._edge_table = None
         self._tlogged = 0
         self._text_at = 0.0
         self._grabbed: dict = {}
@@ -1207,10 +1217,15 @@ class PadRunner:
     def _touch_feed(self, ts: "TouchScroll", evs: list, now: float) -> None:
         """Pasa eventos (tipo, código, valor) del táctil por el TouchScroll y manda lo que piden (clics, rueda, zoom). Lo usan el lector real
         (`_tread`) y la autoprueba del navegador, que inyecta toques sintéticos por el MISMO camino."""
+        cfg = self.touch_fn() or {}
+        er = self._edge_state(ts, cfg)
         for typ, code, val in evs:
             ptr = self._x.pointer() if (typ == EV_SYN and ts.down) else None
             was = ts.learned
             v, h = ts.feed(typ, code, val, now, ptr)
+            if er is not None and typ == EV_SYN:
+                if self._edge_step(ts, er, now):
+                    v = h = 0
             if ts.learned != was:
                 self.log(f"táctil: ejes aprendidos (eje Y de pantalla ← eje {ts.learned[0]} signo {ts.learned[1]}; eje X ← {ts.learned[2]} signo {ts.learned[3]})")
             z = ts.take_zoom()
@@ -1231,6 +1246,60 @@ class PadRunner:
                 except Exception as e:  # noqa: BLE001
                     self.log(f"táctil: error al mandar la rueda: {e}")
                     return
+
+    def _edge_state(self, ts: "TouchScroll", cfg: dict):
+        """Reconocedor de gestos de borde de este táctil, o None si están apagados (`edges` en touch-scroll.json: {"on": true, "table": {...}})."""
+        ec = cfg.get("edges") if isinstance(cfg, dict) else None
+        if qam_edge is None or not isinstance(ec, dict) or not ec.get("on"):
+            self._edge.clear()
+            return None
+        sig = json.dumps(ec, sort_keys=True)
+        if sig != self._edge_sig or id(ts) not in self._edge:
+            self._edge_sig = sig
+            try:
+                self._edge_table = qam_edge.GestureTable({k: v for k, v in (ec.get("table") or {}).items() if k in qam_edge.EDGES and v in qam_edge.ACTIONS})
+            except ValueError:
+                self._edge_table = qam_edge.GestureTable()
+            sw, sh = ts.screen
+            self._edge[id(ts)] = [qam_edge.EdgeRecognizer(qam_edge.EdgeConfig(width=sw, height=sh)), False, None, False]
+        return self._edge[id(ts)]
+
+    def _edge_step(self, ts: "TouchScroll", er: list, now: float) -> bool:
+        """Un fotograma del táctil → reconocedor de borde. Devuelve True si hay que retener la rueda (el dedo empezó en un borde y aún no se sabe
+        si es gesto o scroll). Al pasar `commit` no hay clic al soltar; al confirmarse el gesto se avisa de la acción."""
+        rec = er[0]
+        n = len(ts.pos)
+        pt = None
+        if n >= 1:
+            raw = next(iter(ts.pos.values()))
+            if raw[0] is not None and raw[1] is not None:
+                pt = ts.to_abs(raw[0], raw[1])
+        if pt is not None:
+            er[2] = pt
+        if n >= 1 and pt is not None:
+            evs = rec.feed("move" if er[3] else "down", pt[0], pt[1], now, n)
+            er[3] = True
+        elif n == 0 and er[3] and er[2] is not None:
+            evs = rec.feed("up", er[2][0], er[2][1], now, 1)
+            er[3] = False
+        else:
+            evs = []
+        for kind, d in evs:
+            if kind == "edge.start":
+                er[1] = True
+            elif kind in ("edge.cancel", "edge.swipe"):
+                er[1] = False
+            if kind == "edge.commit":
+                ts.suppress = True   # ya es un gesto: ni clic al soltar; la rueda sigue retenida hasta soltar o cancelar
+            if kind == "edge.swipe":
+                act = self._edge_table.resolve(d["edge"])
+                self._tr("borde." + kind.split(".")[1], **d, accion=act)
+                self.log(f"táctil: borde {d['edge']} ({d['dist']} px, {d['ms']} ms) → {act}")
+                if act != "none":
+                    self.event("edge.action", action=act, edge=d["edge"])
+            elif kind == "edge.cancel":
+                self._tr("borde.cancel", **{k: v for k, v in d.items() if v is not None})
+        return er[1]
 
     def _tr(self, ev: str, **kv) -> None:
         t = self.trace

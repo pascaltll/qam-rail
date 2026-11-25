@@ -1,5 +1,12 @@
 # Cambios
 
+## dev.125
+- **Gestos de borde en el táctil, apagados por defecto (`py_modules/qam_pad.py`, `main.py`, `tests/py/test_edge_pad.py`).**
+  - Se conecta `qam_edge.EdgeRecognizer` a `PadRunner._touch_feed`: corre en paralelo al scroll con el dedo. Se activa con `edges: {"on": true, "table": {borde: acción}}` en `touch-scroll.json` (nuevo `pad_edges(on, table)` en `main.py`). Sin ese ajuste no cambia nada.
+  - Si el dedo empieza en la franja de un borde (36 px), la rueda se retiene hasta saber si es gesto o scroll; al pasar 90 px no hay clic al soltar. Al confirmarse (`edge.swipe`) se avisa de la acción: `qam` abre el QAM (`qam_trans`/`qam_open`), `keyboard` el teclado grande (`qam_kb`); `switcher`, `back`, `home` y `notifications` solo se anotan en `pad.log` (sin conectar).
+  - Tabla por defecto (propuesta, sin confirmar con Carlos): arriba QAM, abajo cambiador, izquierda atrás, derecha nada. Sin interfaz de ajustes todavía.
+  - **Sin confirmar en la Ally:** coste en la sensación del scroll (la retención solo afecta a dedos que empiezan en el borde), conflicto con la barra de Firefox arriba, y que `Navigation.OpenQuickAccessMenu` responda con el gesto real.
+
 ## dev.124
 - **Teclado grande: franja de arriba y «el navegador desaparece un segundo» al abrir (`src/kbShield.ts`, `src/BigKeyboardPage.tsx`, `src/QamKeyboard.tsx`).**
   - **Franja transparente arriba (causa):** era la barra del reloj de Steam (`div` absoluto, 40 px, `z-index` 6000, «1:26 PM», batería, Wi‑Fi, avatar), que flota sobre cualquier ruta y oscurecía la barra del navegador. No recibe eventos, así que no se halla por punto: es hermana de la cadena de contenedores de la ruta.

@@ -247,6 +247,8 @@ class Plugin:
             res["text"] = bool(cfg.get("text", False))
             if isinstance(cfg.get("px"), (int, float)):
                 res["px"] = cfg["px"]
+            if isinstance(cfg.get("edges"), dict):
+                res["edges"] = cfg["edges"]
         tag = why or ("activo, modo completo" if res and res.get("full") else "activo, modo scroll")
         if tag != getattr(self, "_touch_why", None):
             self._touch_why = tag
@@ -434,6 +436,23 @@ class Plugin:
             except OSError:
                 pass
         return {"ok": qam_pad is not None, "on": bool(cfg.get("on", True)), "full": bool(cfg.get("full", False)), "text": bool(cfg.get("text", False))}
+
+    async def pad_edges(self, on=None, table=None) -> dict:
+        """Gestos de borde del táctil (apagados por defecto): «on» y «table» {borde: acción}. Devuelve el estado guardado."""
+        cfg = dict(self._touch_file())
+        ed = dict(cfg.get("edges") or {})
+        if on is not None:
+            ed["on"] = bool(on)
+        if isinstance(table, dict):
+            ed["table"] = {k: v for k, v in table.items() if k in ("top", "bottom", "left", "right") and v in ("none", "qam", "keyboard", "switcher", "back", "home", "notifications")}
+        cfg["edges"] = ed
+        try:
+            with open(_path("touch-scroll.json"), "w", encoding="utf-8") as fh:
+                json.dump(cfg, fh)
+            self._touch_cache = None
+        except OSError:
+            pass
+        return {"on": bool(ed.get("on", False)), "table": ed.get("table") or {}}
 
     async def _pad_env(self) -> tuple:
         _prefix, seen = await self._user_session()
@@ -1581,6 +1600,13 @@ class Plugin:
         if ev == "qam.combo":
             self._ui()["combo_at"] = time.time()
         self._tl(ev, **data)
+        if ev == "edge.action":   # gesto de borde del táctil: la acción la ejecuta la interfaz (qam, teclado); el resto aún no está conectado
+            what = {"qam": ("qam_trans", "qam_open"), "keyboard": ("qam_kb",)}.get(data.get("action"))
+            if what:
+                try:
+                    asyncio.ensure_future(decky.emit(*what))
+                except Exception:  # noqa: BLE001
+                    pass
         if ev == "kb.combo":
             try:   # avisa a la interfaz (Steam + Y): ella abre o cierra el teclado grande
                 asyncio.ensure_future(decky.emit("qam_kb"))
