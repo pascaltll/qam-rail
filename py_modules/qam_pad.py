@@ -332,6 +332,17 @@ class XOut:
                 self.x11.XFree(p)
         return out
 
+    def set_cardinal(self, wid: int, name: str, value: int) -> bool:
+        """Escribe una propiedad CARDINAL de 32 bits en una ventana (p. ej. STEAM_GAME) sin lanzar xprop."""
+        atom = self.x11.XInternAtom(self.dpy, name.encode(), 0)
+        if not atom:
+            return False
+        self.x11.XChangeProperty.argtypes = [ctypes.c_void_p, ctypes.c_ulong, ctypes.c_ulong, ctypes.c_ulong, ctypes.c_int, ctypes.c_int, ctypes.c_void_p, ctypes.c_int]
+        arr = (ctypes.c_ulong * 1)(int(value))
+        self.x11.XChangeProperty(self.dpy, int(wid), atom, 6, 32, 0, ctypes.cast(arr, ctypes.c_void_p), 1)   # 6 = XA_CARDINAL, 0 = PropModeReplace
+        self.x11.XFlush(self.dpy)
+        return True
+
     def set_wm_fullscreen(self, wid: int, on: bool) -> bool:
         """Pone o quita _NET_WM_STATE_FULLSCREEN directamente en la ventana (lo que haría un gestor de ventanas). Experimento: con gamescope el
         navegador pide la pantalla completa y nadie le contesta, así que ni F11 ni el botón de los vídeos hacen nada."""
@@ -1085,6 +1096,8 @@ class PadRunner:
         self._xdisp = None          # (DISPLAY, XAUTHORITY) de la última conexión a X
         self._fsw = None            # qam_fswatch.FsWatch: escucha las peticiones de pantalla completa del navegador
         self._fsw_fail = 0.0
+        self._ours: set = set()      # números de app (STEAM_GAME) de las apps nuestras abiertas; los pone _watch
+        self._popups_tagged = 0
         self._fs_noted = 0
         self._y_at = 0.0            # última pulsación de Y suelta (Steam avisa de su botón al soltarlo, tras la Y)
 
@@ -1494,6 +1507,7 @@ class PadRunner:
             ours = set()
             try:
                 ours = set(self.ours_fn()) if self.enabled_fn() else set()
+                self._ours = ours
                 if ours:
                     if self._x is None and time.monotonic() >= self._xfail:
                         display, xauth = await self.env_fn()
@@ -1645,7 +1659,9 @@ class PadRunner:
                 self.log(f"pantalla completa: no se pudo escuchar: {e!r}")
                 return
         import qam_fswatch
-        for msg in self._fsw.poll():
+        msgs = self._fsw.poll()
+        self._tag_popups(qam_fswatch)
+        for msg in msgs:
             win = msg[0]
             cur = "_NET_WM_STATE_FULLSCREEN" in self._x.wm_state(win)
             want = qam_fswatch.wants_fullscreen(msg, self._fsw.wm_state, self._fsw.fullscreen, cur)
@@ -1659,6 +1675,30 @@ class PadRunner:
             if self._fs_noted < 40:
                 self._fs_noted += 1
                 self.log(f"pantalla completa: la ventana {hex(win)} la {'pide' if want else 'deja'} → {'hecho' if ok else 'no se pudo'}")
+
+    def _tag_popups(self, qam_fswatch) -> None:
+        """Menús emergentes (☰ de Firefox, listas) abiertos con una app nuestra delante: se les pone el STEAM_GAME de la app para que gamescope los dibuje.
+        Sin esto solo se veían los de los primeros ~20 s (lo que dura el etiquetado al abrir la app): después Firefox los daba por abiertos y no se veían."""
+        mapped = self._fsw.take_mapped()
+        if not mapped:
+            return
+        x = self._x
+        focused = (x.cardinals("GAMESCOPE_FOCUSED_APP") or [None])[0]
+        for win in mapped:
+            try:
+                g = x.geometry(win)
+                if not g or min(g) < 16:
+                    continue
+                gid = qam_fswatch.popup_target(focused, self._ours, x.cardinals("STEAM_GAME", win))
+                if gid is None:
+                    continue
+                ok = x.set_cardinal(win, "STEAM_GAME", gid)
+                self._tr("menu.etiquetado", ventana=hex(win), tam=f"{g[0]}x{g[1]}", hecho=ok)
+                if self._popups_tagged < 20:
+                    self._popups_tagged += 1
+                    self.log(f"menú emergente {hex(win)} {g[0]}x{g[1]}: STEAM_GAME {gid} → {'hecho' if ok else 'falló'}")
+            except Exception as e:  # noqa: BLE001 — solo estética: nunca debe parar el mando
+                self.log(f"menú emergente {hex(win)}: no se pudo etiquetar ({e!r})")
 
     def _step(self, now: float, last: float, scan_at: float) -> float:
         """Un fotograma con el mando activo; devuelve cuándo toca buscar dispositivos de nuevo."""

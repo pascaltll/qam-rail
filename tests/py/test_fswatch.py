@@ -19,6 +19,16 @@ assert f.wants_fullscreen(msg(1, a1=999), WS, FS, False) is None          # otro
 assert f.wants_fullscreen(msg(1, a1=999, a2=FS), WS, FS, False) is True    # el átomo puede ir en el segundo hueco
 assert f.wants_fullscreen(msg(1, mt=7), WS, FS, False) is None            # otro tipo de mensaje
 assert f.wants_fullscreen(None, WS, FS, False) is None and f.wants_fullscreen(msg(9), WS, FS, False) is None
+# --- menús emergentes (dev.115): MapNotify de una ventana override-redirect y a qué app se le asigna
+mp = lambda win, orr: struct.pack(f._FMT_MAP, 19, 0, 0, 0, 1, win, orr).ljust(192, b"\0")
+assert f.parse_map_notify(mp(0x3400280, 1)) == (0x3400280, True)
+assert f.parse_map_notify(mp(0x3400281, 0)) == (0x3400281, False)
+assert f.parse_map_notify(raw) is None and f.parse_map_notify(b"x") is None      # un ClientMessage no es MapNotify
+OURS = {1265881686}
+assert f.popup_target(1265881686, OURS, []) == 1265881686       # app nuestra delante, menú sin STEAM_GAME: se le pone el suyo
+assert f.popup_target(1265881686, OURS, [1265881686]) is None   # ya lo tiene
+assert f.popup_target(769, OURS, []) is None                    # delante está Steam (panel abierto): no se toca
+assert f.popup_target(None, OURS, []) is None and f.popup_target(5, set(), []) is None
 print("ok puro")
 
 # --- integración: Xvfb, un cliente manda la petición a la raíz, FsWatch la ve y XOut le pone el estado
@@ -60,6 +70,25 @@ try:
     assert "_NET_WM_STATE_FULLSCREEN" in xo.wm_state(win)
     xo.set_wm_fullscreen(win, False)
     assert "_NET_WM_STATE_FULLSCREEN" not in xo.wm_state(win)
+    # un menú (override-redirect) que se abre DESPUÉS: FsWatch lo avisa y XOut le puede poner STEAM_GAME
+    x11.XChangeWindowAttributes.argtypes = [vp, cl, ctypes.c_ulong, ctypes.c_void_p]
+    class _SetAttr(ctypes.Structure):
+        _fields_ = [("bgpm", cl), ("bgpx", cl), ("bdpm", cl), ("bdpx", cl), ("bitg", ci), ("wing", ci), ("bs", ci), ("bpl", cl), ("bpx", cl), ("su", ci),
+                    ("em", ctypes.c_long), ("dnp", ctypes.c_long), ("orr", ci), ("cmap", cl), ("cur", cl)]
+    watch.take_mapped()
+    menu = x11.XCreateSimpleWindow(dpy, root, 10, 10, 120, 80, 0, 0, 0)
+    sa = _SetAttr(); sa.orr = 1
+    x11.XChangeWindowAttributes(dpy, menu, 1 << 9, ctypes.byref(sa))   # CWOverrideRedirect
+    x11.XMapWindow(dpy, menu); x11.XFlush(dpy)
+    seen = []
+    for _ in range(40):
+        watch.poll(); seen += watch.take_mapped()
+        if menu in seen: break
+        time.sleep(0.05)
+    assert menu in seen, f"no avisó del menú: {seen}"
+    assert xo.cardinals("STEAM_GAME", menu) == []
+    assert xo.set_cardinal(menu, "STEAM_GAME", 1265881686)
+    assert xo.cardinals("STEAM_GAME", menu) == [1265881686]
     watch.close()
     print("ok test_fswatch (integración con Xvfb)")
 finally:
