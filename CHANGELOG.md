@@ -1,5 +1,8 @@
 # Cambios
 
+## dev.139
+- **Tres textos partidos en Inicio (`src/Qam.tsx`, `src/QamSections.tsx`).** «Plugins para jugar» se partía porque el botón «Editar» ocupaba casi toda la fila: ahora va en una caja de 84 px. «Panel de Control» y «Volume Mixer» no cabían en fichas fijas de 84 px: las fichas de plugins reparten el ancho de la fila (hasta 108 px) con letra de 11 px; los nombres más largos siguen pudiendo usar 2 líneas. Sin confirmar en la Ally.
+
 ## dev.138
 - **Modo juego: primero el juego (`src/Qam.tsx`, `src/QamTdp.tsx`, `src/QamSections.tsx`).** Capturas reales con un juego en marcha (26-nov):
   - **Inicio con juego:** «Abiertas ahora» y «Opciones de escritorio» ocupaban lo primero, antes del nombre del juego y de su potencia (que quedaba cortada). Ahora van **debajo** del contenido del juego; sin juego (o con el Inicio normal) siguen arriba.

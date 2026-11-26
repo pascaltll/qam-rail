@@ -427,9 +427,10 @@ export const QamApp: FC<{ log: (m: string) => void; onNative: (tab?: number) => 
       onDone={() => setEditPins(false)} />
   ) : (
     <>
-      <div style={{ display: "flex", alignItems: "center" }}>
-        <div style={{ flexGrow: 1 }}><Label>{hp.pinned ? `${title} · elegidos` : title}</Label></div>
-        <Chip grow={false} onClick={() => setEditPins(true)}>Editar</Chip>
+      <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+        <div style={{ flexGrow: 1, minWidth: 0 }}><Label>{hp.pinned ? `${title} · elegidos` : title}</Label></div>
+        {/* DialogButton ocupa todo el ancho por defecto: sin esta caja aplasta el título a dos líneas. */}
+        <div style={{ flex: "0 0 84px" }}><Chip grow={false} onClick={() => setEditPins(true)}>Editar</Chip></div>
       </div>
       {frequent.length ? <PluginIcons plugins={frequent} onOpen={openPlugin} onAll={() => { setAppsTab("plugins"); setSection("apps"); }} /> : null}
     </>

@@ -740,7 +740,7 @@ export function useApps(pinned: number[]) {
 }
 
 const LONG_PRESS_MS = 650;
-const AppIcon: FC<{ name: string; capsule?: string | null; icon?: ReactNode; bg?: string; onTap: () => void; onMenu?: () => void; size?: number; running?: boolean }> = ({ name, capsule, icon, bg, onTap, onMenu, size = 54, running }) => {
+const AppIcon: FC<{ name: string; capsule?: string | null; icon?: ReactNode; bg?: string; onTap: () => void; onMenu?: () => void; size?: number; running?: boolean; fit?: boolean }> = ({ name, capsule, icon, bg, onTap, onMenu, size = 54, running, fit }) => {
   const long = useRef(false);
   const timer = useRef<number | null>(null);
   const tap = useTap(() => { if (long.current) { long.current = false; return; } onTap(); });
@@ -750,14 +750,14 @@ const AppIcon: FC<{ name: string; capsule?: string | null; icon?: ReactNode; bg?
   const menuProps = onMenu ? { onSecondaryButton: onMenu, onSecondaryActionDescription: "Opciones", onPointerDown: start, onPointerUp: stop, onPointerLeave: stop, onPointerCancel: stop } : {};
   return (
     <Focusable data-qr="item" noFocusRing onActivate={tap} onClick={tap} onGamepadFocus={() => setF(true)} onGamepadBlur={() => setF(false)} {...(menuProps as object)}
-      style={{ width: 84, display: "flex", flexDirection: "column", alignItems: "center", gap: 5, padding: 4, borderRadius: 18, boxSizing: "border-box", background: f ? COLORS.track : "transparent", ...focusRing(f) }}>
+      style={{ width: fit ? undefined : 84, flex: fit ? "1 1 84px" : undefined, minWidth: fit ? 0 : undefined, maxWidth: fit ? 108 : undefined, display: "flex", flexDirection: "column", alignItems: "center", gap: 5, padding: fit ? "4px 0" : 4, borderRadius: 18, boxSizing: "border-box", background: f ? COLORS.track : "transparent", ...focusRing(f) }}>
       <div style={{ position: "relative", width: size, height: size, borderRadius: 18, overflow: "hidden", background: bg ?? (capsule ? "rgba(255,255,255,0.1)" : colorFor(name)), display: "flex", alignItems: "center", justifyContent: "center", color: "#fff", fontSize: 22, fontWeight: 700,
         boxShadow: "0 2px 6px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.18)", backgroundImage: capsule ? undefined : "linear-gradient(160deg, rgba(255,255,255,0.18), rgba(0,0,0,0.12))" }}>
         {capsule ? <img src={capsule} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
           : icon ?? name.slice(0, 1).toUpperCase()}
         {running && <span style={{ position: "absolute", right: 3, bottom: 3, width: 12, height: 12, borderRadius: 6, background: COLORS.ok, boxShadow: "0 0 0 2px rgba(0,0,0,0.55)" }} />}
       </div>
-      <div style={{ fontSize: 12, fontWeight: 600, color: COLORS.text, textAlign: "center", lineHeight: 1.15, width: "100%", overflowWrap: "anywhere", overflow: "hidden",
+      <div style={{ fontSize: fit ? 11 : 12, fontWeight: 600, color: COLORS.text, textAlign: "center", lineHeight: 1.15, width: "100%", overflowWrap: "anywhere", overflow: "hidden",
         display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical" }}>{name}</div>
     </Focusable>
   );
@@ -875,9 +875,9 @@ export const PluginIcons: FC<{ plugins: HostedPlugin[]; onOpen: (name: string) =
   // Rejilla en las cuatro direcciones, con navegacion propia (gridTarget).
   <GridNav>
     {plugins.map((p) => (
-      <AppIcon key={p.name} name={p.name} bg={colorFor(p.name)} icon={p.icon ? <span style={{ fontSize: 24, display: "flex" }}>{p.icon}</span> : undefined} onTap={() => onOpen(p.name)} />
+      <AppIcon key={p.name} fit name={p.name} bg={colorFor(p.name)} icon={p.icon ? <span style={{ fontSize: 24, display: "flex" }}>{p.icon}</span> : undefined} onTap={() => onOpen(p.name)} />
     ))}
-    {onAll && <AppIcon name="Plugins" icon={<Icon d={ICONS.grid} size={26} color="#fff" />} bg={COLORS.track} onTap={onAll} />}
+    {onAll && <AppIcon fit name="Plugins" icon={<Icon d={ICONS.grid} size={26} color="#fff" />} bg={COLORS.track} onTap={onAll} />}
   </GridNav>
 );
 
