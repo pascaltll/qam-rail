@@ -53,6 +53,7 @@ video{display:block;width:100%;height:290px;background:#223}
 <div class=scene id=s_pagina style="display:none;overflow:auto"><div id=big style="width:2600px;height:2600px;background:repeating-linear-gradient(90deg,rgba(255,255,255,.25) 0 3px,transparent 3px 120px),repeating-linear-gradient(0deg,rgba(255,255,255,.25) 0 3px,transparent 3px 120px),linear-gradient(135deg,#223,#356 50%,#532)"><span style="position:absolute;left:30px;top:20px">Página grande: desplázala en vertical, en horizontal y haz zoom</span></div></div>
 
 <div class=scene id=s_menu style="display:none"><div class=row><select id=sel2></select><button id=hmb>☰ Menú</button></div><div id=hmenu></div></div>
+<div class=scene id=s_mando style="display:none"><div style="padding:60px 40px;font-size:44px">Pulsa A en el mando<br><span id=gpv style="font-size:24px">esperando…</span></div></div>
 
 <script>
 const post=(k,d)=>{try{fetch('/ev?k='+k+'&d='+encodeURIComponent(JSON.stringify(d||{})),{keepalive:true,cache:'no-store'})}catch(e){}};
@@ -60,8 +61,14 @@ const $=id=>document.getElementById(id);
 const rects=()=>{const o={};document.querySelectorAll('[id]').forEach(e=>{const r=e.getBoundingClientRect();if(r.width>0&&r.height>0)o[e.id]=[r.left,r.top,r.width,r.height]});return o};
 const geo=()=>({iw:innerWidth,ih:innerHeight,sw:screen.width,sh:screen.height,dpr:window.devicePixelRatio,fe:document.fullscreenEnabled});
 let scene='base';
-function show(n){for(const s of ['base','popups','video','audio','pagina','menu'])$('s_'+s).style.display=(s===n?'':'none');scene=n;if(n==='menu')$('sel2').selectedIndex=0;if(n==='pagina'){$('s_pagina').scrollTop=0;$('s_pagina').scrollLeft=0}setTimeout(()=>post('scene',Object.assign({n:n,rects:rects()},geo())),80)}
+function show(n){for(const s of ['base','popups','video','audio','pagina','menu','mando'])$('s_'+s).style.display=(s===n?'':'none');scene=n;if(n==='menu')$('sel2').selectedIndex=0;if(n==='pagina'){$('s_pagina').scrollTop=0;$('s_pagina').scrollLeft=0}setTimeout(()=>post('scene',Object.assign({n:n,rects:rects()},geo())),80)}
 let cmdN=0;setInterval(async()=>{try{const r=await fetch('/cmd',{cache:'no-store'});const j=await r.json();if(j.n!==cmdN){cmdN=j.n;show(j.scene)}}catch(e){}},150);
+// --- mando (navigator.getGamepads): el navegador solo lo enseña tras la primera pulsación
+let gpLast='';setInterval(()=>{if(scene!=='mando')return;if(!navigator.getGamepads){if(gpLast!=='no'){gpLast='no';post('gp',{api:false})}return}
+ const g=Array.from(navigator.getGamepads()).filter(Boolean)[0];if(!g)return;
+ const p=[],ax=[];g.buttons.forEach((b,i)=>{if(b.pressed)p.push(i)});g.axes.forEach((v,i)=>{if(Math.abs(v)>0.5)ax.push(i)});
+ const d={id:g.id.slice(0,60),map:g.mapping,b:g.buttons.length,a:g.axes.length,p:p,ax:ax},s=JSON.stringify(d);
+ if(s!==gpLast){gpLast=s;post('gp',d);$('gpv').textContent=g.id+' · pulsados: '+p.join(' ')}},50);
 // --- base
 for(const id of ['box1','box2']){const b=$(id);for(let i=0;i<60;i++){const d=document.createElement('div');d.textContent=id+' fila '+i;b.appendChild(d)}
  let t=0,rec=[],tm=0;b.addEventListener('scroll',()=>{const n=performance.now();rec.push([n,b.scrollTop]);clearTimeout(tm);tm=setTimeout(()=>{const r=rec;rec=[];if(r.length<2)return;let mx=0,mg=0,sum=0;for(let k=1;k<r.length;k++){const ds=Math.abs(r[k][1]-r[k-1][1]),dt=r[k][0]-r[k-1][0];if(ds>mx)mx=ds;if(dt>mg)mg=dt;sum+=ds}post('smooth',{id:id,n:r.length,max:Math.round(mx),gap:Math.round(mg),dur:Math.round(r[r.length-1][0]-r[0][0]),total:Math.round(sum)})},300);if(n-t>40){t=n;post('scroll',{id:id,top:Math.round(b.scrollTop)})}})}

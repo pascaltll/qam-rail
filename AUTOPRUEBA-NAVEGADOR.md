@@ -1,6 +1,6 @@
 # Autoprueba del navegador y lo que enseñó (dev.74 – dev.97)
 
-Sirve para ver, tras cada actualización, qué se rompió al usar una app de escritorio en Game Mode (gamescope): toques, scroll, teclado, menús, vídeo, pantalla completa, pestañas. Botón «Probar navegador» (≈3 min; **no toques la pantalla mientras corre**). Resultado en `~/homebrew/settings/qam-rail-dev/selftest.json` y, línea a línea, `grep autoprueba pad.log`.
+Sirve para ver, tras cada actualización, qué se rompió al usar una app de escritorio en Game Mode (gamescope): toques, scroll, teclado, menús, vídeo, pantalla completa, pestañas. Botón «Probar navegador» (≈3 min; **no toques la pantalla mientras corre**; casi al final pide **pulsar A en el mando**, 12 s). Resultado en `~/homebrew/settings/qam-rail-dev/selftest.json` y, línea a línea, `grep autoprueba pad.log`.
 
 ## Cómo funciona
 - Una página de prueba la sirve un servidor local (127.0.0.1) y avisa de cada evento (`/ev`); el programa cambia de escena con `/cmd`.

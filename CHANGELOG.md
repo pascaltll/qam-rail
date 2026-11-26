@@ -1,5 +1,8 @@
 # Cambios
 
+## dev.140
+- **Autoprueba del navegador: paso «mando en el navegador» (`qam_selftest.py`, `qam_selftest_page.py`).** Xbox Cloud Gaming y similares leen el control con `navigator.getGamepads()`, y no había forma de saber si Firefox lo ve en Game Mode. Casi al final de la prueba la página pide «Pulsa A en el mando» (12 s) y anota nombre del mando, si el mapeo es «standard», botones, ejes y qué llegó. Es el único paso que pide intervención. Sin confirmar en la Ally.
+
 ## dev.139
 - **Tres textos partidos en Inicio (`src/Qam.tsx`, `src/QamSections.tsx`).** «Plugins para jugar» se partía porque el botón «Editar» ocupaba casi toda la fila: ahora va en una caja de 84 px. «Panel de Control» y «Volume Mixer» no cabían en fichas fijas de 84 px: las fichas de plugins reparten el ancho de la fila (hasta 108 px) con letra de 11 px; los nombres más largos siguen pudiendo usar 2 líneas. Sin confirmar en la Ally.
 

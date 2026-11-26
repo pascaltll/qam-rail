@@ -120,6 +120,23 @@ class Probe:
             await asyncio.sleep(0.02)
 
 
+def gamepad_result(evs: list) -> tuple:
+    """Eventos «gp» de la página → (bien, detalle). Bien = el navegador vio un mando Y le llegó alguna pulsación o un stick."""
+    if any(d.get("api") is False for d in evs):
+        return False, "el navegador no tiene navigator.getGamepads"
+    if not evs:
+        return False, "el navegador no vio ningún mando (o no se pulsó nada en 12 s)"
+    pulsados = sorted({b for d in evs for b in d.get("p", [])})
+    ejes = sorted({a for d in evs for a in d.get("ax", [])})
+    d = evs[-1]
+    que = (f"«{d.get('id', '?')}», {'mapeo standard' if d.get('map') == 'standard' else 'sin mapeo estándar'}, "
+           f"{d.get('b', 0)} botones y {d.get('a', 0)} ejes")
+    if not pulsados and not ejes:
+        return False, que + ": aparece, pero no llegó ninguna pulsación"
+    usado = (["pulsados: " + " ".join(map(str, pulsados))] if pulsados else []) + (["ejes movidos: " + " ".join(map(str, ejes))] if ejes else [])
+    return True, que + " · " + "; ".join(usado)
+
+
 class Finger:
     """Lo que manda el núcleo para un dedo en la ranura 0: NO repite una coordenada igual a la última de la ranura (dev.71)."""
 
@@ -305,7 +322,7 @@ class SelfTest:
         try:
             if await self.s_cargar(W, H) and await self.s_calibrar(W, H):
                 for step in (self.s_clic, self.s_mismo_sitio, self.s_scroll, self.s_suavidad, self.s_inercia, self.s_texto, self.s_texto_teclado, self.s_teclado, self.s_select, self.s_popups, self.s_video, self.s_audio,
-                             self.s_menus, self.s_pagina, self.s_pantalla_navegador, self.s_experimentos, self.s_pestanas):
+                             self.s_menus, self.s_pagina, self.s_pantalla_navegador, self.s_experimentos, self.s_mando, self.s_pestanas):
                     try:
                         await step()
                     except Exception as e:  # noqa: BLE001 - un paso roto no debe parar los demás
@@ -1198,6 +1215,18 @@ class SelfTest:
             await self.keys("Escape", [])
             await asyncio.sleep(0.4)
         return bool(e)
+
+    async def s_mando(self) -> None:
+        """¿El navegador ve el control? (Xbox Cloud Gaming y similares). Único paso que pide una mano: pulsar A cuando la página lo diga."""
+        i = self.probe.mark()
+        if not await self.scene("mando"):
+            self.res("mando en el navegador", False, "la página no cambió de escena")
+            return
+        await self.probe.wait(i, "gp", lambda d: d.get("api") is False or bool(d.get("p")), 12.0)
+        await asyncio.sleep(0.3)
+        ok, det = gamepad_result([e["d"] for e in self.probe.since(i, "gp")])
+        self.res("mando en el navegador", ok, det)
+        await self.scene("base")
 
     async def s_pestanas(self) -> None:
         async def vis(want: str, label: str, fn) -> bool:
