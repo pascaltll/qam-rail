@@ -9,6 +9,7 @@ que cerrar hace la animación de salida y deja todo cerrado (ruta y overlay). Co
 Respeta el interruptor de parada ~/.qam-nav-stop de bp_nav.py. Sale con código 1 si algo falla. Mueve la interfaz de Steam: déjala quieta mientras corre."""
 import importlib.util
 import json
+import os
 import subprocess
 import sys
 import time
@@ -38,6 +39,13 @@ def alineada(filas: list[list[tuple[float, float]]], tol: float = 1.5) -> list[s
     if max(der) - min(der) > tol:
         fallos.append(f"bordes derechos distintos: {min(der):.1f}..{max(der):.1f}")
     return fallos
+
+
+def asentado(ant: dict | None, nue: dict | None) -> bool:
+    """¿Terminó la animación de entrada? Opaco y con las teclas en el mismo sitio en dos medidas seguidas."""
+    if not ant or not nue or nue["opacity"] <= 0.99:
+        return False
+    return ant["wrap"] == nue["wrap"] and ant["rows"] == nue["rows"]
 
 
 def cortes_ok(arriba: list[tuple[float, float]], abajo: list[tuple[float, float]], tol: float = 1.5) -> list[str]:
@@ -115,7 +123,9 @@ def veredicto(res: list[tuple[str, bool, str]]) -> int:
 JS_MEDIR = r"""(()=>{
 const w=document.querySelector('.qk-wrap'); if(!w) return null;
 const R=e=>{const r=e.getBoundingClientRect();return [r.left,r.top,r.right,r.bottom]};
-const rows=[...w.querySelectorAll('.qk-row')].map(r=>[...r.querySelectorAll('.qk')].map(k=>({id:k.dataset.qk,r:R(k)})));
+// Teclas sin el agrandamiento del foco (scale 1.06): mismo centro, tamaño de maquetación. Si no, la tecla enfocada sale «desalineada»
+const K=e=>{const [a,b,c,d]=R(e),x=(a+c)/2,y=(b+d)/2,W=e.offsetWidth/2,H=e.offsetHeight/2;return [x-W,y-H,x+W,y+H]};
+const rows=[...w.querySelectorAll('.qk-row')].map(r=>[...r.querySelectorAll('.qk')].map(k=>({id:k.dataset.qk,r:K(k)})));
 const wr=R(w), cs=getComputedStyle(w);
 const act=document.activeElement;
 return {vw:innerWidth,vh:innerHeight,dpr:devicePixelRatio,wrap:wr,opacity:+cs.opacity,anim:cs.animationName,out:w.classList.contains('qk-out'),
@@ -221,8 +231,14 @@ def main() -> int:
         if not m:
             return veredicto(res)
         add("aparece en menos de 700 ms", ms < 700, f"{ms} ms")
-        time.sleep(0.5)   # que acabe la animación de entrada
-        m = ev(JS_MEDIR)
+        # La entrada espera al fundido de Steam antes de animarse (dev.123): se mide cuando está opaco y ya no se mueve
+        ant = None
+        for _ in range(30):
+            time.sleep(0.1)
+            m = ev(JS_MEDIR)
+            if asentado(ant, m):
+                break
+            ant = m
         vw, vh = m["vw"], m["vh"]
         wl, wt, wr, wb = m["wrap"]
         alto = (wb - wt) / vh
@@ -265,7 +281,7 @@ def main() -> int:
             d = Path.home() / "qam-capturas"
             d.mkdir(exist_ok=True)
             out = d / f"teclado-{time.strftime('%H%M%S')}.png"
-            subprocess.run(["gamescopectl", "screenshot", str(out)], env={"DISPLAY": ":0", "PATH": "/usr/bin:/bin"}, timeout=10, check=False)
+            subprocess.run(["gamescopectl", "screenshot", str(out)], env={"DISPLAY": ":0", "PATH": "/usr/bin:/bin", "XDG_RUNTIME_DIR": os.environ.get("XDG_RUNTIME_DIR", f"/run/user/{os.getuid()}")}, timeout=10, check=False)
             print("captura:", out)
 
         # ---- pulsaciones (modo prueba: nada llega a la app)

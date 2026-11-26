@@ -64,3 +64,11 @@ assert m.fotogramas_malos([0.0, 0.004, 0.019, 0.03, 0.067, 0.02]) == [3, 4]     
 assert m.fotogramas_malos([0.001, 0.003, 0.002, 0.004, 0.0]) == []                   # todo bien: solo el parpadeo del cursor del navegador
 assert m.fotogramas_malos([0.0, 0.05, 0.08], umbral=0.1) == [] and m.fotogramas_malos([]) == [] and m.fotogramas_malos([None, 0.5]) == [1]
 print("TODO OK test_bp_teclado (transición)")
+
+# ---- animación de entrada: no se mide hasta que está opaco y quieto (en la Ally se midió a 0,54 de opacidad, 12 px más abajo)
+med = lambda op, y: {"opacity": op, "wrap": [0, y, 902, y + 265], "rows": [[{"r": [0, y, 80, y + 40]}]]}
+assert not m.asentado(None, med(1, 243))
+assert not m.asentado(med(0.5, 255), med(0.54, 255))      # a medias
+assert not m.asentado(med(1, 250), med(1, 243))           # opaco pero aún subiendo
+assert m.asentado(med(1, 243), med(1, 243))
+print("TODO OK test_bp_teclado (animación)")
