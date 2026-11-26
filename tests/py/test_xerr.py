@@ -17,6 +17,8 @@ try:
     x.focus(bogus)
 except Exception:
     pass
+import ctypes
+x.x11.XSync.argtypes = [ctypes.c_void_p, ctypes.c_int]  # sin esto el puntero se trunca a 32 bits y la PRUEBA muere con SIGSEGV
 x.x11.XSync(x.dpy, 0)
 print("vivo")
 '''
