@@ -46,9 +46,9 @@ export const BigKeyboardPage: FC = () => {
     const shield = createShield(el);
     const hider = createFooterHider(d);
     shield.apply();
-    // Entrada rápida: sin fundido de la ruta. `window.__qamRailKbFast = false` (por CDP) vuelve a la de antes, para compararlas.
+    // Entrada rápida: sin fundido de la ruta. Apagada hasta comprobarla con el QAM abierto encima; `window.__qamRailKbFast = true` (por CDP) la activa.
     const noFade = createNoFade(el);
-    const fast = (window as unknown as { __qamRailKbFast?: boolean }).__qamRailKbFast !== false;
+    const fast = (window as unknown as { __qamRailKbFast?: boolean }).__qamRailKbFast === true;
     if (fast) noFade.apply();
     const run = () => { shield.apply(); setReserve(Math.min(FOOTER_FALLBACK_MAX, hider.tick())); };
     run();

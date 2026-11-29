@@ -1,5 +1,10 @@
 # Cambios
 
+## dev.151
+- **Steam quedaba tapando las apps tras abrir el QAM con el teclado abierto (`main.py`, `qam_event`).** El teclado soltaba la capa, pero su pantalla tardaba en irse; el vigilante la veía «sin overlay», la volvía a pedir a nombre del teclado y ya nadie la soltaba (timeline 11:04:25–11:05:30: `overlay.sigue` en cada cierre del panel). Ahora al desaparecer la pantalla del teclado se suelta siempre. Fallo anterior a dev.150. Sin confirmar en la Ally.
+- **La entrada rápida de dev.150 queda apagada por defecto** hasta probarla con ese caso. Carlos vio el teclado aparecer bien con ella; no se llegó a medir.
+- Sin explicar: la pantalla negra con el nombre de un juego al cerrar el panel en esa secuencia.
+
 ## dev.150
 - **El teclado grande abre antes (`src/BigKeyboardPage.tsx`, `src/kbShield.ts`).** De 1184 ms hasta verse, unos 700 eran esperar el fundido con el que entra la ruta de Steam (medido con `scripts/medir_teclado_tiempos.py`). Ahora se anula ese fundido mientras está el teclado; lo de los lados lo sigue ocultando el escudo. `window.__qamRailKbFast = false` recupera lo anterior. **Sin confirmar en la Ally:** cuánto mejora y que no vuelva a asomar la pantalla de Steam sobre la app.
 

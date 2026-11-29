@@ -93,7 +93,7 @@ def main() -> int:
               v = rows[k]
               print(f"{k:42} mediana {statistics.median(v):6.0f} ms   (min {min(v):.0f}, máx {max(v):.0f}, n={len(v)})", flush=True)
     finally:
-        hk("delete window.__qamRailKbFast")
+        hk("delete window.__qamRailKbFast")   # vuelve al valor por defecto
         hk("window.__qamRailKbDry=false")
         if hk("window.__qamRailKb.isOpen()"):
             hk("window.__qamRailKb.close()")

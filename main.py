@@ -1693,6 +1693,10 @@ class Plugin:
             if base == "panel" and state == "abre":
                 ui["panel_at"] = time.time()
         self._tl("ui." + ev, **(data if isinstance(data, dict) else {}))
+        # La pantalla del teclado ya no existe: no puede seguir reclamando la capa de Steam. Si el vigilante la volvió a pedir a su nombre mientras
+        # se cerraba (QAM abierto encima), nadie la soltaba y Steam quedaba tapando las apps.
+        if ev == "kb.cierra" and "teclado" in self.__dict__.get("_ov_owners", set()):
+            await self.desktop_overlay(False, reason="teclado")
 
     def _tl_combo(self, ev: str, **data) -> None:
         if ev == "qam.combo":
