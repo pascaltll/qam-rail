@@ -94,7 +94,7 @@ Estado al pasar el trabajo del chat de claude.ai a Claude Code en la propia Ally
 - 29-nov (dev.158 instalada): Carlos confirma que stickers y efectos funcionan. Llamadas pendientes hasta que su otro PC las haga.
 
 ## Pendientes acordados con Carlos (29-nov, tarde)
-1. Chat: selector de stickers, emoticonos y efectos; después mensajes agrupados / separador por día; reordenar Social.
+1. Chat: mensajes agrupados / separador por día; reordenar Social. (El selector de stickers NO se hace: ya lo trae el teclado de Steam — Carlos.)
 2. **Revisar la sección de temas y personalización**: ver qué agregar, mejorar o modificar (inventario primero, sin cambiar nada).
 3. VPN: voz y partidas directas, y no cortar conexiones durante una llamada (`~/.local/bin/vpn`, fuera del repo).
 4. Publicar la estable 0.54 cuando la dev lleve unos días en uso.
