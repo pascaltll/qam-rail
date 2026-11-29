@@ -1988,6 +1988,11 @@ class PadRunner:
                 await asyncio.sleep(1 / 60)
             else:
                 self.restore_touch_mode()   # otra cosa delante (Steam, el panel): vuelve el modo táctil de antes
+                try:
+                    self._fs_poll(now)   # con el teclado delante, el navegador también pide pantalla completa (su tecla está en «Más»)
+                except Exception as e:  # noqa: BLE001
+                    self._fsw, self._fsw_fail = None, now + 30
+                    self.log(f"pantalla completa: error: {e!r}")
                 if self._fds:
                     self._close()
                 if self._efx is not None and self._efx.edge is not None:

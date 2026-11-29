@@ -1,5 +1,9 @@
 # Cambios
 
+## dev.149
+- **«Pantalla completa» del teclado no hacía nada en Firefox hasta cerrarlo (`py_modules/qam_pad.py`).** Las peticiones de pantalla completa solo se atendían con la app delante; con el teclado abierto quedaban en cola (pad.log 10:58:49, resueltas juntas al cerrar). Ahora se atienden también entonces. Sin confirmar en la Ally.
+- Prueba de punta a punta de las funciones del teclado (`scripts/probar_teclado_todo.py`): Edge 52/53, Firefox 50/53.
+
 ## dev.148
 - **Zoom + y Zoom − de la página «Más» no hacían nada (`main.py`, `desktop_key`).** Con Ctrl solo se aceptaban letras y números, así que `=` y `-` se rechazaban, y como no se daba motivo el teclado decía «sin respuesta» (8 casos en la Ally, 29-nov).
 - **Botón «↑ Subir / ↓ Bajar» en el teclado grande**, para forzar la posición cuando la automática no conviene. Vale para esa apertura. Sin confirmar en la Ally.

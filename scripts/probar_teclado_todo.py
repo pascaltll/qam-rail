@@ -22,6 +22,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import bp_teclado  # noqa: E402
 import probar_teclado_app as t  # noqa: E402
 import probar_toque_nativo as nat  # noqa: E402
+import qam_pad as q  # noqa: E402
 
 nat.PAGE = """<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width"><title>QAM-prueba-teclas</title>
 <body style="font:20px sans-serif;margin:20px">
@@ -141,6 +142,22 @@ def main() -> int:
     def text_check(ctx: str, name: str, want: str) -> None:
         wait(lambda: st("value") == want, 3)
         add(ctx, name, st("value") == want, f"esperaba {want!r}, quedó {st('value')!r}")
+
+    # Un toque en la página antes de abrir el teclado: Firefox deja el foco en su barra al abrir la pestaña y las teclas no llegaban a la página
+    x = q.XOut(t.DISPLAY, None)
+    x.move_abs(960, 800)
+    x.flush()
+    time.sleep(0.2)
+    x.button(1, True)
+    x.flush()
+    time.sleep(0.07)
+    x.button(1, False)
+    x.flush()
+    x.close()
+    time.sleep(1)
+    if not st("focus"):
+        print("La página no tiene el foco ni tras tocarla: no sigo, los resultados no valdrían.")
+        return 2
 
     try:
         if not kb_open():
