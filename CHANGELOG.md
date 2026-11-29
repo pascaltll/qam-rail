@@ -1,5 +1,8 @@
 # Cambios
 
+## dev.150
+- **El teclado grande abre antes (`src/BigKeyboardPage.tsx`, `src/kbShield.ts`).** De 1184 ms hasta verse, unos 700 eran esperar el fundido con el que entra la ruta de Steam (medido con `scripts/medir_teclado_tiempos.py`). Ahora se anula ese fundido mientras está el teclado; lo de los lados lo sigue ocultando el escudo. `window.__qamRailKbFast = false` recupera lo anterior. **Sin confirmar en la Ally:** cuánto mejora y que no vuelva a asomar la pantalla de Steam sobre la app.
+
 ## dev.149
 - **«Pantalla completa» del teclado no hacía nada en Firefox hasta cerrarlo (`py_modules/qam_pad.py`).** Las peticiones de pantalla completa solo se atendían con la app delante; con el teclado abierto quedaban en cola (pad.log 10:58:49, resueltas juntas al cerrar). Ahora se atienden también entonces. Sin confirmar en la Ally.
 - Prueba de punta a punta de las funciones del teclado (`scripts/probar_teclado_todo.py`): Edge 52/53, Firefox 50/53.

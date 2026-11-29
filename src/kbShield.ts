@@ -69,3 +69,34 @@ export function waitSettled(read: () => number, opts: { every?: number; stable?:
   step();
   return { done, cancel: () => { cancelled = true; if (t) { try { timers.clear(t); } catch { /* nada */ } } resolve(waited); } };
 }
+
+export const NOFADE_CLASS = "qk-nofade";
+
+/** Anula el fundido con el que entra la ruta (700 ms de los 1,2 s que tardaba en verse el teclado, medido 29-nov). Una regla `!important` de hoja de
+ *  estilos gana a los estilos en línea con los que Steam anima. Lo que hay a los lados ya lo oculta el escudo. */
+export function createNoFade(el: HTMLElement): { apply(): void; restore(): void } {
+  const marked: HTMLElement[] = [];
+  let style: HTMLStyleElement | null = null;
+  return {
+    apply() {
+      try {
+        const doc = el.ownerDocument;
+        if (!style) {
+          style = doc.createElement("style");
+          style.setAttribute("data-qk-nofade", "1");
+          style.textContent = `.${NOFADE_CLASS} { opacity: 1 !important; transition: none !important; animation: none !important; }`;
+          doc.head?.appendChild(style);
+        }
+        for (let n: HTMLElement | null = el; n && n !== doc.body; n = n.parentElement) {
+          if (!n.classList.contains(NOFADE_CLASS)) { n.classList.add(NOFADE_CLASS); marked.push(n); }
+        }
+      } catch { /* sin atajo: se espera al fundido como antes */ }
+    },
+    restore() {
+      for (const n of marked) n.classList.remove(NOFADE_CLASS);
+      marked.length = 0;
+      style?.remove();
+      style = null;
+    },
+  };
+}
