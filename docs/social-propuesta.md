@@ -47,3 +47,9 @@ Uso real: jugar Left 4 Dead con amigos y hacer llamadas en el grupo de Steam. Im
 1. Tarjeta de llamada: participantes y quién habla, volumen por persona, volumen de llamada y de juego, micro, salir.
 2. Chat: stickers y emoticonos, imágenes, parecido al de Steam.
 3. Invitar al juego desde la llamada o el chat.
+
+### Probado con la cuenta de prueba de Carlos (29-nov)
+- Carlos tiene una cuenta de prueba para mensajes y llamadas (el nombre no se anota aquí; se busca solo esa y se aborta si no es única).
+- `chat.SendChatMessage('/sticker <nombre>')` envía un sticker: el mensaje queda como `[sticker type="<nombre>" limit="0"][/sticker]` sin error. Hoy QAM lo pinta como «🖼 Imagen».
+- La lista llega tras `RequestEmoticonList()`: 20 stickers, 23 emoticonos, 2 efectos.
+- Falta confirmar en la otra cuenta que se ve como sticker.
