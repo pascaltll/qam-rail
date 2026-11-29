@@ -53,3 +53,10 @@ Uso real: jugar Left 4 Dead con amigos y hacer llamadas en el grupo de Steam. Im
 - `chat.SendChatMessage('/sticker <nombre>')` envía un sticker: el mensaje queda como `[sticker type="<nombre>" limit="0"][/sticker]` sin error. Hoy QAM lo pinta como «🖼 Imagen».
 - La lista llega tras `RequestEmoticonList()`: 20 stickers, 23 emoticonos, 2 efectos.
 - Falta confirmar en la otra cuenta que se ve como sticker.
+
+### Llamadas (29-nov): sin resolver, fuera de QAM
+- No conectan ni desde QAM ni desde el QAM/chat original de Steam. Observado: saliente queda en «conectando» y se corta (13 s y 5 s); una entrante desde la cuenta de prueba no llegó a figurar en el cliente. Antes, con Clash apagado, tampoco. La VPN estuvo caída 11:39–11:41. Reintentar otro día antes de construir la tarjeta de llamada.
+- Pendiente de revisar cuando funcionen: `BSelfHadPreviouslyJoinedOneOnOneChat` podría ocultar una entrante en `voiceState`.
+
+### Chat: inspiración
+A Carlos le gusta la interfaz nueva de chat de Steam: usarla de referencia para el chat de QAM.
