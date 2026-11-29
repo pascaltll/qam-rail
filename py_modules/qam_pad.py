@@ -709,7 +709,17 @@ def looks_like_ibeam(w: int, h: int, rows: list) -> bool:
     """¿Es la forma del cursor de texto (I)? `rows`: por fila, lista de 0/1 (pixel visible). Chromium/Edge crean sus cursores SIN nombre, así que
     el nombre «text» no llega nunca: se reconoce por la forma. La I es simétrica, más alta que ancha, con travesaños anchos arriba y abajo y un
     tallo fino en medio (la flecha empieza en punta y las de redimensionar tienen puntas de flecha, no travesaños)."""
-    if w < 5 or h < 9 or h < w * 1.3 or len(rows) != h:
+    if len(rows) != h:
+        return False
+    # Edge dibuja la I en un lienzo cuadrado (30x30 con la I de 12x27): la forma se mide sobre el dibujo, no sobre el lienzo.
+    ys = [y for y, r in enumerate(rows) if any(r)]
+    xs = [x for r in rows for x, v in enumerate(r) if v]
+    if not xs:
+        return False
+    left, right = min(xs), max(xs) + 1
+    rows = [r[left:right] for r in rows[ys[0]:ys[-1] + 1]]
+    w, h = right - left, len(rows)
+    if w < 5 or h < 9 or h < w * 1.3:
         return False
     widths = [sum(r) for r in rows]
     mx = max(widths)

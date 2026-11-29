@@ -1,5 +1,8 @@
 # Cambios
 
+## dev.141
+- **El teclado grande no se abría al tocar un texto en Edge (`py_modules/qam_pad.py`).** Edge entrega el cursor sin nombre y dentro de un lienzo cuadrado (30×30 con la I de 12×27, grabado en la Ally). `looks_like_ibeam` exigía que el lienzo fuera más alto que ancho, así que lo rechazaba siempre. Ahora recorta al dibujo antes de mirar la forma. Pruebas con la I, la mano y la flecha reales de Edge. **Sin confirmar en la Ally** tras instalar.
+
 ## dev.140
 - **Autoprueba del navegador: paso «mando en el navegador» (`qam_selftest.py`, `qam_selftest_page.py`).** Xbox Cloud Gaming y similares leen el control con `navigator.getGamepads()`, y no había forma de saber si Firefox lo ve en Game Mode. Casi al final de la prueba la página pide «Pulsa A en el mando» (12 s) y anota nombre del mando, si el mapeo es «standard», botones, ejes y qué llegó. Es el único paso que pide intervención. `scripts/probar_mando.py` corre solo ese paso (60 s). En la Ally (26-nov) la prueba completa dio 53/55 y este paso falló sin que QAM registrara pulsaciones en esos 12 s: no concluyente.
 
