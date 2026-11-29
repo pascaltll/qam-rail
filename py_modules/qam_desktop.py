@@ -268,14 +268,15 @@ SCALES = (1.0, 1.25, 1.5, 1.75, 2.0)
 
 def clean_opts(raw) -> dict:
     """Ajustes de lanzamiento de un navegador: `scale` (zoom de la interfaz, 1,0–2,0 en pasos de 0,25), `touch` (eventos táctiles)
-    y `fullscreen` (Chromium: pantalla completa, que oculta las pestañas, o ventana maximizada)."""
+    `fullscreen` (Chromium: pantalla completa, que oculta las pestañas, o ventana maximizada) y `native` (Chromium: toque real, sin traducir)."""
     raw = raw if isinstance(raw, dict) else {}
     try:
         sc = float(raw.get("scale", 1.0))
     except (TypeError, ValueError):
         sc = 1.0
     sc = min(SCALES, key=lambda x: abs(x - sc)) if sc == sc else 1.0
-    return {"scale": sc, "touch": bool(raw.get("touch", False)), "fullscreen": bool(raw.get("fullscreen", True))}
+    return {"scale": sc, "touch": bool(raw.get("touch", False)), "fullscreen": bool(raw.get("fullscreen", True)),
+            "native": bool(raw.get("native", False))}
 
 
 def apply_opts(argv: list, kind, opts: dict) -> list:

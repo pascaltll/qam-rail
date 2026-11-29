@@ -150,6 +150,7 @@ class Plugin:
                 self._pad = qam_pad.PadRunner(self._pad_ours, self._pad_env, self._pad_log, self._pad_enabled, event=self._tl_combo, touch=self._touch_cfg, trace=self._trace_obj())
                 self._pad.kmode_fn = self._kmode
                 self._pad.gain_fn = self._scroll_gain
+                self._pad.native_fn = self._touch_native
                 self._spawn(self._pad.run())
             if qam_blackbox is not None and qam_pad is not None:
                 self._spawn(self._wd_loop())
@@ -181,6 +182,7 @@ class Plugin:
         self._kx_close()
         try:
             if getattr(self, "_pad", None):
+                self._pad.restore_touch_mode()   # antes de parar: si no, gamescope se quedaría en toque nativo
                 self._pad.stop()
         except Exception:  # noqa: BLE001
             pass
@@ -247,6 +249,15 @@ class Plugin:
         except (TypeError, ValueError):
             speed = 1.0
         return speed / qam_desktop.clean_opts(self._desk_opts().get(key))["scale"]
+
+    def _touch_native(self, x) -> bool:
+        """¿La app de delante es un Chromium/Edge con «Toque nativo» encendido? (solo ahí está medido)."""
+        if qam_desktop is None:
+            return False
+        key = self._front_key(self._front_wid(x))
+        if not key or not qam_desktop.CHROMIUM_RE.search(key):
+            return False
+        return qam_desktop.clean_opts(self._desk_opts().get(key))["native"]
 
     def _touch_cfg(self):
         """Táctil: None si está apagado o si el panel/teclado de QAM están delante (el toque es para ellos); si no, un dict: «full» (modo completo) y,
@@ -2169,7 +2180,8 @@ class Plugin:
                 continue
         return n
 
-    async def desktop_opts(self, key: str, scale: float | None = None, touch: bool | None = None, fullscreen: bool | None = None) -> dict:
+    async def desktop_opts(self, key: str, scale: float | None = None, touch: bool | None = None, fullscreen: bool | None = None,
+                           native: bool | None = None) -> dict:
         """Ajustes de lanzamiento de una app de escritorio (hoy solo navegadores: zoom y táctil). Se aplican al abrirla de nuevo."""
         if qam_desktop is None:
             return {"ok": False}
@@ -2177,9 +2189,10 @@ class Plugin:
         kind = qam_desktop.browser_kind(app) if app else None
         allo = self._desk_opts()
         cur = qam_desktop.clean_opts(allo.get(str(key)))
-        if kind in ("chromium", "firefox") and (scale is not None or touch is not None):
+        if kind in ("chromium", "firefox") and any(v is not None for v in (scale, touch, fullscreen, native)):
             cur = qam_desktop.clean_opts({"scale": cur["scale"] if scale is None else scale, "touch": cur["touch"] if touch is None else touch,
-                                          "fullscreen": cur["fullscreen"] if fullscreen is None else fullscreen})
+                                          "fullscreen": cur["fullscreen"] if fullscreen is None else fullscreen,
+                                          "native": cur["native"] if native is None else native})
             allo[str(key)] = cur
             if kind == "firefox":
                 self._write_firefox_prefs(cur)

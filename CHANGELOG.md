@@ -1,5 +1,9 @@
 # Cambios
 
+## dev.144
+- **Interruptor «Toque nativo» en navegadores Chromium (menú de la app; apagado por defecto).** gamescope entrega los dedos al navegador (`STEAM_TOUCH_CLICK_MODE=4`) y QAM deja de agarrar la pantalla: scroll, pellizco, inercia y pulsación larga los hace Edge. QAM sigue mirando los toques sin agarrar para abrir el teclado (medido con `scripts/probar_toque_texto.py`: 40/48; los fallos fueron 4 campos no detectados y 4 párrafos tomados por campo) y para dos dedos. Al salir de la app, abrir panel o teclado o descargar el plugin se repone el modo anterior. Los gestos de borde siguen, pero la app recibe también ese dedo. **Sin confirmar en la Ally** como plugin.
+- **«Pantalla completa» pulsado solo no se guardaba (`main.py`, `desktop_opts`):** la condición solo miraba zoom y táctil.
+
 ## dev.143
 - **Scroll con el dedo en Edge/Chromium: sigue al dedo y sin escalones (`py_modules/qam_pad.py`, `main.py`).** Medido en la Ally con `scripts/medir_scroll.py`: con la rueda por XTest, 204 px de dedo movían 900 px de página en 6 saltos de 150. Una rueda virtual de alta resolución (uinput) llega a Edge en pasos de ~4 px. El arrastre, dos dedos y la inercia la usan en las apps Chromium con ganancia 1/escala (1:1). Firefox, Stremio y demás siguen con clics (sin medir). El zoom con dos dedos y la rueda del mando no cambian. En `touch-scroll.json`: `"fine": false` vuelve a lo anterior y `"speed"` la acelera (0,3–4). **Sin confirmar en la Ally:** que el plugin pueda crear el dispositivo, la sensación, los menús y paneles laterales, y la inercia (no se ha reajustado).
 

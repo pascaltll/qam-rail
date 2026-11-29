@@ -341,6 +341,9 @@ class XOut:
                 self.x11.XFree(p)
         return out
 
+    def root(self) -> int:
+        return int(self.x11.XDefaultRootWindow(self.dpy))
+
     def set_cardinal(self, wid: int, name: str, value: int) -> bool:
         """Escribe una propiedad CARDINAL de 32 bits en una ventana (p. ej. STEAM_GAME) sin lanzar xprop."""
         atom = self.x11.XInternAtom(self.dpy, name.encode(), 0)
@@ -1130,6 +1133,12 @@ class PadRunner:
         self.kmode_fn = None        # () → (mod_mode, char_mode) guardados por la autoprueba, o None
         self.gain_fn = None         # (x) → unidades de rueda fina por píxel de dedo para la app de delante; 0 = clics de siempre
         self._hi: HiWheel | None = None
+        self.native_fn = None       # (x) → True si la app de delante recibe el toque real (QAM no agarra la pantalla)
+        self._native = False
+        self._native_prev = 1       # modo táctil de gamescope que había antes de pasar a nativo
+        self._native_at = 0.0
+        self._native_want = False
+        self._native_fling_until = 0.0
         self._snaps: list = []      # (cuándo, ventana bajo el puntero al pulsar, nº de ventanas al pulsar) para anotar el efecto del toque
         # touch() → None (apagado, o el panel/teclado está delante) o {} / {"ay":…} (correspondencia de ejes forzada)
         self.touch_fn = touch or (lambda: None)
@@ -1210,6 +1219,54 @@ class PadRunner:
             self._fds[d["event"]] = (fd, ranges)
             loop.add_reader(fd, self._read, d["event"])
             self.log(f"mando: leyendo {d['event']} «{d['name']}» rangos {ranges}")
+
+    TOUCH_MODE = "STEAM_TOUCH_CLICK_MODE"   # propiedad de la raíz que lee gamescope; 4 = entregar los dedos a la app
+
+    def _set_native(self, on: bool) -> None:
+        """Entra o sale del toque nativo. Al entrar recuerda el modo anterior y lo repone al salir; mientras dura, lo vuelve a poner si cambia."""
+        if self._x is None or (not on and not self._native):
+            return
+        cur = self._x.cardinals(self.TOUCH_MODE)
+        if on:
+            if not self._native:
+                self._native_prev = cur[0] if cur and cur[0] != 4 else 1
+                self._native = True
+                self.log("táctil: toque nativo encendido")
+            elif cur and cur[0] == 4:
+                return
+            self._x.set_cardinal(self._x.root(), self.TOUCH_MODE, 4)
+        else:
+            self._native = False
+            self._x.set_cardinal(self._x.root(), self.TOUCH_MODE, self._native_prev)
+            self.log("táctil: toque nativo apagado")
+        self._x.flush()
+
+    def restore_touch_mode(self) -> None:
+        try:
+            self._set_native(False)
+        except Exception as e:  # noqa: BLE001
+            self.log(f"táctil: no se pudo devolver el modo táctil: {e}")
+
+    def _native_actions(self, acts: list, now: float) -> list:
+        """En nativo la app ya hace clic, scroll y pulsación larga. De lo que pediría QAM solo quedan: dos dedos → teclado, y en un toque llevar
+        el puntero allí para mirar si el cursor es de texto. Un toque que frena la inercia no cuenta."""
+        out = []
+        for a in acts:
+            if a[0] == "kb":
+                out.append(a)
+            elif a[0] == "tap" and now >= self._native_fling_until:
+                self._native_tap = (a[1], a[2])
+                out += [("move", a[1], a[2]), a]
+        return out
+
+    def _native_state(self, now: float, cfg) -> bool:
+        if not cfg or self.native_fn is None:
+            self._native_want, self._native_at = False, 0.0
+        elif now >= self._native_at:
+            self._native_at = now + 0.3
+            self._native_want = bool(self.native_fn(self._x))
+        self._set_native(self._native_want)
+        return self._native_want
 
     def _open_hiwheel(self) -> None:
         """La rueda virtual se crea al abrir el táctil, no al primer arrastre: gamescope tarda un momento en ver un dispositivo nuevo."""
@@ -1321,6 +1378,8 @@ class PadRunner:
                 except Exception as e:  # noqa: BLE001
                     self.log(f"táctil: error en el modo completo: {e}")
                     return
+            if self._native:
+                v = h = z = 0   # la app recibe los dedos: ella desplaza y hace zoom
             if v or h or z:
                 try:
                     if v or h:
@@ -1451,9 +1510,11 @@ class PadRunner:
         llegar el puntero cuando ya recibe la pulsación). El respiro NO se duerme (dev.68 lo hacía y paraba el lector 80 ms por toque: los toques
         siguientes llegaban tarde o se perdían): los pasos se encolan con su hora y los ejecuta el bucle."""
         acts = ts.take_actions()
+        now = time.monotonic()
+        if acts and self._native:
+            acts = self._native_actions(acts, now)
         if not acts:
             return
-        now = time.monotonic()
         t = max(now, self._pend_end)
         prev = None
         for a in acts:
@@ -1705,6 +1766,7 @@ class PadRunner:
                 self.event("pad.activo" if on else "pad.inactivo")
             self.is_active = on
             if not ours and self._x is not None and not on:
+                self.restore_touch_mode()
                 self._x.close()
                 self._x = None
                 if self._fsw is not None:
@@ -1751,6 +1813,10 @@ class PadRunner:
             self._text_at = 0.0
             return
         is_t, why = self._x.cursor_is_text()
+        if self._native and not is_t and tries > 0:
+            px, py = getattr(self, "_native_tap", (0, 0))
+            self._x.move_abs(px + tries % 2, py)
+            self._x.flush()
         self._tr("cursor.tras-toque", texto=is_t, visto=why)
         if is_t:
             self._text_at = 0.0
@@ -1763,6 +1829,9 @@ class PadRunner:
     def _touch_tick(self, now: float, last: float, wv: int) -> int:
         """Inercia, sondeo y zoom de cada pantalla táctil; devuelve `wv` ampliado si hubo movimiento."""
         for ts in self._ts.values():   # inercia tras soltar el dedo
+            if self._native and (ts.fling[0] or ts.fling[1]):   # la inercia la hace la app: solo se anota que un toque ahora la estaría frenando
+                ts.fling = (0.0, 0.0)
+                self._native_fling_until = now + 1.0
             tv, th = ts.tick(now - last)
             if tv or th:
                 self._wheel_out(ts, tv, th, "inercia")
@@ -1803,9 +1872,10 @@ class PadRunner:
             elif not self._tfds and not getattr(self, "_rescanned", False):
                 self._rescanned = True
                 rescan = True
-            full = bool(cfg) and bool(cfg.get("full"))
+            native = self._native_state(now, cfg)
+            full = bool(cfg) and bool(cfg.get("full")) and not native
             for ts in self._ts.values():
-                ts.full = full or getattr(ts, "force_full", False)
+                ts.full = full or native or getattr(ts, "force_full", False)
             self._text_check(now, cfg)
             if self._tfds:
                 self._grab(full)   # si el panel o el teclado se abren (cfg None) se suelta al instante
@@ -1914,12 +1984,14 @@ class PadRunner:
                 last = now
                 await asyncio.sleep(1 / 60)
             else:
+                self.restore_touch_mode()   # otra cosa delante (Steam, el panel): vuelve el modo táctil de antes
                 if self._fds:
                     self._close()
                 if self._efx is not None and self._efx.edge is not None:
                     self._efx.stop()   # el gesto cambió de ventana: la gota no se queda pintada
                 last = 0.0
                 await asyncio.sleep(0.1)   # al volver (cerrar el panel o el teclado) se agarra el táctil en ≤ 0,1 s, no 0,3
+        self.restore_touch_mode()
         self._close()
         if self._hi is not None:   # solo al parar del todo: crearla en cada apertura del panel la haría llegar tarde
             self._hi.close()

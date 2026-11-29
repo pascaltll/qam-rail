@@ -137,8 +137,8 @@ def _t054_base():
 
 
 def _t054_opts():
-    assert d.clean_opts({"scale": 1.4, "touch": 1}) == {"scale": 1.5, "touch": True, "fullscreen": True}
-    assert d.clean_opts("x") == {"scale": 1.0, "touch": False, "fullscreen": True} and d.clean_opts({"scale": 9})["scale"] == 2.0
+    assert d.clean_opts({"scale": 1.4, "touch": 1}) == {"scale": 1.5, "touch": True, "fullscreen": True, "native": False}
+    assert d.clean_opts("x") == {"scale": 1.0, "touch": False, "fullscreen": True, "native": False} and d.clean_opts({"scale": 9})["scale"] == 2.0
     assert d.apply_opts(["flatpak", "run", "com.microsoft.Edge", "--start-fullscreen"], "chromium", {"scale": 1.5, "touch": True}) == \
         ["flatpak", "run", "com.microsoft.Edge", "--start-fullscreen", "--force-device-scale-factor=1.5", "--touch-events=enabled"]
     assert d.apply_opts(["edge", "--start-fullscreen"], "chromium", {"fullscreen": False}) == ["edge", "--start-maximized"]

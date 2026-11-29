@@ -19,6 +19,8 @@ export const DeskMenu: FC<{ app: { key: string; name: string; qam?: { id: string
   useEffect(() => { if (app.qam) return; let on = true; void desktopOpts(app.key).then((o) => { if (on) setOpts(o); }).catch(() => null); return () => { on = false; }; }, [app.key]);
   const setOpt = (scale: number | null, touch: boolean | null, fullscreen: boolean | null = null) => void desktopOpts(app.key, scale, touch, fullscreen).then((o) => { setOpts(o); setChanged(true); }).catch(() => null);
   const [changed, setChanged] = useState(false);
+  // El toque nativo se aplica al momento: no pide reiniciar la app.
+  const setNative = (on: boolean) => void desktopOpts(app.key, null, null, null, on).then(setOpts).catch(() => null);
   useEffect(() => { if (app.qam) return; let on = true; void loadRunning(true).then((k) => { if (on) setRunning(k.includes(app.key)); }); return () => { on = false; }; }, [app.key]);
   useEffect(() => { const t = window.setTimeout(() => { takeFocus(box.current?.querySelector<HTMLElement>("[data-qr]") ?? null); }, 80); return () => window.clearTimeout(t); }, []);
 
@@ -83,6 +85,9 @@ export const DeskMenu: FC<{ app: { key: string; name: string; qam?: { id: string
             <ToggleRow label="Táctil" note="Gestos de dedo y botones grandes" icon={ICONS2.sliders} on={browser.touch} onToggle={() => setOpt(null, !browser.touch)} />
             {browser.browser === "chromium" && (
               <ToggleRow label="Pantalla completa" note={browser.fullscreen ? "Sin pestañas ni barra" : "Con pestañas y barra"} icon={ICONS2.globe} on={browser.fullscreen} onToggle={() => setOpt(null, null, !browser.fullscreen)} />
+            )}
+            {browser.browser === "chromium" && (
+              <ToggleRow label="Toque nativo" note="Scroll y pellizco del navegador" icon={ICONS2.sliders} on={!!browser.native} onToggle={() => setNative(!browser.native)} />
             )}
             {changed && running && <Row gap={8}><Tile tone="primary" icon={ICONS2.refresh} onTap={() => void restart()}>Reiniciar para aplicar</Tile></Row>}
           </>

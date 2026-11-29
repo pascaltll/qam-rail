@@ -36,8 +36,8 @@ export const touchLabel = (t: { on: boolean; full: boolean }): string => (!t.on 
 export const padEdges = callable<[on?: boolean | null, table?: Record<string, string> | null], { on: boolean; table: Record<string, string> }>("pad_edges");
 export const padMouse = callable<[on?: boolean | null], PadState>("pad_mouse");
 export const desktopKill = callable<[key: string], { ok: boolean; error?: string | null }>("desktop_kill");
-export interface DeskOpts { ok: boolean; browser?: "chromium" | "firefox" | "other" | null; scale: number; touch: boolean; fullscreen: boolean }
-export const desktopOpts = callable<[key: string, scale?: number | null, touch?: boolean | null, fullscreen?: boolean | null], DeskOpts>("desktop_opts");
+export interface DeskOpts { ok: boolean; browser?: "chromium" | "firefox" | "other" | null; scale: number; touch: boolean; fullscreen: boolean; native?: boolean }
+export const desktopOpts = callable<[key: string, scale?: number | null, touch?: boolean | null, fullscreen?: boolean | null, native?: boolean | null], DeskOpts>("desktop_opts");
 export const SCALES = [1, 1.25, 1.5, 1.75, 2] as const;
 export const scaleLabel = (s: number) => `${Math.round(s * 100)} %`;
 export const desktopPins = callable<[], { pins: Pin[] }>("desktop_pins");
