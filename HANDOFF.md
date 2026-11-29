@@ -92,3 +92,10 @@ Estado al pasar el trabajo del chat de claude.ai a Claude Code en la propia Ally
 - 29-nov (dev.157, empaquetada, sin instalar): efectos del chat con el dibujo de Steam. Siguiente: selector de stickers, emoticonos y efectos.
 - 29-nov (dev.158, empaquetada): eco de /sticker y /roomeffect mostrado como quedará. Solo la cuenta que compró puede enviar; la de prueba solo ve.
 - 29-nov (dev.158 instalada): Carlos confirma que stickers y efectos funcionan. Llamadas pendientes hasta que su otro PC las haga.
+
+## Pendientes acordados con Carlos (29-nov, tarde)
+1. Chat: selector de stickers, emoticonos y efectos; después mensajes agrupados / separador por día; reordenar Social.
+2. **Revisar la sección de temas y personalización**: ver qué agregar, mejorar o modificar (inventario primero, sin cambiar nada).
+3. VPN: voz y partidas directas, y no cortar conexiones durante una llamada (`~/.local/bin/vpn`, fuera del repo).
+4. Publicar la estable 0.54 cuando la dev lleve unos días en uso.
+- **Aplazado:** «jugar juntos» (invitar / unirse) y llamadas, hasta que el otro PC de Carlos haga llamadas.
