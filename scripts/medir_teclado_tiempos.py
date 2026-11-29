@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""¿En qué se va el tiempo al abrir y cerrar el teclado grande? Lo abre y cierra 5 veces por CDP (modo prueba: no escribe), primero esperando el fundido y luego sin él, y anota cuándo
+"""¿En qué se va el tiempo al abrir y cerrar el teclado grande? Lo abre y cierra 5 veces por CDP (modo prueba: no escribe) y anota cuándo
 aparece en el DOM, cuándo termina el fundido de Steam, cuándo sube el overlay, cuándo se ve y cuánto tarda en irse.
 
     python3 scripts/medir_teclado_tiempos.py     (una app delante, panel y teclado cerrados; no tocar ~20 s)
@@ -53,53 +53,48 @@ def main() -> int:
     add = lambda k, v: rows.setdefault(k, []).append(v)            # noqa: E731
     hk("window.__qamRailKbDry=true")
     try:
-        for mode, label in ((False, "antes (esperando el fundido)"), (True, "rápido (sin fundido)")):
-          hk(f"window.__qamRailKbFast={'true' if mode else 'false'}")
-          rows.clear()
-          for _ in range(5):
-            if not front() or ev(JS) is not None:   # el usuario está usando el equipo, o el teclado no se cerró: no insistir encima
-                raise RuntimeError("interrumpida: hay otra cosa delante o el teclado no se cerró")
-            seen: dict = {}
-            t0 = time.monotonic()
-            hk("window.__qamRailKb.open()")
-            while time.monotonic() - t0 < 4 and len(seen) < 4:
-                s, o = ev(JS), overlay()
-                ms = (time.monotonic() - t0) * 1000
-                if s:
-                    seen.setdefault("1 en el DOM", ms)
-                    if s["fade"] >= 0.99:
-                        seen.setdefault("2 fundido de Steam terminado", ms)
-                    if o and not s["pre"] and s["own"] > 0.9:
-                        seen.setdefault("4 teclado visible", ms)
-                if o:
-                    seen.setdefault("3 overlay arriba", ms)
-                time.sleep(0.02)
-            for k, v in seen.items():
-                add(k, v)
-            time.sleep(1.2)
-            t1 = time.monotonic()
-            hk("window.__qamRailKb.close()")
-            down = gone = None
-            while time.monotonic() - t1 < 4 and (down is None or gone is None):
-                ms = (time.monotonic() - t1) * 1000
-                if down is None and not overlay():
-                    down = ms
-                if gone is None and ev(JS) is None:
-                    gone = ms
-                time.sleep(0.02)
-            add("5 cerrar: app visible (overlay abajo)", down or -1)
-            add("6 cerrar: ruta fuera", gone or -1)
-            time.sleep(1.5)
-          print(f"== {label}", flush=True)
-          for k in sorted(rows):
-              v = rows[k]
-              print(f"{k:42} mediana {statistics.median(v):6.0f} ms   (min {min(v):.0f}, máx {max(v):.0f}, n={len(v)})", flush=True)
+        for _ in range(5):
+          if not front() or ev(JS) is not None:   # el usuario está usando el equipo, o el teclado no se cerró: no insistir encima
+              raise RuntimeError("interrumpida: hay otra cosa delante o el teclado no se cerró")
+          seen: dict = {}
+          t0 = time.monotonic()
+          hk("window.__qamRailKb.open()")
+          while time.monotonic() - t0 < 4 and len(seen) < 4:
+              s, o = ev(JS), overlay()
+              ms = (time.monotonic() - t0) * 1000
+              if s:
+                  seen.setdefault("1 en el DOM", ms)
+                  if s["fade"] >= 0.99:
+                      seen.setdefault("2 fundido de Steam terminado", ms)
+                  if o and not s["pre"] and s["own"] > 0.9:
+                      seen.setdefault("4 teclado visible", ms)
+              if o:
+                  seen.setdefault("3 overlay arriba", ms)
+              time.sleep(0.02)
+          for k, v in seen.items():
+              add(k, v)
+          time.sleep(1.2)
+          t1 = time.monotonic()
+          hk("window.__qamRailKb.close()")
+          down = gone = None
+          while time.monotonic() - t1 < 4 and (down is None or gone is None):
+              ms = (time.monotonic() - t1) * 1000
+              if down is None and not overlay():
+                  down = ms
+              if gone is None and ev(JS) is None:
+                  gone = ms
+              time.sleep(0.02)
+          add("5 cerrar: app visible (overlay abajo)", down or -1)
+          add("6 cerrar: ruta fuera", gone or -1)
+          time.sleep(1.5)
     finally:
-        hk("delete window.__qamRailKbFast")   # vuelve al valor por defecto
         hk("window.__qamRailKbDry=false")
         if hk("window.__qamRailKb.isOpen()"):
             hk("window.__qamRailKb.close()")
         x.close()
+        for k in sorted(rows):   # también si se interrumpe: lo medido hasta ahí
+            v = rows[k]
+            print(f"{k:42} mediana {statistics.median(v):6.0f} ms   (min {min(v):.0f}, máx {max(v):.0f}, n={len(v)})", flush=True)
     return 0
 
 

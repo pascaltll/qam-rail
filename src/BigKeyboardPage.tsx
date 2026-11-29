@@ -7,7 +7,7 @@ import { KB_OUT_MS } from "./kbStyle";
 import { createCloser } from "./kbModel";
 import { fxStyle } from "./fx";
 import { createFooterHider } from "./kbFooter";
-import { createNoFade, createShield, effectiveOpacity, waitSettled } from "./kbShield";
+import { createShield, effectiveOpacity, waitSettled } from "./kbShield";
 import { kbNote } from "./keyboard";
 import { qamEvent } from "./qamDesktop";
 import { PanelKeyboard } from "./QamKeyboard";
@@ -46,10 +46,6 @@ export const BigKeyboardPage: FC = () => {
     const shield = createShield(el);
     const hider = createFooterHider(d);
     shield.apply();
-    // Entrada rápida: sin fundido de la ruta. Apagada hasta comprobarla con el QAM abierto encima; `window.__qamRailKbFast = true` (por CDP) la activa.
-    const noFade = createNoFade(el);
-    const fast = (window as unknown as { __qamRailKbFast?: boolean }).__qamRailKbFast === true;
-    if (fast) noFade.apply();
     const run = () => { shield.apply(); setReserve(Math.min(FOOTER_FALLBACK_MAX, hider.tick())); };
     run();
     const iv = window.setInterval(run, 300);
@@ -57,7 +53,7 @@ export const BigKeyboardPage: FC = () => {
     let t: number | undefined;
     const w = waitSettled(() => effectiveOpacity(el));
     void w.done.then(() => (gone ? undefined : kbPageReady())).then(() => { if (!gone) t = window.setTimeout(() => { if (!gone) setPre(false); }, 60); });
-    return () => { gone = true; w.cancel(); window.clearInterval(iv); if (t) window.clearTimeout(t); noFade.restore(); shield.restore(); hider.restore(); };
+    return () => { gone = true; w.cancel(); window.clearInterval(iv); if (t) window.clearTimeout(t); shield.restore(); hider.restore(); };
   }, [stale]);
   // Cierre con animación de salida: B, ✕ o Steam+Y piden cerrar; la tecla se desliza hacia abajo y a los KB_OUT_MS se cierra la ruta (una sola vez).
   const [closing, setClosing] = useState(false);

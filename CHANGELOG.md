@@ -1,5 +1,8 @@
 # Cambios
 
+## dev.154
+- **Retirada la entrada rápida del teclado de dev.150.** Con ella la pantalla del teclado se quedaba pegada: en dos mediciones de dos, en la segunda vuelta rápida; con el modo normal, 5/5 en ambas. Causa probable (sin confirmar): anular las animaciones impide que Steam termine su transición de página. El teclado sigue tardando ~1,1 s en verse (116 ms DOM, 846 ms fundido de Steam, 966 ms overlay).
+
 ## dev.153
 - **La pantalla del teclado podía quedarse pegada (`src/bigKeyboard.ts`).** En la Ally (29-nov 11:15) cerrar no hacía nada y «atrás» tampoco; solo salió navegando a la biblioteca. Se dio cuando la medición automática abrió el teclado encima del panel que Carlos estaba usando; causa probable (sin confirmar): dos entradas del teclado en el historial de Steam. Ahora un segundo cierre cierra aunque la animación ya se hubiera gastado, y si a los 1,5 s la página sigue, sale a la biblioteca (la app de delante no cambia). Sin confirmar en la Ally.
 - `scripts/medir_teclado_tiempos.py` se detiene si hay otra cosa delante o el teclado no se cerró.
