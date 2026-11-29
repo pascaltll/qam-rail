@@ -1,5 +1,8 @@
 # Cambios
 
+## dev.145
+- **Intro cierra el teclado grande (`src/QamKeyboard.tsx`), como al buscar en el móvil.** Tras buscar no se veía reacción y se pulsaba Intro varias veces (6 en 2 s en `nav-trace.log`). Se cierra cuando la tecla ya llegó a la app; si falla el envío sigue abierto con el aviso; Ctrl+Intro no cierra. Vale también para Start en el mando. Sin confirmar en la Ally.
+
 ## dev.144
 - **Interruptor «Toque nativo» en navegadores Chromium (menú de la app; apagado por defecto).** gamescope entrega los dedos al navegador (`STEAM_TOUCH_CLICK_MODE=4`) y QAM deja de agarrar la pantalla: scroll, pellizco, inercia y pulsación larga los hace Edge. QAM sigue mirando los toques sin agarrar para abrir el teclado (medido con `scripts/probar_toque_texto.py`: 40/48; los fallos fueron 4 campos no detectados y 4 párrafos tomados por campo) y para dos dedos. Al salir de la app, abrir panel o teclado o descargar el plugin se repone el modo anterior. Los gestos de borde siguen, pero la app recibe también ese dedo. Confirmado en la Ally (29-nov): «todo bien»; queda un retraso percibido al pulsar Intro para buscar.
 - **«Pantalla completa» pulsado solo no se guardaba (`main.py`, `desktop_opts`):** la condición solo miraba zoom y táctil.

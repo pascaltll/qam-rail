@@ -233,3 +233,28 @@ describe("teclado grande: repetición al mantener", () => {
     expect(key.mock.calls.length).toBe(reps + 1);           // sin repeticiones colgadas
   });
 });
+
+describe("teclado grande: Intro cierra, como al buscar en el móvil", () => {
+  it("la tecla Intro y Start mandan Return y después cierran", async () => {
+    const onClose = vi.fn();
+    await mount({ onClose });
+    await click("enter");
+    expect(lastCall()).toEqual([null, "Return", null]);
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+  it("si no se pudo escribir, se queda abierto para que se vea el aviso", async () => {
+    key.mockImplementation(async () => ({ ok: false, error: "no hay app de escritorio delante" }));
+    const onClose = vi.fn();
+    await mount({ onClose });
+    await click("enter");
+    expect(onClose).not.toHaveBeenCalled();
+    expect(preview()).toContain("No se pudo escribir");
+  });
+  it("las demás teclas no cierran", async () => {
+    const onClose = vi.fn();
+    await mount({ onClose });
+    await click("c:a");
+    await click("bksp");
+    expect(onClose).not.toHaveBeenCalled();
+  });
+});

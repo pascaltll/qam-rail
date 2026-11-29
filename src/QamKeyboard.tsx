@@ -71,7 +71,11 @@ export const PanelKeyboard: FC<{ notify?: (t: string) => void; onClose?: () => v
     if (!ev.ctrl) setBuf((b) => mirror(b, ev));
     if (kbDry()) { setErr(""); return; }   // prueba por CDP: no se escribe en la app
     void desktopKey(ev.text ?? null, ev.key ?? null, ev.ctrl ? ["ctrl"] : null).then((r) => {
-      if (r?.ok) { setErr(""); return; }
+      if (r?.ok) {
+        setErr("");
+        if (ev.key === "Return" && !ev.ctrl) onClose?.();   // como en el móvil al buscar: se cierra cuando la tecla ya llegó, y se ve el resultado
+        return;
+      }
       const why = r?.error ?? "sin respuesta";
       setErr(`No se pudo escribir: ${why}`);
       kbNote(`teclado: fallo al enviar (${why})`);
