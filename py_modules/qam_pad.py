@@ -760,6 +760,47 @@ def parse_touch(text: str) -> list:
     return out
 
 
+class HiWheel:
+    """Rueda virtual de alta resolución (uinput): 120 unidades = un clic. Con XTest solo hay clics enteros (150 px por salto en Edge a 1,25); con
+    esta la página avanza en pasos de pocos píxeles y puede seguir al dedo. Lanza OSError si no hay acceso a /dev/uinput."""
+
+    def __init__(self):
+        import fcntl
+        self.acc = [0, 0]   # unidades acumuladas hacia el siguiente clic entero (vertical, horizontal)
+        self.fd = os.open("/dev/uinput", os.O_WRONLY | os.O_NONBLOCK)
+        try:
+            # EV_KEY, EV_REL, BTN_LEFT, REL_X, REL_Y (para que cuente como ratón), REL_HWHEEL, REL_WHEEL y sus versiones finas
+            for req, val in ((0x40045564, 1), (0x40045564, 2), (0x40045565, 0x110), *((0x40045566, c) for c in (0, 1, 6, 8, 11, 12))):
+                fcntl.ioctl(self.fd, req, val)
+            fcntl.ioctl(self.fd, 0x405C5503, struct.pack("4H80sI", 3, 0x1234, 0x5678, 1, b"QAM Rail rueda fina", 0))
+            fcntl.ioctl(self.fd, 0x5501)   # UI_DEV_CREATE
+        except OSError:
+            os.close(self.fd)
+            raise
+
+    def _ev(self, typ: int, code: int, val: int) -> None:
+        os.write(self.fd, struct.pack("llHHi", 0, 0, typ, code, val))
+
+    def scroll(self, v: int, h: int) -> None:
+        """Mismo sentido que `XOut.wheel`: v>0 baja, h>0 va a la derecha. En evdev la rueda vertical es negativa al bajar."""
+        for axis, units, sign, wheel, fine in ((0, v, -1, 8, 11), (1, h, 1, 6, 12)):
+            if not units:
+                continue
+            self._ev(2, fine, sign * units)
+            self.acc[axis] += sign * units
+            clicks = int(self.acc[axis] / 120)
+            if clicks:
+                self._ev(2, wheel, clicks)
+                self.acc[axis] -= 120 * clicks
+        self._ev(0, 0, 0)
+
+    def close(self) -> None:
+        try:
+            os.close(self.fd)   # al cerrar, el núcleo quita el dispositivo
+        except OSError:
+            pass
+
+
 class TouchScroll:
     """Arrastrar con un dedo = rueda del ratón (con inercia). gamescope solo convierte el toque en clics del puntero, así que una app de escritorio
     no se desplazaba con el dedo. Puro (sin X): `feed` recibe los eventos del dispositivo y devuelve clics de rueda (v, h); `tick` da los de la inercia.
@@ -776,6 +817,7 @@ class TouchScroll:
             self.CLICK_PX = max(8.0, min(120.0, float(px)))
         self.lo = (rx[0], ry[0])
         self.span = (max(1, rx[1] - rx[0]), max(1, ry[1] - ry[0]))
+        self.gain = 0.0              # >0: scroll fino, en unidades de rueda por píxel de dedo (0 = clics de siempre)
         self.full = False            # modo completo: el toque lo traducimos nosotros (clic, clic derecho, arrastrar para seleccionar)
         self.actions: list = []      # ("move", x, y) · ("down"/"up", botón) · ("log", texto)
         self.hold = False            # ya se mandó el clic derecho de «mantener»
@@ -1048,9 +1090,10 @@ class TouchScroll:
     def _clicks(self, sx: float, sy: float) -> tuple:
         self.acc[0] += sx
         self.acc[1] += sy
-        nx, ny = int(self.acc[0] / self.CLICK_PX), int(self.acc[1] / self.CLICK_PX)
-        self.acc[0] -= nx * self.CLICK_PX
-        self.acc[1] -= ny * self.CLICK_PX
+        px = 1.0 / self.gain if self.gain > 0 else self.CLICK_PX   # píxeles de dedo por unidad enviada (fina o clic)
+        nx, ny = int(self.acc[0] / px), int(self.acc[1] / px)
+        self.acc[0] -= nx * px
+        self.acc[1] -= ny * px
         return (-ny, -nx)   # dedo hacia arriba → la página baja (rueda +)
 
     def tick(self, dt: float) -> tuple:
@@ -1085,6 +1128,8 @@ class PadRunner:
         self._tr_tap_at = 0.0       # hora del último toque (para decir «la ventana apareció N ms después»)
         self._probes: list = []     # (cuándo, id, ancho, alto): mirar el contenido de una ventana emergente nueva
         self.kmode_fn = None        # () → (mod_mode, char_mode) guardados por la autoprueba, o None
+        self.gain_fn = None         # (x) → unidades de rueda fina por píxel de dedo para la app de delante; 0 = clics de siempre
+        self._hi: HiWheel | None = None
         self._snaps: list = []      # (cuándo, ventana bajo el puntero al pulsar, nº de ventanas al pulsar) para anotar el efecto del toque
         # touch() → None (apagado, o el panel/teclado está delante) o {} / {"ay":…} (correspondencia de ejes forzada)
         self.touch_fn = touch or (lambda: None)
@@ -1166,6 +1211,27 @@ class PadRunner:
             loop.add_reader(fd, self._read, d["event"])
             self.log(f"mando: leyendo {d['event']} «{d['name']}» rangos {ranges}")
 
+    def _open_hiwheel(self) -> None:
+        """La rueda virtual se crea al abrir el táctil, no al primer arrastre: gamescope tarda un momento en ver un dispositivo nuevo."""
+        if self.gain_fn is None or self._hi is not None or "uinput" in self._tnoted:
+            return
+        try:
+            self._hi = HiWheel()
+            self.log("táctil: rueda fina creada")
+        except OSError as e:
+            self._tnoted.add("uinput")
+            self.log(f"táctil: sin rueda fina, se usan los clics de rueda: {e}")
+
+    def _wheel_out(self, ts, v: int, h: int, source: str) -> None:
+        """Rueda del táctil: fina si este arrastre la usa (`ts.gain`); si no, clics por XTest. La grabadora cuenta envíos, no unidades finas."""
+        hi = getattr(self, "_hi", None)
+        if ts.gain > 0 and hi is not None:
+            hi.scroll(v, h)
+            self._trw[source] += 1
+        else:
+            self._x.wheel(v, h)
+            self._trw[source] += abs(v) + abs(h)
+
     def _scan_touch(self) -> None:
         """Abre las pantallas táctiles (solo lectura, sin agarrarlas: gamescope sigue recibiendo el toque como siempre)."""
         try:
@@ -1204,6 +1270,7 @@ class PadRunner:
             cfg = self.touch_fn() or {}
             self._ts[ev] = TouchScroll(rx, ry, self._x.screen_size(), cfg or None, cfg.get("px"))
             self._ts[ev].tr = self._tr
+            self._open_hiwheel()
             self._tfds[ev] = fd
             loop.add_reader(fd, self._tread, ev)
             self.log(f"táctil: leyendo {ev} «{d['name']}» ejes {rx} × {ry}, pantalla {self._x.screen_size()}")
@@ -1235,6 +1302,12 @@ class PadRunner:
         for typ, code, val in evs:
             ptr = self._x.pointer() if (typ == EV_SYN and ts.down) else None
             was = ts.learned
+            if not ts.down and not ts.multi:   # empieza un toque: se decide cómo se desplaza la app que está delante (vale también para su inercia)
+                try:
+                    ts.gain = self.gain_fn(self._x) if self._hi is not None and self.gain_fn else 0.0
+                except Exception as e:  # noqa: BLE001  (si no se puede saber, clics de siempre: el scroll no se pierde)
+                    ts.gain = 0.0
+                    self.log(f"táctil: sin rueda fina en este toque: {e}")
             v, h = ts.feed(typ, code, val, now, ptr)
             if er is not None and typ == EV_SYN:
                 if self._edge_step(ts, er, now):
@@ -1251,8 +1324,7 @@ class PadRunner:
             if v or h or z:
                 try:
                     if v or h:
-                        self._x.wheel(v, h)
-                        self._trw["dedo"] += abs(v) + abs(h)
+                        self._wheel_out(ts, v, h, "dedo")
                     if z:
                         self._x.zoom(z)
                     self._x.flush()
@@ -1693,8 +1765,7 @@ class PadRunner:
         for ts in self._ts.values():   # inercia tras soltar el dedo
             tv, th = ts.tick(now - last)
             if tv or th:
-                self._x.wheel(tv, th)
-                self._trw["inercia"] += abs(tv) + abs(th)
+                self._wheel_out(ts, tv, th, "inercia")
                 wv = wv or tv or th
             ts.poll(now)
             tz = ts.take_zoom()
@@ -1850,6 +1921,9 @@ class PadRunner:
                 last = 0.0
                 await asyncio.sleep(0.1)   # al volver (cerrar el panel o el teclado) se agarra el táctil en ≤ 0,1 s, no 0,3
         self._close()
+        if self._hi is not None:   # solo al parar del todo: crearla en cada apertura del panel la haría llegar tarde
+            self._hi.close()
+            self._hi = None
         if self._x:
             self._x.close()
             self._x = None

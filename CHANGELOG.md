@@ -1,5 +1,8 @@
 # Cambios
 
+## dev.143
+- **Scroll con el dedo en Edge/Chromium: sigue al dedo y sin escalones (`py_modules/qam_pad.py`, `main.py`).** Medido en la Ally con `scripts/medir_scroll.py`: con la rueda por XTest, 204 px de dedo movían 900 px de página en 6 saltos de 150. Una rueda virtual de alta resolución (uinput) llega a Edge en pasos de ~4 px. El arrastre, dos dedos y la inercia la usan en las apps Chromium con ganancia 1/escala (1:1). Firefox, Stremio y demás siguen con clics (sin medir). El zoom con dos dedos y la rueda del mando no cambian. En `touch-scroll.json`: `"fine": false` vuelve a lo anterior y `"speed"` la acelera (0,3–4). **Sin confirmar en la Ally:** que el plugin pueda crear el dispositivo, la sensación, los menús y paneles laterales, y la inercia (no se ha reajustado).
+
 ## dev.142
 - **El teclado grande no escribía en Edge (`main.py`, `_front_wid`).** QAM daba el foco a la primera ventana que tenía anotada de la app. En Edge esa podía no ser la visible (8 ventanas) o ya no existir; al enfocarla, el foco se quedaba en Steam y las teclas se perdían. Ahora usa la ventana que gamescope está dibujando (`GAMESCOPE_FOCUSED_WINDOW`). Medido en la Ally con `scripts/probar_teclado_app.py`: con la capa de Steam arriba, escribe solo si el foco va a la ventana visible. Confirmado en la Ally (29-nov): Edge escribe con el teclado grande.
 - **`XGetInputFocus` sin tipos declarados (`py_modules/qam_pad.py`):** el puntero de la pantalla se truncaba y el proceso moría con SIGSEGV (visto al correr la prueba nueva).

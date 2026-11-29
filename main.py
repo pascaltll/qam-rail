@@ -149,6 +149,7 @@ class Plugin:
             if qam_pad is not None:
                 self._pad = qam_pad.PadRunner(self._pad_ours, self._pad_env, self._pad_log, self._pad_enabled, event=self._tl_combo, touch=self._touch_cfg, trace=self._trace_obj())
                 self._pad.kmode_fn = self._kmode
+                self._pad.gain_fn = self._scroll_gain
                 self._spawn(self._pad.run())
             if qam_blackbox is not None and qam_pad is not None:
                 self._spawn(self._wd_loop())
@@ -231,6 +232,21 @@ class Plugin:
             cfg = {}
         self._touch_cache = (now, cfg)
         return cfg
+
+    def _scroll_gain(self, x) -> float:
+        """Unidades de rueda fina por píxel de dedo para la app de delante (0 = clics de siempre). Solo Chromium/Edge, que es lo medido: una unidad
+        avanza `escala` píxeles, así que con 1/escala la página sigue al dedo. En touch-scroll.json: «fine»: false la apaga y «speed» la acelera."""
+        cfg = self._touch_file()
+        if qam_desktop is None or not cfg.get("fine", True):
+            return 0.0
+        key = self._front_key(self._front_wid(x))
+        if not key or not qam_desktop.CHROMIUM_RE.search(key):
+            return 0.0
+        try:
+            speed = min(4.0, max(0.3, float(cfg.get("speed", 1.0))))
+        except (TypeError, ValueError):
+            speed = 1.0
+        return speed / qam_desktop.clean_opts(self._desk_opts().get(key))["scale"]
 
     def _touch_cfg(self):
         """Táctil: None si está apagado o si el panel/teclado de QAM están delante (el toque es para ellos); si no, un dict: «full» (modo completo) y,
