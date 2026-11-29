@@ -91,3 +91,4 @@ Estado al pasar el trabajo del chat de claude.ai a Claude Code en la propia Ally
 - 29-nov (dev.156 instalada): Carlos confirma historial y stickers renderizados («unos»: preguntado si falta alguno). Subido a GitHub.
 - 29-nov (dev.157, empaquetada, sin instalar): efectos del chat con el dibujo de Steam. Siguiente: selector de stickers, emoticonos y efectos.
 - 29-nov (dev.158, empaquetada): eco de /sticker y /roomeffect mostrado como quedará. Solo la cuenta que compró puede enviar; la de prueba solo ve.
+- 29-nov (dev.158 instalada): Carlos confirma que stickers y efectos funcionan. Llamadas pendientes hasta que su otro PC las haga.

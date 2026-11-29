@@ -4,7 +4,7 @@
 - **Al enviar un sticker o efecto se veía el texto de la orden (`src/chatEffects.tsx`).** Steam guarda «/sticker X» / «/roomeffect X» y lo convierte después; ahora se muestra ya convertido, y si Steam no anima tu propio efecto lo pone QAM (sin duplicar). Solo las cuentas que tienen esos artículos pueden enviarlos (Carlos, 29-nov). Sin confirmar en la Ally.
 
 ## dev.157
-- **Efectos del chat (confeti, nieve, globos, fuegos…).** Antes salían como «✨ Efecto» sin animación. Ahora se muestran como en Steam («usó confeti» + «Repetir») y la animación la dibuja **el propio código de Steam** (`chat.m_chatRoomEffects`, `render()`) en una capa sobre los mensajes que no recibe toques. El mensaje es `[roomeffect type="…"]`; se envía con `/roomeffect <nombre>`. Sin confirmar en la Ally: que la animación se vea (depende de los estilos de Steam en esa ventana).
+- **Efectos del chat (confeti, nieve, globos, fuegos…).** Antes salían como «✨ Efecto» sin animación. Ahora se muestran como en Steam («usó confeti» + «Repetir») y la animación la dibuja **el propio código de Steam** (`chat.m_chatRoomEffects`, `render()`) en una capa sobre los mensajes que no recibe toques. El mensaje es `[roomeffect type="…"]`; se envía con `/roomeffect <nombre>`. Confirmado en la Ally (29-nov).
 
 ## dev.156
 - **Los stickers tardaban en aparecer (`src/bbcode.tsx`).** El servidor de imágenes usado redirigía a otro en cada petición: 5,5–7,7 s por sticker frente a 0,87 s en el directo (curl, 170 KB); dentro de Steam, sin caché, ~2,5 s frente a ~1,9 s. Ahora se pide al directo y se reserva su hueco mientras llega. El resto es la descarga (con la VPN en medio).
