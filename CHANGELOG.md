@@ -3,7 +3,7 @@
 ## dev.156
 - **Los stickers tardaban en aparecer (`src/bbcode.tsx`).** El servidor de imágenes usado redirigía a otro en cada petición: 5,5–7,7 s por sticker frente a 0,87 s en el directo (curl, 170 KB); dentro de Steam, sin caché, ~2,5 s frente a ~1,9 s. Ahora se pide al directo y se reserva su hueco mientras llega. El resto es la descarga (con la VPN en medio).
 - **Chat: se volvía a ver casi vacío (`src/social.ts`).** Steam descarga el historial de memoria y QAM solo lo pedía una vez; ahora se vuelve a pedir (como mucho cada 10 s).
-- **Chat: sin respuestas predeterminadas, y las acciones (voz, invitar, perfil) en la cabecera junto al nombre**, como en Steam. Sin confirmar en la Ally.
+- **Chat: sin respuestas predeterminadas, y las acciones (voz, invitar, perfil) en la cabecera junto al nombre**, como en Steam. Confirmado en la Ally (29-nov): historial y cabecera bien; stickers visibles (Carlos dice «unos», sin aclarar si falta alguno).
 
 ## dev.155
 - **Chat: botones inspirados en la interfaz nueva de Steam (`src/chatButtons.tsx`, `src/QamSocial.tsx`).** Misma columna, mismo tamaño: arriba tres botones cuadrados con icono (más/perfil, voz —globo con micrófono; rojo para colgar—, invitar si hay juego) en vez de fichas con texto; abajo el campo con borde de acento y enviar con el avión relleno. Vale también para el chat de grupo (compositor). Visto en maqueta; **sin confirmar en la Ally**.

@@ -88,3 +88,4 @@ Estado al pasar el trabajo del chat de claude.ai a Claude Code en la propia Ally
 - 29-nov: inventario y propuesta de la sección Social en `docs/social-propuesta.md` (sin decidir).
 - 29-nov (dev.155, empaquetada, sin instalar): chat con botones estilo Steam. Siguiente: selector de stickers y emoticonos (envío ya comprobado).
 - 29-nov (dev.156, empaquetada, sin instalar): chat con cabecera nueva, sin respuestas rápidas, historial que se vuelve a pedir y stickers desde el CDN directo. Carlos dice que los stickers no se renderizan: comprobar en el DOM con el chat abierto tras instalar.
+- 29-nov (dev.156 instalada): Carlos confirma historial y stickers renderizados («unos»: preguntado si falta alguno). Subido a GitHub.
