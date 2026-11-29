@@ -57,6 +57,8 @@ def main() -> int:
           hk(f"window.__qamRailKbFast={'true' if mode else 'false'}")
           rows.clear()
           for _ in range(5):
+            if not front() or ev(JS) is not None:   # el usuario está usando el equipo, o el teclado no se cerró: no insistir encima
+                raise RuntimeError("interrumpida: hay otra cosa delante o el teclado no se cerró")
             seen: dict = {}
             t0 = time.monotonic()
             hk("window.__qamRailKb.open()")

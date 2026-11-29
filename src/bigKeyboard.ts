@@ -58,7 +58,8 @@ export function setKbExit(f: (() => boolean) | null): void { exitHook = f; }
 /** Cierra el teclado: con la página montada, con su animación de salida; si no, de inmediato. */
 export function closeBigKeyboard(): void {
   if (exitHook) {
-    try { exitHook(); return; } catch { /* sin animación: se cierra ya */ }
+    // false = su cierre animado ya se usó y la página sigue ahí: se cierra sin animación en vez de no hacer nada
+    try { if (exitHook()) return; } catch { /* sin animación: se cierra ya */ }
   }
   closeBigKeyboardNow();
 }
@@ -74,7 +75,10 @@ export function closeBigKeyboardNow(): void {
   const goBack = (): void => { if (back) return; back = true; try { Navigation.NavigateBack(); } catch { /* nada */ } };
   void Promise.resolve(desktopOverlay(false, "teclado")).then(goBack, goBack);
   setTimeout(goBack, 400);
+  // Salida de emergencia: si la página sigue montada, «atrás» no la quitó (en la Ally el historial de Steam volvía a ella) y taparía todo.
+  setTimeout(() => { if (!shown && exitHook) { try { Navigation.Navigate("/library/home"); } catch { /* nada */ } } }, STUCK_MS);
 }
+const STUCK_MS = 1500;
 
 let afterGone: (() => void) | null = null;
 const GONE_FALLBACK_MS = 2000;

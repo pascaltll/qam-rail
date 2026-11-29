@@ -1,5 +1,9 @@
 # Cambios
 
+## dev.153
+- **La pantalla del teclado podía quedarse pegada (`src/bigKeyboard.ts`).** En la Ally (29-nov 11:15) cerrar no hacía nada y «atrás» tampoco; solo salió navegando a la biblioteca. Se dio cuando la medición automática abrió el teclado encima del panel que Carlos estaba usando; causa probable (sin confirmar): dos entradas del teclado en el historial de Steam. Ahora un segundo cierre cierra aunque la animación ya se hubiera gastado, y si a los 1,5 s la página sigue, sale a la biblioteca (la app de delante no cambia). Sin confirmar en la Ally.
+- `scripts/medir_teclado_tiempos.py` se detiene si hay otra cosa delante o el teclado no se cerró.
+
 ## dev.152
 - **El botón QAM no mostraba el panel con el teclado grande abierto, y al cerrar el teclado Edge quedaba detrás del Vault (`src/bigKeyboard.ts`, `src/pilot.tsx`).** El panel sí se abría, oculto por el escudo del teclado; al irse el teclado, Steam volvía a su página anterior bajo el panel. Ahora se cierra primero el teclado y después se abre el panel. Sin confirmar en la Ally.
 
