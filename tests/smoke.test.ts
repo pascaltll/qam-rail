@@ -490,7 +490,7 @@ describe("QamApp (humo)", () => {
     expect(chat.SendChatMessage).toHaveBeenCalledWith("👍");
     expect(chat.LoadChatLogs).toHaveBeenCalled();
     expect(chat.OnActivate).toHaveBeenCalled();
-    await click([...host.querySelectorAll("button")].find((b) => b.textContent === "Llamar"));
+    await click(host.querySelector('button[aria-label="Llamar"]') ?? undefined);
     expect(voiceChat.InitiateFriendChat).toHaveBeenCalledWith(11);
     // La barra de voz aparece al instante y colgar usa OnUserEndVoiceChat.
     await act(async () => { vi.advanceTimersByTime(3100); });

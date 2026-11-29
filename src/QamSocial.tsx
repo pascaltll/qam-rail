@@ -1,6 +1,7 @@
 // Seccion «Social»: amigos, chats, grupos y jugar juntos. El panel muestra LISTAS (para elegir rapido con la cruceta);
 // lo que necesita espacio (una conversacion, un grupo con sus salas de voz) se abre en la columna ancha de la izquierda.
 // Con una llamada activa, la barra de voz queda fija arriba en todas las secciones.
+import { ActionButton, CHAT_ICON, SendButton } from "./chatButtons";
 import { tickEvery } from "./ticker";
 import { DialogButton, Focusable, TextField } from "@decky/ui";
 import { memo, useEffect, useRef, useState, type CSSProperties, type FC, type ReactNode } from "react";
@@ -18,7 +19,7 @@ import {
 } from "./social";
 import { nextPaint, record } from "./perfLog";
 import { useTap } from "./tap";
-import { COLORS, Chip, ICONS2, Icon, Row, cardStyle, colorFor, focusRing } from "./ui";
+import { COLORS, Chip, Icon, Row, cardStyle, colorFor, focusRing } from "./ui";
 
 /** Amigos y grupos en vivo (cada 2 s mientras se ve algo social). */
 export function useFriends(ms = 2000): Friend[] {
@@ -374,8 +375,8 @@ const ChatView: FC<{
               style={{ minWidth: 0, width: "auto", flexShrink: 0, height: 30, padding: "0 12px", borderRadius: 15, fontSize: 12, fontWeight: 600 }}>{q}</DialogButton>
           ))}
         </Focusable>
-        <Focusable style={{ display: "flex", gap: 6, alignItems: "center", background: COLORS.card, borderRadius: 22, padding: "2px 4px 2px 12px" }} flow-children="row">
-          <div style={{ flexGrow: 1, minWidth: 0 }}
+        <Focusable style={{ display: "flex", gap: 8, alignItems: "center" }} flow-children="row">
+          <div style={{ flexGrow: 1, minWidth: 0, border: `2px solid ${text.trim() ? COLORS.accent : COLORS.track}`, borderRadius: 12, background: COLORS.card, padding: "0 4px" }}
             // El Enter del teclado no debe subir al modal (lo cerraria): se envia aqui y se para.
             onKeyDownCapture={(e) => { if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); doSend(text); } }}>
             <TextField value={text} placeholder={placeholder} onChange={(e) => {
@@ -386,11 +387,7 @@ const ChatView: FC<{
               setText(e.target.value); onTyping?.();
             }} />
           </div>
-          <DialogButton data-qr="item" onClick={() => doSend(text)} disabled={!text.trim() || sending}
-            style={{ minWidth: 0, width: 38, height: 38, padding: 0, borderRadius: 19, display: "flex", alignItems: "center", justifyContent: "center",
-              background: text.trim() ? COLORS.accent : COLORS.track }}>
-            <Icon d="M4 12l16-8-6 16-2-7z" size={18} color={text.trim() ? COLORS.onAccent : COLORS.muted} />
-          </DialogButton>
+          <SendButton ready={!!text.trim()} disabled={!text.trim() || sending} onClick={() => doSend(text)} />
         </Focusable>
       </div>
     </>
@@ -430,12 +427,13 @@ export const FriendColumn: FC<{
     <SideColumn title={<span style={{ display: "flex", alignItems: "center", gap: 8 }}><Avatar f={f} status={f} size={26} />{f.name}</span>}
       subtitle={statusText(f)} onClose={onClose} focusKey={`friend:${accountId}`} focusSelector="[data-qr-first]"
       bodyStyle={{ display: "flex", flexDirection: "column", overflow: "hidden" }}>
-      <Focusable style={{ display: "flex", gap: 6, padding: "0 14px 8px" }} flow-children="row">
-        {canCall && <Chip grow={false} active={f.voice} icon={PHONE} onClick={() => { if (!voice.toggleCall(accountId)) notify("No se pudo iniciar la llamada"); }}>{f.voice ? "Colgar" : "Llamar"}</Chip>}
+      <Focusable style={{ display: "flex", gap: 8, justifyContent: "flex-end", padding: "0 14px 8px", borderBottom: `1px solid ${COLORS.track}` }} flow-children="row">
+        <ActionButton icon={CHAT_ICON.more} label="Perfil" onClick={() => onProfile(f.steam64)} />
+        {canCall && <ActionButton icon={f.voice ? CHAT_ICON.hangUp : CHAT_ICON.voice} tone={f.voice ? "danger" : "plain"} label={f.voice ? "Colgar" : "Llamar"}
+          onClick={() => { if (!voice.toggleCall(accountId)) notify("No se pudo iniciar la llamada"); }} />}
         {game && together.available() && f.state !== Persona.Offline && (
-          <Chip grow={false} icon={ICONS2.play} onClick={() => { void together.invite(f.steam64, String(game.liveAppid)).then((ok) => notify(ok ? `Invitación a ${game.name} enviada` : "No se pudo invitar")); }}>Invitar</Chip>
+          <ActionButton icon={CHAT_ICON.invite} label={`Invitar a ${game.name}`} onClick={() => { void together.invite(f.steam64, String(game.liveAppid)).then((ok) => notify(ok ? `Invitación a ${game.name} enviada` : "No se pudo invitar")); }} />
         )}
-        <Chip grow={false} icon={ICONS2.users} onClick={() => onProfile(f.steam64)}>Perfil</Chip>
       </Focusable>
       <ChatView msgs={msgs} typingName={typing ? f.name : null} placeholder={`Mensaje para ${f.name}`} empty="Todavía no hay mensajes. Saluda 👋"
         onTyping={() => sendTyping(accountId)}

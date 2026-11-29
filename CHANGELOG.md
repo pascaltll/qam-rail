@@ -1,5 +1,8 @@
 # Cambios
 
+## dev.155
+- **Chat: botones inspirados en la interfaz nueva de Steam (`src/chatButtons.tsx`, `src/QamSocial.tsx`).** Misma columna, mismo tamaño: arriba tres botones cuadrados con icono (más/perfil, voz —globo con micrófono; rojo para colgar—, invitar si hay juego) en vez de fichas con texto; abajo el campo con borde de acento y enviar con el avión relleno. Vale también para el chat de grupo (compositor). Visto en maqueta; **sin confirmar en la Ally**.
+
 ## dev.154
 - **Retirada la entrada rápida del teclado de dev.150.** Con ella la pantalla del teclado se quedaba pegada: en dos mediciones de dos, en la segunda vuelta rápida; con el modo normal, 5/5 en ambas. Causa probable (sin confirmar): anular las animaciones impide que Steam termine su transición de página. El teclado sigue tardando ~1,1 s en verse (116 ms DOM, 846 ms fundido de Steam, 966 ms overlay).
 
