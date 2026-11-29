@@ -214,6 +214,7 @@ class XOut:
         x11.XFree.argtypes = [vp]
         x11.XResizeWindow.argtypes = [vp, cl, cu, cu]
         x11.XSetInputFocus.argtypes = [vp, cl, ci, cl]
+        x11.XGetInputFocus.argtypes = [vp, ctypes.POINTER(cl), ctypes.POINTER(ci)]   # sin esto el puntero de la pantalla se trunca (SIGSEGV)
         x11.XGetGeometry.argtypes = [vp, cl, ctypes.POINTER(cl), ctypes.POINTER(ci), ctypes.POINTER(ci), ctypes.POINTER(cu), ctypes.POINTER(cu),
                                      ctypes.POINTER(cu), ctypes.POINTER(cu)]
         x11.XKeycodeToKeysym.restype, x11.XKeycodeToKeysym.argtypes = cl, [vp, ctypes.c_ubyte, ci]

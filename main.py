@@ -1550,13 +1550,19 @@ class Plugin:
         return ""
 
     def _front_wid(self, x):
-        """Ventana de la app de escritorio que gamescope muestra (la primera de la capa base que es nuestra), o None."""
+        """Ventana de la app de escritorio que gamescope muestra, o None. Primero la que gamescope dice estar dibujando (`GAMESCOPE_FOCUSED_WINDOW`,
+        no cambia con la capa de Steam encima): una app puede tener varias ventanas o haber dejado anotadas otras ya cerradas, y las teclas se
+        perdían (Edge). Si no es de las nuestras, la primera anotada de la capa base."""
+        shown = {int(w) for w in x.cardinals("GAMESCOPE_FOCUSED_WINDOW")}
         by_gid = {}
         for w, k in self._claims.items():
             if str(k).startswith("qam:"):
                 continue
             try:
-                by_gid.setdefault(qam_desktop.app_gameid(k), int(str(w), 0))
+                wid = int(str(w), 0)
+                if wid in shown:
+                    return wid
+                by_gid.setdefault(qam_desktop.app_gameid(k), wid)
             except ValueError:
                 continue
         for gid in x.cardinals("GAMESCOPECTRL_BASELAYER_APPID"):

@@ -1,5 +1,9 @@
 # Cambios
 
+## dev.142
+- **El teclado grande no escribía en Edge (`main.py`, `_front_wid`).** QAM daba el foco a la primera ventana que tenía anotada de la app. En Edge esa podía no ser la visible (8 ventanas) o ya no existir; al enfocarla, el foco se quedaba en Steam y las teclas se perdían. Ahora usa la ventana que gamescope está dibujando (`GAMESCOPE_FOCUSED_WINDOW`). Medido en la Ally con `scripts/probar_teclado_app.py`: con la capa de Steam arriba, escribe solo si el foco va a la ventana visible. El arreglo en sí, **sin confirmar en la Ally**.
+- **`XGetInputFocus` sin tipos declarados (`py_modules/qam_pad.py`):** el puntero de la pantalla se truncaba y el proceso moría con SIGSEGV (visto al correr la prueba nueva).
+
 ## dev.141
 - **El teclado grande no se abría al tocar un texto en Edge (`py_modules/qam_pad.py`).** Edge entrega el cursor sin nombre y dentro de un lienzo cuadrado (30×30 con la I de 12×27, grabado en la Ally). `looks_like_ibeam` exigía que el lienzo fuera más alto que ancho, así que lo rechazaba siempre. Ahora recorta al dibujo antes de mirar la forma. Pruebas con la I, la mano y la flecha reales de Edge. **Sin confirmar en la Ally** tras instalar.
 
