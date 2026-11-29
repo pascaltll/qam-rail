@@ -21,7 +21,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import probar_teclado_app as t  # noqa: E402  (añade py_modules al camino)
 import qam_pad as q  # noqa: E402
 
-APP = "com.microsoft.Edge"
+APP = t.APP
 ROWS = "".join(f"<p>Fila {i}: arrastra con el dedo y fíjate si la página sigue al dedo.</p>" for i in range(1, 241))
 PAGE = """<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width"><title>QAM-prueba-scroll</title>
 <body style="font:20px sans-serif;margin:24px">%s
@@ -91,10 +91,10 @@ class Wheel:
 
 def main() -> None:
     end = time.time() + 480
-    print("esperando a que Edge esté delante, con el panel y el teclado cerrados…", flush=True)
+    print("esperando a que la app esté delante, con el panel y el teclado cerrados…", flush=True)
     while not t.app_in_front():
         if time.time() > end:
-            sys.exit("Edge no llegó a estar delante.")
+            sys.exit("La app no llegó a estar delante.")
         time.sleep(1)
     time.sleep(3)
     print("empieza; no toques nada durante 30 segundos", flush=True)
@@ -123,7 +123,7 @@ def main() -> None:
 
     def case(name: str, action):
         if not t.app_in_front():
-            sys.exit("Edge dejó de estar delante: prueba detenida.")
+            sys.exit("La app dejó de estar delante: prueba detenida.")
         cmd.update(n=cmd["n"] + 1, y=2000)
         time.sleep(1.2)
         x.move_abs(960, 540)

@@ -1558,6 +1558,7 @@ class PadRunner:
                 self.log("táctil: dos dedos → teclado grande")
                 self.event("kb.combo")
             elif a[0] == "tap":
+                self._tap_y = a[2]   # a qué altura se tocó: el teclado sale donde no la tape
                 self._text_at = time.monotonic() + 0.15
                 self._text_tries = 3   # mirar luego qué cursor hay: si es de texto y está activado, se abre el teclado
             elif a[0] == "log" and self._tlogged < 40:
@@ -1821,7 +1822,9 @@ class PadRunner:
         if is_t:
             self._text_at = 0.0
             self.log(f"táctil: cursor de texto ({why}) tras el toque → teclado grande")
-            self.event("kb.combo")
+            ty = getattr(self, "_tap_y", None)
+            h = self._x.screen_size()[1] if ty is not None and hasattr(self._x, "screen_size") else 0
+            self.event("kb.combo", **({"y": round(ty / h, 3)} if h else {}))
         elif tries <= 0 and self._tlogged < 40:
             self._tlogged += 1
             self.log(f"táctil: tras el toque el cursor no es de texto ({why})")

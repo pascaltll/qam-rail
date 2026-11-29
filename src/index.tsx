@@ -58,7 +58,7 @@ export default definePlugin(() => {
 
   void loadSettings().then(publish);
   let routeOn = false;
-  const onKbCombo = (): void => { toggleBigKeyboard(); };   // Steam + Y en el mando (lo avisa el backend)
+  const onKbCombo = (tapY?: number): void => { toggleBigKeyboard(Date.now(), tapY); };   // Steam + Y o toque en un texto (con su altura)
   let kbListening = false;
   const onSwitcher = (): void => { toggleSwitcher(); };   // gesto de borde «ver apps» (lo avisa el backend)
   let swListening = false;

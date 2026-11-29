@@ -1,5 +1,8 @@
 # Cambios
 
+## dev.146
+- **El teclado grande ya no tapa el campo tocado.** Si tocas un texto de la mitad de abajo sale **arriba**; en la franja central sale **compacto** (teclas 6 px más bajas) hacia el lado contrario, dejando siempre unos 40 px. Desde el mando, dos dedos o gesto, abajo como siempre. Se descartó encoger la ventana como Android: gamescope centra las ventanas más bajas (visto por Carlos) y Edge no lleva solo el campo a la vista. El aviso `qam_kb` lleva ahora la altura del toque. Sin confirmar en la Ally, en especial que la interfaz de Steam no tape el borde de arriba.
+
 ## dev.145
 - **Intro cierra el teclado grande (`src/QamKeyboard.tsx`), como al buscar en el móvil.** Tras buscar no se veía reacción y se pulsaba Intro varias veces (6 en 2 s en `nav-trace.log`). Se cierra cuando la tecla ya llegó a la app; si falla el envío sigue abierto con el aviso; Ctrl+Intro no cierra. Vale también para Start en el mando. Sin confirmar en la Ally.
 

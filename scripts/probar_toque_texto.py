@@ -59,10 +59,10 @@ def touch_device():
 
 def main() -> None:
     end = time.time() + 480
-    print("esperando a que Edge esté delante, con el panel y el teclado cerrados…", flush=True)
+    print("esperando a que la app esté delante, con el panel y el teclado cerrados…", flush=True)
     while not t.app_in_front():
         if time.time() > end:
-            sys.exit("Edge no llegó a estar delante.")
+            sys.exit("La app no llegó a estar delante.")
         time.sleep(1)
     time.sleep(2)
     srv = ThreadingHTTPServer(("127.0.0.1", 0), nat.H)

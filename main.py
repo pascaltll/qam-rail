@@ -1704,7 +1704,7 @@ class Plugin:
                     pass
         if ev == "kb.combo":
             try:   # avisa a la interfaz (Steam + Y): ella abre o cierra el teclado grande
-                asyncio.ensure_future(decky.emit("qam_kb"))
+                asyncio.ensure_future(decky.emit("qam_kb", *([data["y"]] if "y" in data else [])))
             except Exception:  # noqa: BLE001
                 pass
 

@@ -151,3 +151,16 @@ export function createCloser(done: () => void, ms: number, onStart?: () => void,
     get state() { return state; },
   };
 }
+
+/** Alto del teclado como fracción de la pantalla (medido: 563 de 1080) y el aire mínimo entre el punto tocado y el teclado (40 px). */
+const KB_FRAC = 563 / 1080;
+const KB_AIR = 40 / 1080;
+
+/** Dónde sale el teclado según la altura del toque (0 arriba … 1 abajo; sin dato, abajo). Como gamescope centra las ventanas encogidas no se puede
+ *  subir la app (medido 29-nov): se mueve el teclado. En la franja central ninguna posición deja aire con el alto normal, así que se compacta. */
+export function kbPlacement(y?: number | null): { top: boolean; compact: boolean } {
+  if (typeof y !== "number" || !Number.isFinite(y)) return { top: false, compact: false };
+  if (y <= 1 - KB_FRAC - KB_AIR) return { top: false, compact: false };
+  if (y >= KB_FRAC + KB_AIR) return { top: true, compact: false };
+  return { top: y > 0.5, compact: true };
+}

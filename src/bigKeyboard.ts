@@ -2,22 +2,26 @@
 // sobre cualquier app que no lance él; llevando Steam a esta ruta, la app se ve por encima del teclado. [H] hasta probarlo en el equipo.
 import { Navigation } from "@decky/ui";
 
+import { kbPlacement } from "./kbModel";
 import { desktopOverlay } from "./qamDesktop";
 
 export const BIG_KEYBOARD_ROUTE = "/qam-rail/teclado";
 
 let shown = false;
+let place = kbPlacement();
+/** Dónde va el teclado de esta apertura (arriba o abajo, normal o compacto). */
+export function bigKeyboardPlacement(): { top: boolean; compact: boolean } { return place; }
 let lastToggle = 0;
 
 /** ¿Está abierto el teclado grande? (lo sabemos porque solo se abre y se cierra desde aquí) */
 export function isBigKeyboardOpen(): boolean { return shown; }
 
 /** Steam + Y desde el mando: abre el teclado grande, o lo cierra si ya está. Ignora repeticiones de menos de 700 ms. */
-export function toggleBigKeyboard(now: number = Date.now()): boolean {
+export function toggleBigKeyboard(now: number = Date.now(), tapY?: number): boolean {
   if (now - lastToggle < 700) return false;
   lastToggle = now;
   if (shown) { closeBigKeyboard(); return true; }
-  return openBigKeyboard();
+  return openBigKeyboard(tapY);
 }
 
 /** ¿Ya subió el overlay de Steam para esta apertura? (lo sube la página al montarse; si no llega, un respaldo a los 600 ms). */
@@ -33,9 +37,10 @@ export function kbPageReady(): Promise<unknown> {
 }
 
 /** Abre la ruta del teclado. El overlay de Steam, que es lo que deja ver la interfaz sobre la app, lo sube la página cuando ya es transparente. */
-export function openBigKeyboard(): boolean {
+export function openBigKeyboard(tapY?: number): boolean {
   if (shown) return true;
   try {
+    place = kbPlacement(tapY);
     overlayUp = false;
     Navigation.Navigate(BIG_KEYBOARD_ROUTE);
     shown = true;

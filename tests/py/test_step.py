@@ -75,6 +75,16 @@ r._text_at, r._text_tries = 10.0, 3
 r._text_check(10.0, {"text": True})
 assert evs == ["kb.combo"] and r._text_at == 0.0
 
+# dev.146: el aviso lleva la altura del toque (fracción de pantalla) para colocar el teclado
+r, logs, evs = runner(touch={"text": True}, text=(True, "I-beam"))
+datos = []
+r.event = lambda ev, **d: datos.append((ev, d))
+r._x.screen_size = lambda: (1920, 1080)
+r._tap_y = 810
+r._text_at, r._text_tries = 10.0, 3
+r._text_check(10.0, {"text": True})
+assert datos == [("kb.combo", {"y": 0.75})], datos
+
 # --- con 'text' apagado no mira el cursor
 r, logs, evs = runner(touch={})
 r._text_at, r._text_tries = 10.0, 3

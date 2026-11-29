@@ -2,7 +2,7 @@
 import { Navigation } from "@decky/ui";
 import { useCallback, useEffect, useRef, useState, type FC } from "react";
 
-import { closeBigKeyboardNow, isBigKeyboardOpen, kbPageReady, kbRouteGone, setKbExit } from "./bigKeyboard";
+import { bigKeyboardPlacement, closeBigKeyboardNow, isBigKeyboardOpen, kbPageReady, kbRouteGone, setKbExit } from "./bigKeyboard";
 import { KB_OUT_MS } from "./kbStyle";
 import { createCloser } from "./kbModel";
 import { fxStyle } from "./fx";
@@ -71,10 +71,11 @@ export const BigKeyboardPage: FC = () => {
     return undefined;
   }, [stale]);
   useEffect(() => { if (stale) return undefined; kbNote("teclado grande: abierto"); qamEvent("kb.abre").catch(() => undefined); return () => { kbNote("teclado grande: cerrado"); qamEvent("kb.cierra").catch(() => undefined); }; }, []);
+  const place = useRef(bigKeyboardPlacement()).current;
   if (stale) return <div />;
   return (
-    <div ref={hooked} style={{ position: "fixed", inset: `0 0 ${reserve}px 0`, background: "transparent", display: "flex", flexDirection: "column", justifyContent: "flex-end" }}>
-      <PanelKeyboard onClose={() => { closer.request(); }} closing={closing} lite={lite} pre={pre} />
+    <div ref={hooked} style={{ position: "fixed", inset: `0 0 ${place.top ? 0 : reserve}px 0`, background: "transparent", display: "flex", flexDirection: "column", justifyContent: place.top ? "flex-start" : "flex-end" }}>
+      <PanelKeyboard onClose={() => { closer.request(); }} closing={closing} lite={lite} pre={pre} top={place.top} compact={place.compact} />
     </div>
   );
 };

@@ -65,6 +65,14 @@ export const KB_CSS = `
 .qk.qk-pop { animation: qkPress 200ms ease-out; }
 @keyframes qkPress { 0% { transform: scale(1); } 35% { transform: scale(.93); } 100% { transform: scale(1); } }
 
+/* arriba: cuando se tocó un texto de la mitad de abajo */
+.qk-wrap.qk-top { border-radius: 0 0 22px 22px; box-shadow: 0 10px 30px rgba(0,0,0,.5), inset 0 -1px 0 rgba(255,255,255,.07); animation-name: qkInTop; }
+.qk-wrap.qk-top.qk-out { animation-name: qkOutTop; }
+@keyframes qkInTop { from { transform: translateY(-36px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes qkOutTop { from { transform: none; opacity: 1; } to { transform: translateY(-36px); opacity: 0; } }
+/* compacto: texto en el centro de la pantalla (así queda aire alrededor) */
+.qk-compact .qk { height: ${KB_KEY_H - 6}px !important; }
+
 .qk-lite, .qk-lite * { animation: none !important; transition: none !important; }
 `;
 

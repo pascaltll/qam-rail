@@ -58,7 +58,7 @@ function pop(el: unknown): void {
   } catch { /* nada */ }
 }
 
-export const PanelKeyboard: FC<{ notify?: (t: string) => void; onClose?: () => void; closing?: boolean; lite?: boolean; pre?: boolean }> = ({ notify, onClose, closing, lite, pre }) => {
+export const PanelKeyboard: FC<{ notify?: (t: string) => void; onClose?: () => void; closing?: boolean; lite?: boolean; pre?: boolean; top?: boolean; compact?: boolean }> = ({ notify, onClose, closing, lite, pre, top, compact }) => {
   const [st, setSt] = useState<KbState>(INITIAL);
   const stRef = useRef<KbState>(INITIAL);
   const rootEl = useRef<HTMLDivElement | null>(null);
@@ -119,7 +119,7 @@ export const PanelKeyboard: FC<{ notify?: (t: string) => void; onClose?: () => v
       onCancel={onClose ? (e: CustomEvent) => { e.stopPropagation(); onClose(); } : undefined} onCancelActionDescription={onClose ? "Cerrar teclado" : undefined}
       {...({ onButtonDown: (e: { detail?: { button?: number } }) => padRef.current(e), ref: rootEl } as Record<string, unknown>)}
       flow-children="column"
-      className={`qk-wrap${pre ? " qk-pre" : ""}${closing ? " qk-out" : ""}${lite ? " qk-lite" : ""}`}
+      className={`qk-wrap${pre ? " qk-pre" : ""}${closing ? " qk-out" : ""}${lite ? " qk-lite" : ""}${top ? " qk-top" : ""}${compact ? " qk-compact" : ""}`}
       style={vars as Record<string, string>}>
       <style>{KB_CSS}</style>
       <Focusable className="qk-bar" flow-children="row">

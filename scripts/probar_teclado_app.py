@@ -2,7 +2,7 @@
 """¿Por qué no llegan las teclas a una app? Abre en Edge una página local con un cuadro de texto, envía teclas de varias formas (con el mismo
 código XTest que QAM) y la página dice qué recibió. Solo escribe texto de prueba; no lee nada de lo que escribe el usuario.
 
-    python3 scripts/probar_teclado_app.py [id_flatpak]     (por defecto com.microsoft.Edge; la app debe estar delante)
+    [QAM_APP=id_flatpak] python3 scripts/probar_teclado_app.py     (por defecto com.microsoft.Edge; la app debe estar delante)
 """
 from __future__ import annotations
 
@@ -20,7 +20,8 @@ import qam_pad as q  # noqa: E402
 
 DISPLAY = ":0"
 TITLE = "QAM-prueba-teclado"
-APP = sys.argv[1] if len(sys.argv) > 1 else "com.microsoft.Edge"
+APP = __import__("os").environ.get("QAM_APP", "com.microsoft.Edge")   # QAM_APP=org.mozilla.firefox para Firefox
+WM_CLASS = "firefox" if "firefox" in APP.lower() else "microsoft-edge"
 PAGE = """<!doctype html><meta charset=utf-8><title>%s</title>
 <body style="margin:0;background:#123"><textarea id=t autofocus style="width:100vw;height:100vh;font-size:48px;border:0"></textarea>
 <script>
@@ -80,7 +81,7 @@ def app_in_front() -> bool:
     """¿gamescope tiene delante a Edge, sin la capa de Steam encima?"""
     ids = set()
     for wid, name in windows():
-        if "microsoft-edge" in name.lower():
+        if f'"{WM_CLASS}"' in name.lower():
             ids |= set(re.findall(r"= (\d+)", run("xprop", "-id", hex(wid), "STEAM_GAME")))
     front = re.findall(r"= (\d+)", run("xprop", "-root", "GAMESCOPE_FOCUSED_APP"))
     steam = steam_window()

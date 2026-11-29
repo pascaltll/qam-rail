@@ -20,7 +20,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import probar_teclado_app as t  # noqa: E402
 
-APP = "com.microsoft.Edge"
+APP = t.APP
 CFG = Path.home() / "homebrew/settings/qam-rail-dev/touch-scroll.json"
 SECONDS = 40
 ROWS = "".join(f"<p>Fila {i}: pellizca para acercar y alejar, y arrastra con un dedo.</p>" for i in range(1, 121))
@@ -72,10 +72,10 @@ def set_mode(v: str) -> None:
 
 def main() -> None:
     end = time.time() + 480
-    print("esperando a que Edge esté delante, con el panel y el teclado cerrados…", flush=True)
+    print("esperando a que la app esté delante, con el panel y el teclado cerrados…", flush=True)
     while not t.app_in_front():
         if time.time() > end:
-            sys.exit("Edge no llegó a estar delante.")
+            sys.exit("La app no llegó a estar delante.")
         time.sleep(1)
     time.sleep(2)
     srv = ThreadingHTTPServer(("127.0.0.1", 0), H)
