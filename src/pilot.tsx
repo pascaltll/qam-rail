@@ -15,6 +15,7 @@ import { BYPASS_MS, decide } from "./pilotLogic";
 import { guardNavigation } from "./navGuard";
 import { markClosed, markCloseReason, markOpenStart } from "./perfLog";
 import { desktopOverlay, qamEvent } from "./qamDesktop";
+import { yieldToPanel } from "./bigKeyboard";
 import { watchErrors } from "./errorWatch";
 import { dismissKeyboard, inputFocused } from "./keyboard";
 
@@ -33,6 +34,10 @@ interface PanelProps {
 
 const PilotPanel: FC<PanelProps> = ({ closeModal, onClosed, onNative, hooks }) => {
   useEffect(() => {
+    // Con el teclado grande puesto, el panel quedaba oculto tras él: se cierra el teclado y se vuelve a abrir el panel.
+    // El panel es un modal propio: se cierra con su closeModal; al reabrir, OpenQuickAccessMenu está interceptado y vuelve a abrir el nuestro.
+    const close = () => { markCloseReason("teclado grande puesto: se cierra antes"); closeModal?.(); };
+    if (yieldToPanel({ close, open: () => (Navigation.OpenQuickAccessMenu as () => void)() })) return undefined;
     // Con una app de escritorio abierta, la interfaz de Steam (el panel) se dibuja por encima de ella.
     desktopOverlay(true, "panel").catch(() => undefined);
     qamEvent("panel.abre").catch(() => undefined);

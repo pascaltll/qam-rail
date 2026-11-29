@@ -76,8 +76,34 @@ export function closeBigKeyboardNow(): void {
   setTimeout(goBack, 400);
 }
 
+let afterGone: (() => void) | null = null;
+const GONE_FALLBACK_MS = 2000;
+const GONE_SETTLE_MS = 150;
+
+/** Se abrió el QAM con el teclado grande puesto. La pantalla del teclado oculta todo lo que Steam pinta alrededor, también el panel, y al cerrarla
+ *  después Steam volvía a su página anterior tapando la app (Ally, 29-nov). Como en Android: primero se va el teclado y después se abre el panel.
+ *  Devuelve true si había teclado (el que llama no debe seguir). */
+export function yieldToPanel(menus: { close(): void; open(): void }): boolean {
+  if (!shown) return false;
+  let done = false;
+  const reopen = (): void => {
+    if (done) return;
+    done = true;
+    afterGone = null;
+    setTimeout(() => { try { menus.open(); } catch { /* el usuario puede volver a pulsar */ } }, GONE_SETTLE_MS);
+  };
+  try { menus.close(); } catch { /* nada */ }
+  afterGone = reopen;
+  closeBigKeyboard();
+  setTimeout(reopen, GONE_FALLBACK_MS);
+  return true;
+}
+
 /** La ruta desapareció por su cuenta (Steam navegó a otra página): se anota como cerrado y se baja el overlay, sin volver atrás. */
 export function kbRouteGone(): void {
+  const gone = afterGone;
+  afterGone = null;
+  gone?.();
   if (!shown) return;
   shown = false;
   overlayUp = false;

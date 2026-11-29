@@ -1,5 +1,8 @@
 # Cambios
 
+## dev.152
+- **El botón QAM no mostraba el panel con el teclado grande abierto, y al cerrar el teclado Edge quedaba detrás del Vault (`src/bigKeyboard.ts`, `src/pilot.tsx`).** El panel sí se abría, oculto por el escudo del teclado; al irse el teclado, Steam volvía a su página anterior bajo el panel. Ahora se cierra primero el teclado y después se abre el panel. Sin confirmar en la Ally.
+
 ## dev.151
 - **Steam quedaba tapando las apps tras abrir el QAM con el teclado abierto (`main.py`, `qam_event`).** El teclado soltaba la capa, pero su pantalla tardaba en irse; el vigilante la veía «sin overlay», la volvía a pedir a nombre del teclado y ya nadie la soltaba (timeline 11:04:25–11:05:30: `overlay.sigue` en cada cierre del panel). Ahora al desaparecer la pantalla del teclado se suelta siempre. Fallo anterior a dev.150. Sin confirmar en la Ally.
 - **La entrada rápida de dev.150 queda apagada por defecto** hasta probarla con ese caso. Carlos vio el teclado aparecer bien con ella; no se llegó a medir.
