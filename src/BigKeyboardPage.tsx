@@ -71,11 +71,11 @@ export const BigKeyboardPage: FC = () => {
     return undefined;
   }, [stale]);
   useEffect(() => { if (stale) return undefined; kbNote("teclado grande: abierto"); qamEvent("kb.abre").catch(() => undefined); return () => { kbNote("teclado grande: cerrado"); qamEvent("kb.cierra").catch(() => undefined); }; }, []);
-  const place = useRef(bigKeyboardPlacement()).current;
+  const [place, setPlace] = useState(bigKeyboardPlacement);   // se decide al abrir; el botón Subir/Bajar lo cambia
   if (stale) return <div />;
   return (
     <div ref={hooked} style={{ position: "fixed", inset: `0 0 ${place.top ? 0 : reserve}px 0`, background: "transparent", display: "flex", flexDirection: "column", justifyContent: place.top ? "flex-start" : "flex-end" }}>
-      <PanelKeyboard onClose={() => { closer.request(); }} closing={closing} lite={lite} pre={pre} top={place.top} compact={place.compact} />
+      <PanelKeyboard onClose={() => { closer.request(); }} closing={closing} lite={lite} pre={pre} top={place.top} compact={place.compact} onMove={() => setPlace((p) => ({ ...p, top: !p.top }))} />
     </div>
   );
 };

@@ -58,7 +58,7 @@ function pop(el: unknown): void {
   } catch { /* nada */ }
 }
 
-export const PanelKeyboard: FC<{ notify?: (t: string) => void; onClose?: () => void; closing?: boolean; lite?: boolean; pre?: boolean; top?: boolean; compact?: boolean }> = ({ notify, onClose, closing, lite, pre, top, compact }) => {
+export const PanelKeyboard: FC<{ notify?: (t: string) => void; onClose?: () => void; closing?: boolean; lite?: boolean; pre?: boolean; top?: boolean; compact?: boolean; onMove?: () => void }> = ({ notify, onClose, closing, lite, pre, top, compact, onMove }) => {
   const [st, setSt] = useState<KbState>(INITIAL);
   const stRef = useRef<KbState>(INITIAL);
   const rootEl = useRef<HTMLDivElement | null>(null);
@@ -130,6 +130,7 @@ export const PanelKeyboard: FC<{ notify?: (t: string) => void; onClose?: () => v
         <div className="qk-legend" aria-hidden="true">
           {LEGEND.map(([g, c, t]) => <span className="qk-lg" key={g}><i className={`qk-gl ${c}`}>{g}</i>{t}</span>)}
         </div>
+        {onMove && <DialogButton className="qk qk-act qk-close" data-qk="move" onClick={onMove}>{top ? "↓ Bajar" : "↑ Subir"}</DialogButton>}
         {onClose && <DialogButton className="qk qk-act qk-close" data-qk="close" onClick={onClose}>✕ Cerrar</DialogButton>}
       </Focusable>
       <Focusable className="qk-body" key={st.page} flow-children="column">

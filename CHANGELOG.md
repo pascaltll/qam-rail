@@ -1,5 +1,10 @@
 # Cambios
 
+## dev.148
+- **Zoom + y Zoom − de la página «Más» no hacían nada (`main.py`, `desktop_key`).** Con Ctrl solo se aceptaban letras y números, así que `=` y `-` se rechazaban, y como no se daba motivo el teclado decía «sin respuesta» (8 casos en la Ally, 29-nov).
+- **Botón «↑ Subir / ↓ Bajar» en el teclado grande**, para forzar la posición cuando la automática no conviene. Vale para esa apertura. Sin confirmar en la Ally.
+- Confirmado en la Ally (29-nov): posición automática y teclado arriba (dev.146).
+
 ## dev.147
 - **Scroll fino también en Firefox (`main.py`, `_scroll_gain`).** Medido en la Ally con `QAM_APP=org.mozilla.firefox scripts/medir_scroll.py`: 6 clics movían 443 px para 204 px de dedo (2,2×); la rueda fina baja a pasos de menos de 1 px y 120 unidades avanzan 73,8 px a escala 2,0. Medido solo a escala 2,0; para otras se supone proporcional. Sin confirmar en la mano.
 - **Toque nativo en Firefox: no se activa.** `probar_toque_texto.py` acertó 21/42 (en Edge 40/48): con el toque nativo el cursor se quedaba en «texto» sobre zonas que no lo eran. La página sí se desplazaba. Pellizco sin medir.

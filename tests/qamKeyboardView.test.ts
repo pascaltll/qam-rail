@@ -258,3 +258,21 @@ describe("teclado grande: Intro cierra, como al buscar en el móvil", () => {
     expect(onClose).not.toHaveBeenCalled();
   });
 });
+
+describe("teclado grande: subirlo o bajarlo a mano", () => {
+  it("el botón dice hacia dónde va, llama a onMove y no escribe nada", async () => {
+    const onMove = vi.fn();
+    await mount({ onClose: vi.fn(), onMove, top: false });
+    expect(btn("move").textContent).toContain("Subir");
+    await click("move");
+    expect(onMove).toHaveBeenCalledTimes(1);
+    expect(key).not.toHaveBeenCalled();
+  });
+  it("arriba ofrece bajar; en el panel (sin onMove) no sale", async () => {
+    await mount({ onMove: vi.fn(), top: true });
+    expect(btn("move").textContent).toContain("Bajar");
+    act(() => root?.unmount()); host.remove();
+    await mount();
+    expect(btn("move")).toBeNull();
+  });
+});

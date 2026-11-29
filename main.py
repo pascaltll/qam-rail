@@ -1622,7 +1622,8 @@ class Plugin:
             def _run() -> bool:   # en un hilo: las pausas no deben parar el bucle del mando y el táctil
                 good = True
                 if mm:
-                    name = qam_pad.NAMED_KEYS.get(str(key)) if key else (str(text) if text and len(str(text)) == 1 and str(text).isascii() and str(text).isalnum() else None)
+                    # con Ctrl: letras, números y los signos del zoom, que X nombra con palabras
+                    name = qam_pad.NAMED_KEYS.get(str(key)) if key else {"=": "equal", "-": "minus", "+": "plus"}.get(str(text)) or (str(text) if text and len(str(text)) == 1 and str(text).isascii() and str(text).isalnum() else None)
                     if name:
                         x.key("+".join([*mm, name]), gap=GAP)
                     else:
@@ -1647,7 +1648,7 @@ class Plugin:
                 self._kx_n = n + 1
                 what = (f"{'+'.join(mm)}+" if mm else "") + (str(key) if key else f"{len(str(text or ''))} carácter(es)")
                 self._tag_log(f"  tecla {what} → ventana {hex(wid)} ok={ok} foco={hex(fw)}")  # el contenido escrito no se guarda: podría ser una contraseña
-            return {"ok": ok, "wid": hex(wid), "error": None}
+            return {"ok": ok, "wid": hex(wid), "error": None if ok else "esa tecla no se puede enviar"}
         except Exception as e:  # noqa: BLE001
             self._kx_close()
             return {"ok": False, "error": str(e)[:100]}
