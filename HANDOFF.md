@@ -99,3 +99,4 @@ Estado al pasar el trabajo del chat de claude.ai a Claude Code en la propia Ally
 3. VPN: voz y partidas directas, y no cortar conexiones durante una llamada (`~/.local/bin/vpn`, fuera del repo).
 4. Publicar la estable 0.54 cuando la dev lleve unos días en uso.
 - **Aplazado:** «jugar juntos» (invitar / unirse) y llamadas, hasta que el otro PC de Carlos haga llamadas.
+- 29-nov, revisión de Apariencia (capturas en la Ally): el ajuste «Esquinas» no cambia fichas ni botones (siguen en 20/14 px con «rectas»; solo cambia las tarjetas); descripciones de OLED y Cristal cortadas; «Modo eficiencia del tema» se muestra aunque ningún tema lo traiga; Papel (claro) se ve bien en Inicio, Energía y Pantalla (Social y chat sin revisar). Propuestas a la espera de Carlos.
