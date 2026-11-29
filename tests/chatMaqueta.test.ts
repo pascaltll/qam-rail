@@ -19,7 +19,7 @@ vi.mock("../src/social", async (orig) => {
   return {
     ...m,
     readFriendById: () => friend, isTyping: () => true, activate: vi.fn(), deactivate: vi.fn(), chatOpened: () => () => {}, typing: vi.fn(),
-    messages: () => [{ key: "1", mine: false, text: "¿jugamos?", raw: "¿jugamos?", at, author: 2 }, { key: "2", mine: true, text: "voy", raw: "voy", at: at + 60, author: 1 }],
+    messages: () => [{ key: "1", mine: false, text: "¿jugamos?", raw: "¿jugamos?", at, author: 2 }, { key: "2", mine: true, text: "voy", raw: "voy", at: at + 60, author: 1 }, { key: "3", mine: false, text: "🖼 Imagen", raw: '[sticker type="Lunar2020PigInABlanket" limit="0"][/sticker]', at: at + 90, author: 2 }],
     voice: { ...m.voice, canCall: () => true },
     together: { ...m.together, available: () => true },
   };
@@ -33,8 +33,10 @@ describe("columna de chat", () => {
     document.body.appendChild(box);
     const root = createRoot(box);
     await act(async () => { root.render(h(FriendColumn, { accountId: 1, game: { liveAppid: 550, name: "Left 4 Dead 2" } as never, notify: () => undefined, onClose: () => undefined, onProfile: () => undefined })); });
+    expect(box.querySelector('img[alt="sticker"]')?.getAttribute("src")).toContain("/economy/sticker/Lunar2020PigInABlanket");
     const labels = [...box.querySelectorAll("button[aria-label]")].map((b) => b.getAttribute("aria-label"));
-    expect(labels).toEqual(["Perfil", "Llamar", "Invitar a Left 4 Dead 2", "Enviar"]);
+    expect(labels).toEqual(["Llamar", "Invitar a Left 4 Dead 2", "Perfil", "Enviar"]);
+    expect(box.textContent).not.toContain("Un momento");   // sin respuestas predeterminadas
     const dir = (globalThis as unknown as { process?: { env?: Record<string, string | undefined> } }).process?.env?.MENU_MAQUETA;
     if (dir) {
       const { mkdirSync, writeFileSync } = await import("node:fs" as string) as { mkdirSync: (d: string, o: object) => void; writeFileSync: (f: string, c: string) => void };

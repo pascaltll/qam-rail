@@ -2,7 +2,8 @@
 // negrita/cursiva/subrayado, codigo, citas y spoilers. [H] URLs del CDN de la comunidad de Steam.
 import type { ReactNode } from "react";
 
-const CDN = "https://community.cloudflare.steamstatic.com/economy";
+// El servidor «community.cloudflare» respondía con una redirección a este (medido 29-nov): un viaje de más en cada imagen.
+const CDN = "https://community.steamstatic.com/economy";
 export const emoticonUrl = (name: string) => `${CDN}/emoticon/${encodeURIComponent(name.replace(/:/g, ""))}`;
 export const stickerUrl = (name: string) => `${CDN}/sticker/${encodeURIComponent(name)}`;
 
@@ -32,7 +33,7 @@ export function renderBB(raw: string, keyPrefix = "b"): ReactNode[] {
         break;
       case "sticker": {
         const t = attr(args, "type") ?? inner;
-        out.push(<img key={k} src={stickerUrl(t)} alt="sticker" style={{ width: 96, height: 96, display: "block" }} />);
+        out.push(<img key={k} src={stickerUrl(t)} alt="sticker" style={{ width: 96, height: 96, display: "block", borderRadius: 12, background: "rgba(255,255,255,0.05)" }} />);
         break;
       }
       case "img": {

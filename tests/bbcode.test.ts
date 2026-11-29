@@ -10,7 +10,7 @@ describe("mensajes de Steam (BBCode)", () => {
   it("emoticonos y stickers como imagen del CDN de Steam", () => {
     const a = html("hola [emoticon]steamhappy[/emoticon]!");
     expect(a).toContain("hola ");
-    expect(a).toContain('src="https://community.cloudflare.steamstatic.com/economy/emoticon/steamhappy"');
+    expect(a).toContain('src="https://community.steamstatic.com/economy/emoticon/steamhappy"');
     expect(a).toContain("!");
     expect(html('[sticker type="Sticker_Chicken" limit="0"][/sticker]')).toContain("/economy/sticker/Sticker_Chicken");
   });

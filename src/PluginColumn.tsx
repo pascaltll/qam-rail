@@ -29,8 +29,8 @@ class Guard extends Component<{ onFail: () => void; children: ReactNode }, { err
  */
 export const SideColumn: FC<{
   title: ReactNode; subtitle?: ReactNode; onClose: () => void; onFail?: () => void; focusKey: string;
-  focusSelector?: string; children: ReactNode; bodyStyle?: CSSProperties;
-}> = ({ title, subtitle, onClose, onFail, focusKey, focusSelector, children, bodyStyle }) => {
+  focusSelector?: string; children: ReactNode; bodyStyle?: CSSProperties; actions?: ReactNode;
+}> = ({ title, subtitle, onClose, onFail, focusKey, focusSelector, children, bodyStyle, actions }) => {
   const root = useRef<HTMLDivElement | null>(null);
   const navRef = useRef<{ TakeFocus?: () => void } | null>(null);
   useEffect(() => {
@@ -65,7 +65,7 @@ export const SideColumn: FC<{
           <div style={{ fontSize: 15, fontWeight: 700, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{title}</div>
           {subtitle && <div style={{ fontSize: 12, color: COLORS.muted, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{subtitle}</div>}
         </div>
-        <div style={{ fontSize: 11, color: COLORS.muted, whiteSpace: "nowrap" }}>B cierra</div>
+        {actions ?? <div style={{ fontSize: 11, color: COLORS.muted, whiteSpace: "nowrap" }}>B cierra</div>}
         {/* zona de toque de 48 px (regla del skill diseno); el margen negativo deja el círculo de 30 px donde estaba */}
         <div role="button" data-qr-close="1" aria-label="Cerrar columna" onClick={onClose}
           style={{ width: 48, height: 48, margin: -9, display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", flexShrink: 0 }}>

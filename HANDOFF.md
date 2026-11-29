@@ -87,3 +87,4 @@ Estado al pasar el trabajo del chat de claude.ai a Claude Code en la propia Ally
 - 29-nov (dev.154, empaquetada, sin instalar): entrada rápida retirada (pegaba el teclado, 2/2). Velocidad de apertura queda como estaba. La salida de emergencia de dev.153 no se vio actuar a tiempo en la 2.ª medición (sin confirmar). Siguiente acordado con Carlos: secciones sociales del QAM (amigos, chat, notificaciones, juego con amigos), diseñar antes de programar.
 - 29-nov: inventario y propuesta de la sección Social en `docs/social-propuesta.md` (sin decidir).
 - 29-nov (dev.155, empaquetada, sin instalar): chat con botones estilo Steam. Siguiente: selector de stickers y emoticonos (envío ya comprobado).
+- 29-nov (dev.156, empaquetada, sin instalar): chat con cabecera nueva, sin respuestas rápidas, historial que se vuelve a pedir y stickers desde el CDN directo. Carlos dice que los stickers no se renderizan: comprobar en el DOM con el chat abierto tras instalar.

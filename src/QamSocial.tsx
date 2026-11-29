@@ -14,7 +14,7 @@ import { SideColumn } from "./PluginColumn";
 import { Card, Label, Shortcut, small } from "./QamSections";
 import {
   friendsCached, friendsSig, invalidateFriends, msgsSig, readFriendById, unreadCount, voiceBusy, activateRoom, deactivateRoom, roomMessages, sendRoom,
-  Persona, QUICK_REPLIES, activate, chatIsOpen, chatOpened, deactivate, groupFriends, isTyping, joinVoice, me, typing as sendTyping, messages, readGroups, recentChats, send, setMyState,
+  Persona, activate, chatIsOpen, chatOpened, deactivate, groupFriends, isTyping, joinVoice, me, typing as sendTyping, messages, readGroups, recentChats, send, setMyState,
   stateColor, statusText, together, unreadTotal, voice, voiceState, type Friend, type Group,
 } from "./social";
 import { nextPaint, record } from "./perfLog";
@@ -369,12 +369,6 @@ const ChatView: FC<{
         {typingName && <div style={{ ...small, fontStyle: "italic" }}>{typingName} está escribiendo…</div>}
       </div>
       <div style={{ padding: "8px 12px 12px", display: "flex", flexDirection: "column", gap: 6, flexShrink: 0, borderTop: `1px solid ${COLORS.track}` }}>
-        <Focusable style={{ display: "flex", gap: 6, overflowX: "auto" }} flow-children="row">
-          {QUICK_REPLIES.map((q, i) => (
-            <DialogButton key={q} data-qr="item" {...(i === 0 ? { "data-qr-first": "1" } : {})} onClick={() => doSend(q)}
-              style={{ minWidth: 0, width: "auto", flexShrink: 0, height: 30, padding: "0 12px", borderRadius: 15, fontSize: 12, fontWeight: 600 }}>{q}</DialogButton>
-          ))}
-        </Focusable>
         <Focusable style={{ display: "flex", gap: 8, alignItems: "center" }} flow-children="row">
           <div style={{ flexGrow: 1, minWidth: 0, border: `2px solid ${text.trim() ? COLORS.accent : COLORS.track}`, borderRadius: 12, background: COLORS.card, padding: "0 4px" }}
             // El Enter del teclado no debe subir al modal (lo cerraria): se envia aqui y se para.
@@ -424,17 +418,24 @@ export const FriendColumn: FC<{
   if (!f) return <SideColumn title="Amigo" onClose={onClose} focusKey={`friend:${accountId}`}><div style={{ padding: 14, ...small }}>No se encontró a este amigo.</div></SideColumn>;
   const canCall = voice.canCall(accountId);
   return (
-    <SideColumn title={<span style={{ display: "flex", alignItems: "center", gap: 8 }}><Avatar f={f} status={f} size={26} />{f.name}</span>}
-      subtitle={statusText(f)} onClose={onClose} focusKey={`friend:${accountId}`} focusSelector="[data-qr-first]"
-      bodyStyle={{ display: "flex", flexDirection: "column", overflow: "hidden" }}>
-      <Focusable style={{ display: "flex", gap: 8, justifyContent: "flex-end", padding: "0 14px 8px", borderBottom: `1px solid ${COLORS.track}` }} flow-children="row">
-        <ActionButton icon={CHAT_ICON.more} label="Perfil" onClick={() => onProfile(f.steam64)} />
+    <SideColumn onClose={onClose} focusKey={`friend:${accountId}`} focusSelector="[data-qr-send]" bodyStyle={{ display: "flex", flexDirection: "column", overflow: "hidden" }}
+      // Cabecera como la de Steam: foto, nombre y estado a la izquierda; las acciones a la derecha, junto a cerrar.
+      title={<span style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
+        <Avatar f={f} status={f} size={36} />
+        <span style={{ display: "flex", flexDirection: "column", minWidth: 0, lineHeight: "17px" }}>
+          <span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>{f.name}</span>
+          <span style={{ fontSize: 12, fontWeight: 500, color: COLORS.muted, overflow: "hidden", textOverflow: "ellipsis" }}>{statusText(f)}</span>
+        </span>
+      </span>}
+      actions={<Focusable style={{ display: "flex", gap: 6, flexShrink: 0, marginRight: 6 }} flow-children="row">
         {canCall && <ActionButton icon={f.voice ? CHAT_ICON.hangUp : CHAT_ICON.voice} tone={f.voice ? "danger" : "plain"} label={f.voice ? "Colgar" : "Llamar"}
           onClick={() => { if (!voice.toggleCall(accountId)) notify("No se pudo iniciar la llamada"); }} />}
         {game && together.available() && f.state !== Persona.Offline && (
           <ActionButton icon={CHAT_ICON.invite} label={`Invitar a ${game.name}`} onClick={() => { void together.invite(f.steam64, String(game.liveAppid)).then((ok) => notify(ok ? `Invitación a ${game.name} enviada` : "No se pudo invitar")); }} />
         )}
-      </Focusable>
+        <ActionButton icon={CHAT_ICON.more} label="Perfil" onClick={() => onProfile(f.steam64)} />
+      </Focusable>}>
+      <div style={{ height: 1, background: COLORS.track, flexShrink: 0 }} />
       <ChatView msgs={msgs} typingName={typing ? f.name : null} placeholder={`Mensaje para ${f.name}`} empty="Todavía no hay mensajes. Saluda 👋"
         onTyping={() => sendTyping(accountId)}
         onSend={async (t) => {

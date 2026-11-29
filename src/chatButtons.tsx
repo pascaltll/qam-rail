@@ -19,8 +19,8 @@ export const ActionButton: FC<{ icon: string; label: string; onClick: () => void
   return (
     <DialogButton data-qr="item" {...(first ? { "data-qr-action": "1" } : {})} {...({ "aria-label": label, title: label } as object)} onClick={onClick}
       onGamepadFocus={() => setF(true)} onGamepadBlur={() => setF(false)}
-      style={{ ...box, width: 48, height: 40, background: tone === "danger" ? "#a8323a" : COLORS.card, ...focusRing(f) }}>
-      <Icon d={icon} size={22} color={tone === "danger" ? "#fff" : COLORS.text} />
+      style={{ ...box, width: 40, height: 36, background: tone === "danger" ? "#a8323a" : COLORS.card, ...focusRing(f) }}>
+      <Icon d={icon} size={20} color={tone === "danger" ? "#fff" : COLORS.text} />
     </DialogButton>
   );
 };

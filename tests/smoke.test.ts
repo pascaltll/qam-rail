@@ -486,8 +486,7 @@ describe("QamApp (humo)", () => {
     expect(t).toContain("¿jugamos?");
     expect(t).toContain("vale");
     expect(t).toContain("está escribiendo");
-    await click(byText("👍"));
-    expect(chat.SendChatMessage).toHaveBeenCalledWith("👍");
+    expect(byText("👍")).toBeUndefined();
     expect(chat.LoadChatLogs).toHaveBeenCalled();
     expect(chat.OnActivate).toHaveBeenCalled();
     await click(host.querySelector('button[aria-label="Llamar"]') ?? undefined);
