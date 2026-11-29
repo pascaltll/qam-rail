@@ -1,5 +1,8 @@
 # Cambios
 
+## dev.157
+- **Efectos del chat (confeti, nieve, globos, fuegos…).** Antes salían como «✨ Efecto» sin animación. Ahora se muestran como en Steam («usó confeti» + «Repetir») y la animación la dibuja **el propio código de Steam** (`chat.m_chatRoomEffects`, `render()`) en una capa sobre los mensajes que no recibe toques. El mensaje es `[roomeffect type="…"]`; se envía con `/roomeffect <nombre>`. Sin confirmar en la Ally: que la animación se vea (depende de los estilos de Steam en esa ventana).
+
 ## dev.156
 - **Los stickers tardaban en aparecer (`src/bbcode.tsx`).** El servidor de imágenes usado redirigía a otro en cada petición: 5,5–7,7 s por sticker frente a 0,87 s en el directo (curl, 170 KB); dentro de Steam, sin caché, ~2,5 s frente a ~1,9 s. Ahora se pide al directo y se reserva su hueco mientras llega. El resto es la descarga (con la VPN en medio).
 - **Chat: se volvía a ver casi vacío (`src/social.ts`).** Steam descarga el historial de memoria y QAM solo lo pedía una vez; ahora se vuelve a pedir (como mucho cada 10 s).

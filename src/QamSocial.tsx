@@ -2,9 +2,10 @@
 // lo que necesita espacio (una conversacion, un grupo con sus salas de voz) se abre en la columna ancha de la izquierda.
 // Con una llamada activa, la barra de voz queda fija arriba en todas las secciones.
 import { ActionButton, CHAT_ICON, SendButton } from "./chatButtons";
+import { EFFECT_TEXT, EffectLayer, effectOf, replayEffect } from "./chatEffects";
 import { tickEvery } from "./ticker";
 import { DialogButton, Focusable, TextField } from "@decky/ui";
-import { memo, useEffect, useRef, useState, type CSSProperties, type FC, type ReactNode } from "react";
+import { memo, useCallback, useEffect, useRef, useState, type CSSProperties, type FC, type ReactNode } from "react";
 
 import type { RunningGame } from "./game";
 import { useVisible } from "./visible";
@@ -14,7 +15,7 @@ import { SideColumn } from "./PluginColumn";
 import { Card, Label, Shortcut, small } from "./QamSections";
 import {
   friendsCached, friendsSig, invalidateFriends, msgsSig, readFriendById, unreadCount, voiceBusy, activateRoom, deactivateRoom, roomMessages, sendRoom,
-  Persona, activate, chatIsOpen, chatOpened, deactivate, groupFriends, isTyping, joinVoice, me, typing as sendTyping, messages, readGroups, recentChats, send, setMyState,
+  Persona, activate, chatIsOpen, chatOpened, deactivate, groupFriends, isTyping, roomEffects, joinVoice, me, typing as sendTyping, messages, readGroups, recentChats, send, setMyState,
   stateColor, statusText, together, unreadTotal, voice, voiceState, type Friend, type Group,
 } from "./social";
 import { nextPaint, record } from "./perfLog";
@@ -304,11 +305,21 @@ const fmtTime = (at: number) => { try { return new Date(at * 1000).toLocaleTimeS
 type ChatMsg = { key: string; mine: boolean; text: string; at: number; author_name?: string; raw?: string };
 
 /** Burbujas del chat. Memo: escribir en el compositor no vuelve a pintar (ni a interpretar BBCode de) los 40 mensajes. */
-const MessageList = memo<{ msgs: ChatMsg[]; showAuthors?: boolean; empty: string }>(({ msgs, showAuthors, empty }) => (
+const MessageList = memo<{ msgs: ChatMsg[]; showAuthors?: boolean; empty: string; onReplay?: (type: string) => void }>(({ msgs, showAuthors, empty, onReplay }) => (
   <>
     {msgs.length === 0 && <div style={{ ...small, textAlign: "center", marginTop: 20 }}>{empty}</div>}
     {msgs.map((m, i) => {
       const showName = showAuthors && !m.mine && (i === 0 || msgs[i - 1].author_name !== m.author_name || msgs[i - 1].mine);
+      const fx = effectOf(m.raw ?? "");
+      if (fx) {
+        // Como Steam: una línea que dice qué pasó y un botón para volver a verlo.
+        return (
+          <div key={m.key} style={{ alignSelf: "center", display: "flex", alignItems: "center", gap: 8, fontSize: 12, fontStyle: "italic", color: COLORS.muted }}>
+            <span>{m.mine ? "Tú" : m.author_name ?? ""} {EFFECT_TEXT[fx] ?? "usó un efecto"}</span>
+            {onReplay && <DialogButton data-qr="item" onClick={() => onReplay(fx)} style={{ minWidth: 0, width: "auto", height: 30, padding: "0 12px", borderRadius: 10, fontSize: 12, fontWeight: 600 }}>Repetir</DialogButton>}
+          </div>
+        );
+      }
       return (
         <div key={m.key} style={{ alignSelf: m.mine ? "flex-end" : "flex-start", maxWidth: "84%", display: "flex", flexDirection: "column", gap: 2 }}>
           {showName && <div style={{ fontSize: 11, color: colorFor(m.author_name ?? ""), fontWeight: 700, marginLeft: 6 }}>{m.author_name}</div>}
@@ -329,8 +340,9 @@ const MessageList = memo<{ msgs: ChatMsg[]; showAuthors?: boolean; empty: string
  */
 const ChatView: FC<{
   msgs: ChatMsg[]; typingName?: string | null; showAuthors?: boolean; onSend: (t: string) => Promise<boolean>; onTyping?: () => void;
-  placeholder: string; empty: string;
-}> = ({ msgs, typingName, showAuthors, onSend, onTyping, placeholder, empty }) => {
+  placeholder: string; empty: string; effects?: () => unknown;
+}> = ({ msgs, typingName, showAuthors, onSend, onTyping, placeholder, empty, effects }) => {
+  const onReplay = useCallback((type: string) => { replayEffect(effects?.(), type); }, [effects]);
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
   // Mensajes propios recién enviados: se ven al momento («enviando…») hasta que Steam los devuelve en el historial.
@@ -363,10 +375,13 @@ const ChatView: FC<{
   };
   return (
     <>
+      <div style={{ position: "relative", flexGrow: 1, minHeight: 0, display: "flex", flexDirection: "column" }}>
+      {effects && <EffectLayer get={effects} />}
       <div ref={list} style={{ flexGrow: 1, minHeight: 0, overflowY: "auto", padding: "4px 14px", display: "flex", flexDirection: "column", gap: 6 }}
         onScroll={(e) => { const el = e.currentTarget; stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 48; }}>
-        <MessageList msgs={shown.length ? [...msgs, ...shown] : msgs} showAuthors={showAuthors} empty={empty} />
+        <MessageList msgs={shown.length ? [...msgs, ...shown] : msgs} showAuthors={showAuthors} empty={empty} onReplay={effects ? onReplay : undefined} />
         {typingName && <div style={{ ...small, fontStyle: "italic" }}>{typingName} está escribiendo…</div>}
+      </div>
       </div>
       <div style={{ padding: "8px 12px 12px", display: "flex", flexDirection: "column", gap: 6, flexShrink: 0, borderTop: `1px solid ${COLORS.track}` }}>
         <Focusable style={{ display: "flex", gap: 8, alignItems: "center" }} flow-children="row">
@@ -399,6 +414,7 @@ export const FriendColumn: FC<{
   const mSig = useRef(msgsSig(msgs));
   const setMsgs = (l: ReturnType<typeof messages>) => { const s2 = msgsSig(l); if (s2 !== mSig.current) { mSig.current = s2; setMsgsRaw(l); } };
   const [typing, setTyping] = useState(() => isTyping(accountId));
+  const getEffects = useCallback(() => roomEffects(accountId), [accountId]);
   useEffect(() => {
     const id = tickEvery(() => {
       const nf = readFriendById(accountId);
@@ -436,7 +452,7 @@ export const FriendColumn: FC<{
         <ActionButton icon={CHAT_ICON.more} label="Perfil" onClick={() => onProfile(f.steam64)} />
       </Focusable>}>
       <div style={{ height: 1, background: COLORS.track, flexShrink: 0 }} />
-      <ChatView msgs={msgs} typingName={typing ? f.name : null} placeholder={`Mensaje para ${f.name}`} empty="Todavía no hay mensajes. Saluda 👋"
+      <ChatView effects={getEffects} msgs={msgs} typingName={typing ? f.name : null} placeholder={`Mensaje para ${f.name}`} empty="Todavía no hay mensajes. Saluda 👋"
         onTyping={() => sendTyping(accountId)}
         onSend={async (t) => {
           const ok = await send(accountId, t);

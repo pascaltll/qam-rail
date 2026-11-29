@@ -216,6 +216,9 @@ export function messages(accountId: number, limit = 40): Message[] {
   })).filter((m) => m.text || m.raw);
 }
 
+/** Los efectos de sala de esta conversación (objeto de Steam), si los hay. */
+export const roomEffects = (accountId: number): unknown => friendChat(accountId, false)?.m_chatRoomEffects;
+
 export const isTyping = (accountId: number) => !!friendChat(accountId, false)?.m_bFriendIsTyping;
 
 /** [V] Abrir/cerrar la conversacion como lo hace Steam: OnActivate marca leido (y lo confirma al servidor). */

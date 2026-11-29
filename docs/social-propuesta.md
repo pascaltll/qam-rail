@@ -60,3 +60,6 @@ Uso real: jugar Left 4 Dead con amigos y hacer llamadas en el grupo de Steam. Im
 
 ### Chat: inspiración
 A Carlos le gusta la interfaz nueva de chat de Steam: usarla de referencia para el chat de QAM.
+
+### Efectos de sala (29-nov)
+Enviar: `/roomeffect <snow|confetti|goldfetti|snowball|firework|balloons>`. Llega como `[roomeffect type="…" limit="0"]`. `chat.m_chatRoomEffects` los encola (`AddRoomEffect(tipo)`) y cada uno trae `render()`. Las llamadas se retoman cuando Carlos confirme que su otro PC las hace.
