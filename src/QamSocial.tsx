@@ -2,7 +2,7 @@
 // lo que necesita espacio (una conversacion, un grupo con sus salas de voz) se abre en la columna ancha de la izquierda.
 // Con una llamada activa, la barra de voz queda fija arriba en todas las secciones.
 import { ActionButton, CHAT_ICON, SendButton } from "./chatButtons";
-import { EFFECT_TEXT, EffectLayer, effectOf, replayEffect } from "./chatEffects";
+import { EFFECT_TEXT, EffectLayer, asSent, effectOf, playSent, replayEffect } from "./chatEffects";
 import { tickEvery } from "./ticker";
 import { DialogButton, Focusable, TextField } from "@decky/ui";
 import { memo, useCallback, useEffect, useRef, useState, type CSSProperties, type FC, type ReactNode } from "react";
@@ -323,9 +323,9 @@ const MessageList = memo<{ msgs: ChatMsg[]; showAuthors?: boolean; empty: string
       return (
         <div key={m.key} style={{ alignSelf: m.mine ? "flex-end" : "flex-start", maxWidth: "84%", display: "flex", flexDirection: "column", gap: 2 }}>
           {showName && <div style={{ fontSize: 11, color: colorFor(m.author_name ?? ""), fontWeight: 700, marginLeft: 6 }}>{m.author_name}</div>}
-          <div style={isOnlyMedia(m.raw ?? "") ? { padding: 2 } : { padding: "7px 11px", borderRadius: 16, borderBottomRightRadius: m.mine ? 4 : 16, borderBottomLeftRadius: m.mine ? 16 : 4,
+          <div style={isOnlyMedia(asSent(m.raw ?? "")) ? { padding: 2 } : { padding: "7px 11px", borderRadius: 16, borderBottomRightRadius: m.mine ? 4 : 16, borderBottomLeftRadius: m.mine ? 16 : 4,
             background: m.mine ? COLORS.accent : COLORS.card, color: m.mine ? COLORS.onAccent : COLORS.text, fontSize: 13, lineHeight: "18px", wordBreak: "break-word" }}>
-            {m.raw ? renderBB(m.raw, m.key) : m.text}
+            {m.raw ? renderBB(asSent(m.raw), m.key) : m.text}
             <div style={{ fontSize: 10, opacity: 0.7, textAlign: "right", marginTop: 2 }}>{fmtTime(m.at)}</div>
           </div>
         </div>
@@ -371,7 +371,9 @@ const ChatView: FC<{
     setPending((l) => [...l, mine]);
     setText("");
     window.setTimeout(() => setPending((l) => l.filter((x) => x.key !== mine.key)), 12000);
-    void onSend(t).then((ok) => { if (!ok) { setPending((l) => l.filter((x) => x.key !== mine.key)); setText(t); } }).finally(() => setSending(false));
+    void onSend(t).then((ok) => {
+      if (ok) window.setTimeout(() => { playSent(effects?.(), t); }, 600);   // si Steam no lo animó solo
+      if (!ok) { setPending((l) => l.filter((x) => x.key !== mine.key)); setText(t); } }).finally(() => setSending(false));
   };
   return (
     <>

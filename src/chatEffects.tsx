@@ -7,14 +7,28 @@ export const EFFECT_TEXT: Record<string, string> = {
   firework: "lanzó fuegos artificiales", balloons: "lanzó globos",
 };
 
+/** Justo tras enviar, Steam guarda la orden («/sticker X») y solo después la convierte: se muestra ya como quedará (puro). */
+export const asSent = (raw: string): string => {
+  const m = /^\s*\/(sticker|roomeffect)\s+([\w-]+)\s*$/i.exec(raw ?? "");
+  return m ? `[${m[1].toLowerCase()} type="${m[2]}" limit="0"][/${m[1].toLowerCase()}]` : raw;
+};
+
 /** El tipo de efecto si el mensaje es uno (puro). */
-export const effectOf = (raw: string): string | null => /^\s*\[roomeffect[^\]]*\btype="?([\w-]+)/i.exec(raw ?? "")?.[1] ?? null;
+export const effectOf = (raw: string): string | null => /^\s*\[roomeffect[^\]]*\btype="?([\w-]+)/i.exec(asSent(raw ?? ""))?.[1] ?? null;
 
 type Running = { name?: string; timestamp?: number; render?: () => ReactNode };
 type Effects = { m_rgRunningEffects?: Running[]; AddRoomEffect?: (t: string) => void; UpdateRunningRoomEffects?: () => void };
 
 export function replayEffect(effects: unknown, type: string): boolean {
   try { const e = effects as Effects; if (!e?.AddRoomEffect) return false; e.AddRoomEffect(type); return true; } catch { return false; }
+}
+
+/** Tras enviar «/roomeffect X»: que se vea en tu chat, salvo que Steam ya lo tenga en marcha. */
+export function playSent(effects: unknown, text: string): boolean {
+  const type = effectOf(text);
+  if (!type) return false;
+  const running = (effects as Effects | undefined)?.m_rgRunningEffects ?? [];
+  return running.some((r) => r.name === type) ? false : replayEffect(effects, type);
 }
 
 /** Dibujos de los efectos en marcha. Nunca lanza: ante cualquier cosa rara, ninguno. */

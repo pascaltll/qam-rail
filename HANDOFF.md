@@ -90,3 +90,4 @@ Estado al pasar el trabajo del chat de claude.ai a Claude Code en la propia Ally
 - 29-nov (dev.156, empaquetada, sin instalar): chat con cabecera nueva, sin respuestas rápidas, historial que se vuelve a pedir y stickers desde el CDN directo. Carlos dice que los stickers no se renderizan: comprobar en el DOM con el chat abierto tras instalar.
 - 29-nov (dev.156 instalada): Carlos confirma historial y stickers renderizados («unos»: preguntado si falta alguno). Subido a GitHub.
 - 29-nov (dev.157, empaquetada, sin instalar): efectos del chat con el dibujo de Steam. Siguiente: selector de stickers, emoticonos y efectos.
+- 29-nov (dev.158, empaquetada): eco de /sticker y /roomeffect mostrado como quedará. Solo la cuenta que compró puede enviar; la de prueba solo ve.

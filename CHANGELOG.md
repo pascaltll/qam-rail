@@ -1,5 +1,8 @@
 # Cambios
 
+## dev.158
+- **Al enviar un sticker o efecto se veía el texto de la orden (`src/chatEffects.tsx`).** Steam guarda «/sticker X» / «/roomeffect X» y lo convierte después; ahora se muestra ya convertido, y si Steam no anima tu propio efecto lo pone QAM (sin duplicar). Solo las cuentas que tienen esos artículos pueden enviarlos (Carlos, 29-nov). Sin confirmar en la Ally.
+
 ## dev.157
 - **Efectos del chat (confeti, nieve, globos, fuegos…).** Antes salían como «✨ Efecto» sin animación. Ahora se muestran como en Steam («usó confeti» + «Repetir») y la animación la dibuja **el propio código de Steam** (`chat.m_chatRoomEffects`, `render()`) en una capa sobre los mensajes que no recibe toques. El mensaje es `[roomeffect type="…"]`; se envía con `/roomeffect <nombre>`. Sin confirmar en la Ally: que la animación se vea (depende de los estilos de Steam en esa ventana).
 
