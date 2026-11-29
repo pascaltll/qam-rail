@@ -236,19 +236,23 @@ class Plugin:
         return cfg
 
     def _scroll_gain(self, x) -> float:
-        """Unidades de rueda fina por píxel de dedo para la app de delante (0 = clics de siempre). Solo Chromium/Edge, que es lo medido: una unidad
-        avanza `escala` píxeles, así que con 1/escala la página sigue al dedo. En touch-scroll.json: «fine»: false la apaga y «speed» la acelera."""
+        """Unidades de rueda fina por píxel de dedo para la app de delante (0 = clics de siempre). Solo lo medido: en Chromium/Edge una unidad avanza
+        `escala` píxeles; en Firefox, `escala`/3,25. Con la inversa la página sigue al dedo. En touch-scroll.json: «fine»: false la apaga y «speed» la acelera."""
         cfg = self._touch_file()
         if qam_desktop is None or not cfg.get("fine", True):
             return 0.0
         key = self._front_key(self._front_wid(x))
-        if not key or not qam_desktop.CHROMIUM_RE.search(key):
+        if qam_desktop.CHROMIUM_RE.search(key or ""):
+            per_scale = 1.0
+        elif "firefox" in (key or "").lower():
+            per_scale = 3.25   # 120 unidades = 73,8 px a escala 2,0
+        else:
             return 0.0
         try:
             speed = min(4.0, max(0.3, float(cfg.get("speed", 1.0))))
         except (TypeError, ValueError):
             speed = 1.0
-        return speed / qam_desktop.clean_opts(self._desk_opts().get(key))["scale"]
+        return speed * per_scale / qam_desktop.clean_opts(self._desk_opts().get(key))["scale"]
 
     def _touch_native(self, x) -> bool:
         """¿La app de delante es un Chromium/Edge con «Toque nativo» encendido? (solo ahí está medido)."""

@@ -1,5 +1,9 @@
 # Cambios
 
+## dev.147
+- **Scroll fino también en Firefox (`main.py`, `_scroll_gain`).** Medido en la Ally con `QAM_APP=org.mozilla.firefox scripts/medir_scroll.py`: 6 clics movían 443 px para 204 px de dedo (2,2×); la rueda fina baja a pasos de menos de 1 px y 120 unidades avanzan 73,8 px a escala 2,0. Medido solo a escala 2,0; para otras se supone proporcional. Sin confirmar en la mano.
+- **Toque nativo en Firefox: no se activa.** `probar_toque_texto.py` acertó 21/42 (en Edge 40/48): con el toque nativo el cursor se quedaba en «texto» sobre zonas que no lo eran. La página sí se desplazaba. Pellizco sin medir.
+
 ## dev.146
 - **El teclado grande ya no tapa el campo tocado.** Si tocas un texto de la mitad de abajo sale **arriba**; en la franja central sale **compacto** (teclas 6 px más bajas) hacia el lado contrario, dejando siempre unos 40 px. Desde el mando, dos dedos o gesto, abajo como siempre. Se descartó encoger la ventana como Android: gamescope centra las ventanas más bajas (visto por Carlos) y Edge no lleva solo el campo a la vista. El aviso `qam_kb` lleva ahora la altura del toque. Sin confirmar en la Ally, en especial que la interfaz de Steam no tape el borde de arriba.
 

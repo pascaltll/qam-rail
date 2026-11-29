@@ -80,7 +80,11 @@ p._claims_v = {"0x1": "com.microsoft.Edge", "0x2": "org.mozilla.firefox"}
 p._desk_opts = lambda: {"com.microsoft.Edge": {"scale": 1.25}}
 p._touch_file = lambda: {}
 assert abs(p._scroll_gain(X(1)) - 0.8) < 1e-9
-assert p._scroll_gain(X(2)) == 0.0   # Firefox sin medir: clics de siempre
+# Firefox medido (29-nov): a escala 2,0 una unidad avanza 73,8/120 px → 1,63 unidades por píxel de dedo
+p._desk_opts = lambda: {"com.microsoft.Edge": {"scale": 1.25}, "org.mozilla.firefox": {"scale": 2.0}}
+assert abs(p._scroll_gain(X(2)) - 120 / 73.8) < 0.01, p._scroll_gain(X(2))
+p._claims_v = {"0x1": "com.microsoft.Edge", "0x2": "org.mozilla.firefox", "0x3": "com.stremio.Stremio"}
+assert p._scroll_gain(X(3)) == 0.0   # sin medir: clics de siempre
 p._touch_file = lambda: {"speed": 1.5}
 assert abs(p._scroll_gain(X(1)) - 1.2) < 1e-9
 p._touch_file = lambda: {"fine": False}
