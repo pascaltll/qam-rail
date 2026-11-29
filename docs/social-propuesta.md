@@ -30,3 +30,20 @@ Estado: **propuesta, sin decidir**. Consulta de solo lectura a la interfaz de St
 
 ## Reglas para probar
 Invitaciones, mensajes y llamadas llegan a personas reales: solo con un amigo que Carlos elija y que esté avisado. Nunca automatizar envíos. No guardar nombres ni mensajes en registros.
+
+## Prioridad decidida por Carlos (29-nov)
+Uso real: jugar Left 4 Dead con amigos y hacer llamadas en el grupo de Steam. Importa: gestionar la llamada, micrófono, volumen del juego frente al de la llamada, salir; chatear y mandar stickers. Lo social funciona «relativamente bien»; el chat aún no es como el de Steam.
+
+### Voz: expuesto en `ChatStore.VoiceChat` (existe; efecto sin comprobar)
+- Volumen: `Set/GetPerUserGainLevel` (por persona), `Set/GetVoiceOutputGain` (llamada), `Set/GetVoiceInputGain` (micro), `ConvertSliderToGainValue`.
+- Micro y filtros: `ToggleMicMuting`, `SetUseNoiseCancellation`, `SetUseEchoCancellation`, `SetUseNoiseGateLevel`, pulsar para hablar, `SetSelectedMic`, `SetSelectedOutput`.
+- Falta localizar: la lista de participantes y quién habla (mirar dentro de una llamada).
+- Audio del sistema: PipeWire tiene canales «Game output» y «Voice output»; sin comprobar a cuál va cada cosa.
+
+### Stickers
+`ChatStore.m_EmoticonStore` (o `g_FriendsUIApp.m_EmoticonStore`): `RequestEmoticonList`, `GetStickerList`, recientes. Las listas están vacías hasta pedirlas.
+
+### Orden de trabajo
+1. Tarjeta de llamada: participantes y quién habla, volumen por persona, volumen de llamada y de juego, micro, salir.
+2. Chat: stickers y emoticonos, imágenes, parecido al de Steam.
+3. Invitar al juego desde la llamada o el chat.
