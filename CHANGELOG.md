@@ -1,5 +1,9 @@
 # Cambios
 
+## dev.167
+- **«Sonido» decía «Auriculares» con la imagen y el sonido en la TV (`src/QamSections.tsx`).** Era la ruta que informa Panel de Control; la salida real ya la muestra «Suena por». Se quita el rótulo.
+- Revisión del panel el 30-nov (en la TV, solo moviendo el foco): las 7 secciones se recorren enteras; las 81 llamadas de la interfaz tienen su método en el backend. No se pulsaron botones.
+
 ## dev.166
 - **La carátula de la música tardaba mucho (`src/music.ts`).** El servidor antiguo de imágenes de Steam tardaba 22 s en responder (medido) y se probaba antes que otras direcciones. Ahora va al final y se recuerda la dirección que ya cargó.
 - **En la TV la barra de iconos quedaba arriba (`src/Qam.tsx`).** Con el panel a todo el alto, los iconos van centrados. En la consola no cambia.

@@ -419,12 +419,11 @@ export const SoundCard: FC<{ notify: (t: string) => void; onPanel: () => void }>
     );
   }
   const t = colorTarget(d);
-  const route = d.route === "headphone" ? "Auriculares" : "Altavoz";
   const write = (fn: () => Promise<AudioState>, ok: string) =>
     ensureOwn(d.follows_global, t.appid, (x) => panel.audioFollow(false, x)).then(fn).then((st) => { a.set(st); notify(ok); }, () => { notify("No se pudo cambiar el sonido"); a.refresh(); });
   const presets = (d.presets ?? []).map((p) => p.id).filter((id) => id !== "custom");
   return (
-    <Card title="Sonido" right={<span style={small}>{route}{d.appid ? " · este juego" : ""}</span>} help="sonido">
+    <Card title="Sonido" right={d.appid ? <span style={small}>este juego</span> : undefined} help="sonido">
       {/* Orden: por dónde suena, volumen de apps, ecualizador y, al final, el micrófono (AudioControls lo pone en su sitio). */}
       <AudioControls notify={notify} middle={(
         <>
