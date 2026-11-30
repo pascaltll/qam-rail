@@ -8,6 +8,11 @@ Estado al pasar el trabajo del chat de claude.ai a Claude Code en la propia Ally
 - Teclado: batería completa 12/12, ~577 caracteres/s, modo `mod=lock` + símbolos `remap`.
 - CPU de Steam en reposo (6 s, `steam-cpu.py`, con los temas de Hooandee): ~7 % por página, sin JS ni maquetación relevantes; solo ~9 recálculos de estilo/s en «Steam Big Picture Mode». El 45 % visto antes fue con Firefox en uso. Pendiente medir con el panel abierto y sin temas animados.
 
+## Medido el 30-nov: las bandas sonoras se quedan mudas al conectar audífonos
+- Al conectar unos Bluetooth (WH-1000XM5), Panel de Control 0.97.0 (ecualizador encendido) reinicia `filter-chain.service` (10:26:22). El stream de Steam (OpenAL) recibe `Received stream failure!` y no se vuelve a crear: el contador corre y no suena. Chromium se reconecta solo.
+- Confirmado: con el ecualizador apagado ya no se reinicia el filtro, pero la música seguía fijada a su salida (`node.dont-reconnect`) y moría al apagar los audífonos.
+- Arreglado en el equipo (fuera del repo): `~/.config/alsoft.conf` con `[pulse]` `allow-moves=true` y reinicio de Steam; Carlos confirma que cambia de salida. Sin probar con el ecualizador encendido.
+
 ## Fallos abiertos (de más a menos importante)
 1. **Panel fantasma / limbo** (24-nov 17:55 con VacuumTube: Steam → menú izquierdo → Steam+A). dev.99 añade un vigilante que cierra el panel si su elemento no se ve 4 s seguidos; falta confirmar que dispara. Buscar `vigilante: panel fantasma` en `timeline.log`/`pad.log`. Hay estados incoherentes (`panel=true overlay=0`, `foco=null`) el 25-nov 04:26 y 04:48.
 2. **«Desplegable largo: desplazar con el dedo y elegir»** falla («no se eligió nada»). El `<select>` abre una ventana X emergente (616x856) y el puntero cae dentro de ella.

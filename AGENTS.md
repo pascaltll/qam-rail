@@ -16,7 +16,7 @@ Estado actual y pendientes: lee también `HANDOFF.md`. Lo ya decidido y que no s
 
 ## En el equipo (Ally)
 - Plugin instalado: `~/homebrew/plugins/qam-rail-dev/`. Ajustes y registros: `~/homebrew/settings/qam-rail-dev/`.
-- Reiniciar el cargador de plugins: `sudo systemctl restart plugin_loader` (la versión instalada está en `ultima-version`).
+- Reiniciar el cargador de plugins: `./scripts/canal.sh dev` (o `estable`). No uses `systemctl restart plugin_loader`: puede dejar duplicados todos los plugins y llenar la memoria (la versión instalada está en `ultima-version`).
 - Registros: `pad.log` (mando/táctil/pantalla completa), `timeline.log` (JSON: apertura de apps `app.ventana`/`app.sin_ventana`, panel, errores `ui.js.*`), `desktop-tag.log`, `desktop-run.log`, `keyboard.log`, `nav-trace.log` y `trazas/` (una grabación por app abierta, 15 min cada una; se desactiva creando `vigilante-off`), `selftest.json`.
 - Capturas de la interfaz (para ver el diseño de verdad): `python3 ~/homebrew/plugins/qam-rail-dev/captura.py` → PNG de «Steam Big Picture Mode» (incluye panel y barra) en `~/qam-capturas/`; funciona en la Ally. Con `--recorrido [--scroll]` recorre todas las secciones del panel (usa `window.__qamRailUI`; sin confirmar en la Ally). Léelo con Read. Para varias imágenes usa el subagente `revisor-visual` (Haiku, devuelve solo texto) y capturas (por defecto ya son compactas; `--completo` para pantalla entera) y `--secciones=a,b` para gastar menos tokens.
 - **Capa X (apps de escritorio, menús, teclado grande sobre la app): `python3 scripts/capax.py`** (compuesto: gamescope + interfaz de Steam; `--lista`, `--ventana`, `--steam`, `--gamescope`; ver `docs/capa-x.md`). `captura.py` solo ve la capa CEF.

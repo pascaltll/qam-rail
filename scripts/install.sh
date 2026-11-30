@@ -146,11 +146,15 @@ if [[ "${INSTALLED_DEV:-0}" == "1" ]]; then
   echo "Canal activo: dev  (para volver a la estable: ./canal.sh estable)"
 fi
 
+# KillMode=process puede dejar vivos los plugins anteriores: parar, matar lo que quede en su cgroup y arrancar.
+reiniciar_decky() {
+  sudo sh -c 'k=/sys/fs/cgroup/system.slice/plugin_loader.service/cgroup.kill; systemctl stop plugin_loader; [ -e $k ] && echo 1 > $k; sleep 1; systemctl start plugin_loader'
+}
 if [[ "${NO_RESTART:-0}" == "1" ]]; then
   echo "NO_RESTART=1: no se reinicia Decky."
 else
   [[ -x "$(dirname "$0")/touch-permiso.sh" && ! -f /etc/udev/rules.d/71-qam-rail-touch.rules ]] && "$(dirname "$0")/touch-permiso.sh" || true   # permiso de lectura del táctil (una vez)
   echo "Reiniciando Decky (plugin_loader)…"
-  sudo systemctl restart plugin_loader
+  reiniciar_decky
 fi
 echo "Listo. Para volver atrás: cp -r <copia>/. <carpeta del plugin>/ y reiniciar plugin_loader."

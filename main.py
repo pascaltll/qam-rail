@@ -908,10 +908,23 @@ class Plugin:
 
     @staticmethod
     def _restart_decky_later(seconds: int = 3) -> None:
-        """Reinicia plugin_loader sin esperar (este proceso muere con él): desligado de la sesión, con retraso para responder antes."""
+        """Reinicia plugin_loader sin esperar (este proceso muere con él), desde una unidad aparte de systemd.
+
+        El servicio usa KillMode=process: un `restart` a secas puede dejar vivos los plugins anteriores y cargar
+        una segunda copia de todos (visto el 30-nov: memoria llena y Game Mode caído). Por eso: parar, matar lo
+        que quede en su cgroup y arrancar. La orden no puede correr dentro de ese cgroup, o moriría con él.
+        """
         import subprocess
-        subprocess.Popen(["/bin/sh", "-c", f"sleep {int(seconds)}; systemctl restart plugin_loader"], start_new_session=True,
-                         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        kill = "/sys/fs/cgroup/system.slice/plugin_loader.service/cgroup.kill"
+        script = (f"sleep {int(seconds)}; systemctl stop plugin_loader; "
+                  f"[ -e {kill} ] && echo 1 > {kill}; sleep 1; systemctl start plugin_loader")
+        env = {k: v for k, v in os.environ.items() if k != "LD_LIBRARY_PATH"}  # el de PyInstaller rompe binarios del sistema
+        opts = {"env": env, "stdin": subprocess.DEVNULL, "stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL}
+        try:
+            subprocess.run(["systemd-run", "--collect", "--quiet", "/bin/sh", "-c", script], check=True, timeout=10, **opts)
+        except (OSError, subprocess.SubprocessError):
+            subprocess.Popen(["/bin/sh", "-c", f"sleep {int(seconds)}; systemctl restart plugin_loader"],
+                             start_new_session=True, **opts)
 
     async def self_update(self) -> dict:
         """Descarga la release, la verifica (SHA-256 obligatorio), guarda copia, cambia la carpeta y reinicia Decky."""
