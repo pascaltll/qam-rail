@@ -8,6 +8,7 @@ import {
   PAUSED, PLAYING, albumArt, albumById, albumDetails, jumpToTrack, music, musicState, musicSubscribe, readAlbums, soundtrackName,
   type Album, type AlbumDetails,
 } from "./music";
+import { favSubscribe, favorites, isFavorite, onlyFavorites, setOnlyFavorites, toggleFavorite } from "./favorites";
 import { takeFocus } from "./nav";
 import { SideColumn } from "./PluginColumn";
 import { AlbumArt, PlayerBtn, small } from "./QamSections";
@@ -46,7 +47,7 @@ export type Move = "up" | "down" | "left" | "right";
 const MOVES: Record<number, Move> = { [UP]: "up", [DOWN]: "down", [LEFT]: "left", [RIGHT]: "right" };
 
 /** `onMove` se queda con las CUATRO direcciones: si un control declara el manejador, Steam ya no mueve el foco solo. */
-const Item: FC<{ onTap: () => void; onMove?: (m: Move) => void; index?: number; label: string; style?: React.CSSProperties; children: (focused: boolean) => ReactNode }> = ({ onTap, onMove, index, label, style, children }) => {
+const Item: FC<{ onTap: () => void; onFav?: () => void; onMove?: (m: Move) => void; index?: number; label: string; style?: React.CSSProperties; children: (focused: boolean) => ReactNode }> = ({ onTap, onFav, onMove, index, label, style, children }) => {
   const [f, setF] = useState(false);
   const tap = useTap(onTap);
   const nav = onMove && {
@@ -58,11 +59,21 @@ const Item: FC<{ onTap: () => void; onMove?: (m: Move) => void; index?: number; 
   return (
     <Focusable data-qr="item" data-i={index} noFocusRing aria-label={label} onActivate={tap} onClick={tap}
       onGamepadFocus={() => setF(true)} onGamepadBlur={() => setF(false)} {...(nav ?? {})}
+      {...((onFav ? { onSecondaryButton: onFav, onSecondaryActionDescription: "Favorita" } : {}) as Record<string, unknown>)}
       style={{ borderRadius: 10, flexShrink: 0, minWidth: 0, outline: "none", ...style, ...focusStyle(f) }}>
       {children(f)}
     </Focusable>
   );
 };
+
+const HEART = "M12 20s-7-4.4-9.2-8.8C1.3 8 3.1 4.500 6.500 4.500c2 0 3.600 1.100 5.500 3.200 1.900-2.100 3.500-3.200 5.500-3.200 3.400 0 5.200 3.500 3.700 6.700C19 15.600 12 20 12 20z";
+const Heart: FC<{ on: boolean; onTap?: () => void }> = ({ on, onTap }) => (
+  <span role={onTap ? "button" : undefined} aria-label={onTap ? (on ? "Quitar de favoritas" : "Añadir a favoritas") : undefined}
+    onClick={onTap && ((e) => { e.stopPropagation(); onTap(); })}
+    style={{ display: "flex", alignItems: "center", justifyContent: "center", width: onTap ? 34 : 16, height: 34, flexShrink: 0 }}>
+    <svg width={16} height={16} viewBox="0 0 24 24" fill={on ? COLORS.accent : "none"} stroke={on ? COLORS.accent : COLORS.muted} strokeWidth={1.8} opacity={on ? 1 : 0.55}><path d={HEART} /></svg>
+  </span>
+);
 
 /** Barritas que marcan la pista que suena (quietas en pausa). */
 const Playing: FC<{ moving: boolean }> = ({ moving }) => (
@@ -103,7 +114,8 @@ export const MusicColumn: FC<{ appid?: number; onClose: () => void; onOpenInStea
   const active = st && (st.status === PLAYING || st.status === PAUSED) && music.available() ? st : null;
   const [picked, setPicked] = useState<number | undefined>(appid);
   const shown = picked ?? active?.appid;
-  const [view, setView] = useState<"tracks" | "albums">(shown === undefined ? "albums" : "tracks");
+  const [view, setView] = useState<"tracks" | "albums" | "favs">(shown === undefined ? "albums" : "tracks");
+  useEffect(() => favSubscribe(() => tick((x) => x + 1)), []);
   const [details, setDetails] = useState<(AlbumDetails & { appid: number }) | null>(null);
   const [going, setGoing] = useState<number | null>(null);
   const busy = useRef(false);
@@ -141,6 +153,22 @@ export const MusicColumn: FC<{ appid?: number; onClose: () => void; onOpenInStea
       .then((ok) => { if (!ok) { notify("No pude llegar a esa pista"); crumb(`música: no llegué a la pista ${i + 1}`); } })
       .finally(() => { busy.current = false; setGoing(null); });
   };
+  const favs = favorites();
+  const only = onlyFavorites();
+  const favHere = shown === undefined ? 0 : favs.filter((x) => x.appid === shown).length;
+  const mark = (i: number) => {
+    if (shown === undefined || !tracks?.[i]) return;
+    notify(toggleFavorite({ appid: shown, track: i, name: tracks[i].name, seconds: tracks[i].seconds }) ? "Añadida a favoritas" : "Quitada de favoritas");
+  };
+  const playFav = (x: { appid: number; track: number }) => {
+    if (active?.appid === x.appid) {
+      if (busy.current) return;
+      busy.current = true;
+      if (active.shuffle) music.shuffle(false);
+      void jumpToTrack(x.track, (d) => (d > 0 ? music.next() : music.prev()), () => musicState()?.track ?? null)
+        .then((ok) => { if (!ok) notify("No pude llegar a esa pista"); }).finally(() => { busy.current = false; });
+    } else { crumb(`favoritas: abrir ${x.appid} en Steam`); onOpenInSteam(x.appid); }
+  };
   const dur = isPlaying ? active.lengthMs / 1000 : 0;
   const rows = tracks ? toRows(tracks.map((t) => t.name)) : [];
   const tabs = useRef<HTMLDivElement | null>(null);
@@ -162,7 +190,7 @@ export const MusicColumn: FC<{ appid?: number; onClose: () => void; onOpenInStea
             <div style={{ minWidth: 0, flexGrow: 1 }}>
               <div style={{ fontSize: 16, fontWeight: 800, lineHeight: 1.2, maxHeight: 58, overflow: "hidden" }}>{album?.name ?? soundtrackName(shown)}</div>
               <div style={{ ...small, marginTop: 4, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{details?.artist || ""}</div>
-              {isPlaying && tracks?.length ? <div style={{ ...small, fontSize: 11, marginTop: 2 }}>Pista {active.track + 1} de {tracks.length}</div> : null}
+              {isPlaying && tracks?.length ? <div style={{ ...small, fontSize: 11, marginTop: 2 }}>Pista {active.track + 1} de {tracks.length}{only === shown ? " · solo favoritas" : favHere ? ` · ${favHere} favoritas` : ""}</div> : null}
             </div>
           </div>
           {dur > 0 && (
@@ -192,6 +220,7 @@ export const MusicColumn: FC<{ appid?: number; onClose: () => void; onOpenInStea
         <Focusable style={{ display: "flex", padding: "0 10px" }} flow-children="row">
           <Tab on={view === "tracks"} label="Pistas" onTap={() => setView("tracks")} />
           <Tab on={view === "albums"} label="Álbumes" onTap={() => setView("albums")} />
+          <Tab on={view === "favs"} label="Favoritas" onTap={() => setView("favs")} />
         </Focusable>
       </div>
       <div ref={list} style={{ flexGrow: 1, minHeight: 0, overflowY: "auto", padding: "6px 10px 12px", display: "flex", flexDirection: "column", gap: 2 }}>
@@ -205,12 +234,45 @@ export const MusicColumn: FC<{ appid?: number; onClose: () => void; onOpenInStea
               {r.section !== null && rows[i - 1]?.section !== r.section && (
                 <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: "0.06em", textTransform: "uppercase", color: COLORS.muted, padding: "10px 10px 3px 9px", flexShrink: 0 }}>{r.section}</div>
               )}
-              <Item index={i} label={t.name} onTap={() => play(i)} onMove={(m) => move(i, m)} style={{ background: on ? withAlpha(COLORS.accent, 0.12) : "transparent" }}>
+              <Item index={i} label={t.name} onTap={() => play(i)} onFav={() => mark(i)} onMove={(m) => move(i, m)} style={{ background: on ? withAlpha(COLORS.accent, 0.12) : "transparent" }}>
                 {(f) => (
                   <div style={{ display: "flex", alignItems: "center", gap: 10, minHeight: 36, padding: "0 10px 0 6px" }}>
                     <span style={{ width: 24, textAlign: "right", fontSize: 11, color: COLORS.muted, fontVariantNumeric: "tabular-nums" }}>{on ? <Playing moving={active.status === PLAYING} /> : i + 1}</span>
                     <span style={{ flexGrow: 1, minWidth: 0, fontSize: 13, fontWeight: on || f ? 700 : 500, color: on ? COLORS.accent : COLORS.text, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{r.title}</span>
                     <span style={{ fontSize: 11, color: COLORS.muted, fontVariantNumeric: "tabular-nums" }}>{t.seconds ? mmss(t.seconds) : ""}</span>
+                    <Heart on={isFavorite(shown!, i)} onTap={() => mark(i)} />
+                  </div>
+                )}
+              </Item>
+            </Fragment>
+          );
+        })}
+        {view === "favs" && !favs.length && <div style={{ ...small, padding: "10px 8px", lineHeight: 1.45 }}>Aún no hay favoritas. En «Pistas», pulsa X sobre una canción (o toca el corazón).</div>}
+        {view === "favs" && active && favs.some((x) => x.appid === active.appid) && (
+          <Item label="Solo favoritas" onTap={() => setOnlyFavorites(only === active.appid ? null : active.appid)} style={{ background: COLORS.card }}>
+            {() => (
+              <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "9px 12px" }}>
+                <Heart on />
+                <span style={{ flexGrow: 1, fontSize: 13, fontWeight: 700 }}>Reproducir solo favoritas de este álbum</span>
+                <span style={{ fontSize: 12, fontWeight: 800, color: only === active.appid ? COLORS.accent : COLORS.muted }}>{only === active.appid ? "Sí" : "No"}</span>
+              </div>
+            )}
+          </Item>
+        )}
+        {view === "favs" && favs.map((x, k) => {
+          const on = active?.appid === x.appid && active.track === x.track;
+          return (
+            <Fragment key={`${x.appid}-${x.track}`}>
+              {favs[k - 1]?.appid !== x.appid && (
+                <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: "0.06em", textTransform: "uppercase", color: COLORS.muted, padding: "10px 10px 3px 9px", flexShrink: 0 }}>{albumById(x.appid)?.name ?? soundtrackName(x.appid)}</div>
+              )}
+              <Item label={x.name} onTap={() => playFav(x)} onFav={() => { toggleFavorite({ ...x }); }} style={{ background: on ? withAlpha(COLORS.accent, 0.12) : "transparent" }}>
+                {(f) => (
+                  <div style={{ display: "flex", alignItems: "center", gap: 10, minHeight: 36, padding: "0 10px 0 9px" }}>
+                    {on && <Playing moving={active!.status === PLAYING} />}
+                    <span style={{ flexGrow: 1, minWidth: 0, fontSize: 13, fontWeight: on || f ? 700 : 500, color: on ? COLORS.accent : COLORS.text, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{x.name}</span>
+                    <span style={{ fontSize: 11, color: COLORS.muted, fontVariantNumeric: "tabular-nums" }}>{x.seconds ? mmss(x.seconds) : ""}</span>
+                    <Heart on onTap={() => { toggleFavorite({ ...x }); }} />
                   </div>
                 )}
               </Item>

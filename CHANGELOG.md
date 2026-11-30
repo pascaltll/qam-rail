@@ -1,5 +1,8 @@
 # Cambios
 
+## dev.175
+- **Favoritas (`src/favorites.ts`, `src/MusicColumn.tsx`).** X sobre una pista (o su corazón) la marca; pestaña «Favoritas» agrupada por álbum; «solo favoritas» para el álbum que suena salta las demás (respeta si vas hacia atrás y se apaga al cambiar de álbum). Steam no permite encadenar álbumes: la reproducción es por álbum. Se guardan en este equipo. Sin confirmar en la Ally.
+
 ## dev.174
 - **En las pistas, arriba y abajo no movían el foco (`src/MusicColumn.tsx`).** Medido con la cruceta: al declarar izquierda/derecha, Steam dejaba de mover las otras dos. Ahora cada fila resuelve las cuatro.
 - **Diseño:** fuera la fila de bloques numéricos y los textos repetidos; las pistas «Zona - Tema» se agrupan por zona e izquierda/derecha cambian de zona; portada mayor y «Pista N de M»; controles centrados (detener queda en Inicio); portadas con marcador mientras cargan.
