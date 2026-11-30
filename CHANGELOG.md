@@ -1,5 +1,9 @@
 # Cambios
 
+## dev.173
+- **La columna de música era una lista larga y tosca (`src/MusicColumn.tsx`, `src/mediaIcons.tsx`).** Cabecera fija con portada, avance y controles; pestañas «Pistas» y «Álbumes» (en rejilla de portadas); se abre en la pista que suena; izquierda/derecha saltan de 10 en 10 y las listas largas tienen bloques; selección fina y pista actual marcada; iconos de reproducción rellenos (también en el reproductor de Inicio).
+- Sin confirmar en la Ally.
+
 ## dev.172
 - **Columna de música (`src/MusicColumn.tsx`).** Al costado del panel: portada, artista, controles, lista de pistas y tus otras bandas sonoras. Se abre desde la portada del reproductor, una carátula o «Todas ›». Tocar una pista del álbum que suena salta a ella pulsando «siguiente/anterior» (Steam no ofrece otra cosa; apaga el aleatorio). Empezar otro álbum aún lleva a su página de Steam. Sin confirmar en la Ally.
 - **Informe (`scripts/informe.sh`).** Incluye además Forgeinator, el vigilante, avisos de Decky, audio y arranques.

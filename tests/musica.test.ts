@@ -1,7 +1,9 @@
 // Pistas de un álbum y salto a una pista con «siguiente / anterior».
 import { describe, expect, it, vi } from "vitest";
 vi.mock("@decky/api", () => ({ callable: () => vi.fn(async () => ({})) }));
+vi.mock("@decky/ui", () => ({ Focusable: () => null, DialogButton: () => null, Navigation: {}, Router: {}, findModuleExport: () => undefined }));
 import { jumpToTrack, toDetails } from "../src/music";
+import { blocks, hop } from "../src/MusicColumn";
 
 const wait = async () => {};
 
@@ -23,5 +25,15 @@ describe("pistas", () => {
     expect(await jumpToTrack(5, step, () => 0, wait)).toBe(false);
     expect(step).toHaveBeenCalledTimes(3);
     expect(await jumpToTrack(5, step, () => null, wait)).toBe(false);
+  });
+});
+
+describe("listas largas", () => {
+  it("salta de 10 en 10 sin salirse", () => {
+    expect([hop(3, 10, 50), hop(3, -10, 50), hop(45, 10, 50)]).toEqual([13, 0, 49]);
+  });
+  it("ofrece bloques solo si hace falta", () => {
+    expect(blocks(25)).toEqual([]);
+    expect(blocks(60).map((b) => b.label)).toEqual(["1–25", "26–50", "51–60"]);
   });
 });

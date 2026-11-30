@@ -1,6 +1,7 @@
 import { DialogButton, Focusable } from "@decky/ui";
 import { useMemo, useContext, useEffect, useRef, useState, type CSSProperties, type FC, type ReactNode } from "react";
 
+import { FillIcon, MEDIA } from "./mediaIcons";
 import { runGame, steamApps } from "./steam";
 import { readApps, curate, type AppEntry } from "./apps";
 import { appsRun, appsRunning, drawerCached, loadDrawerApps, shortcutOf, type QamApp } from "./qamApps";
@@ -1005,6 +1006,9 @@ export const AlbumArt: FC<{ srcs: string[]; size: number }> = ({ srcs, size }) =
   </div>
 );
 
+// Los de reproducción, rellenos; aleatorio y repetir siguen de trazo.
+const FILLED: Record<string, string> = { [ICONS2.play]: MEDIA.play, [ICONS2.pause]: MEDIA.pause, [ICONS2.prev]: MEDIA.prev, [ICONS2.next]: MEDIA.next, [ICONS2.stop]: MEDIA.stop };
+
 /** Boton redondo del reproductor: icono dibujado, foco como anillo interior. */
 export const PlayerBtn: FC<{ icon: string; label: string; onTap: () => void; on?: boolean; big?: boolean }> = ({ icon, label, onTap, on, big }) => {
   const [f, setF] = useState(false);
@@ -1015,7 +1019,9 @@ export const PlayerBtn: FC<{ icon: string; label: string; onTap: () => void; on?
       style={{ width: size, height: size, borderRadius: size / 2, display: "flex", alignItems: "center", justifyContent: "center",
         background: big ? COLORS.accent : on ? COLORS.track : "transparent",
         boxShadow: f ? `inset 0 0 0 2px ${big ? COLORS.onAccent : COLORS.focus}` : "none" }}>
-      <Icon d={icon} size={big ? 22 : 18} color={big ? COLORS.onAccent : on ? COLORS.accent : COLORS.text} />
+      {FILLED[icon]
+        ? <FillIcon d={FILLED[icon]} size={big ? 24 : 19} color={big ? COLORS.onAccent : on ? COLORS.accent : COLORS.text} />
+        : <Icon d={icon} size={big ? 22 : 18} color={big ? COLORS.onAccent : on ? COLORS.accent : COLORS.text} />}
     </Focusable>
   );
 };
