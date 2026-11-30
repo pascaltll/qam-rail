@@ -4,6 +4,7 @@ Socket UNIX `$XDG_RUNTIME_DIR/qam-rail.sock` (solo el usuario: 0600). Una línea
   {"v":1,"op":"ping","request_id":…}                      → {"v":1,"request_id":…,"ok":true,"version":…,"ops":[…]}
   {"v":1,"op":"steam.run_shortcut",…,"game":{key,name,exe,start_dir,launch_options,art,appid?,run_delay_ms}}
                                                           → {"ok":true,"appid":N,"created":bool,"launched":true}
+  {"v":1,"op":"steam.add_shortcut",…,"game":{…}}              → igual, sin lanzar (y pone el arte aunque el atajo ya exista)
 Steam solo se maneja desde la interfaz: `launch(game)` es quien la avisa y espera su respuesta."""
 from __future__ import annotations
 
@@ -13,7 +14,7 @@ import json
 import os
 
 V = 1
-OPS = ["ping", "steam.run_shortcut"]
+OPS = ["ping", "steam.run_shortcut", "steam.add_shortcut"]
 MAX_LINE = 64 * 1024
 MAX_ART = 8 * 1024 * 1024
 ART_KEYS = ("portrait", "banner", "hero", "logo", "icon")
@@ -78,12 +79,13 @@ async def handle(msg, home: str, version: str, launch) -> dict:
     op = msg.get("op")
     if op == "ping":
         return {**reply, "ok": True, "version": version, "ops": OPS}
-    if op != "steam.run_shortcut":
+    if op not in ("steam.run_shortcut", "steam.add_shortcut"):
         return {**reply, "ok": False, "error": "sin_op"}
     try:
         game = check_game(msg.get("game"), home)
     except ValueError as exc:
         return {**reply, "ok": False, "error": "juego", "detail": str(exc)}
+    game["run"] = op == "steam.run_shortcut"   # «add»: crear o refrescar el atajo sin lanzar nada
     return {**reply, **await launch(game)}
 
 

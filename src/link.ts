@@ -7,7 +7,7 @@ import { createShortcut, runGame, setShortcutArt, steamApps } from "./steam";
 export interface LinkArt { b64: string; type: "png" | "jpg"; path: string }
 export interface LinkGame {
   key: string; name: string; exe: string; start_dir: string; launch_options: string;
-  appid: number | null; run_delay_ms: number; art: Record<string, LinkArt>;
+  appid: number | null; run_delay_ms: number; art: Record<string, LinkArt>; run?: boolean;
 }
 export interface LinkResult { ok: boolean; appid?: number; created?: boolean; launched?: boolean; error?: string; detail?: string }
 
@@ -32,9 +32,11 @@ export async function runShortcut(game: LinkGame, host: unknown = window, later:
   if (appid === null) {
     try { appid = await createShortcut(s, { name: game.name, exe: game.exe, dir: game.start_dir, options: game.launch_options }); } catch (e) { return { ok: false, error: "crear", detail: String(e) }; }
     if (!appid) return { ok: false, error: "crear", detail: "Steam no devolvió el atajo" };
-    await setShortcutArt(s, appid, game.art);
   }
   const id = appid;
+  // El arte se pone al crear, al «añadir» y en el atajo que la app reconoce como suyo (así llegan las carátulas nuevas).
+  if (created || game.run === false || game.appid === id) await setShortcutArt(s, id, game.art);
+  if (game.run === false) return { ok: true, appid: id, created, launched: false };
   // Recién creado, Steam necesita un momento para registrarlo; además la app puede pedir que se espere a que ella cierre.
   later(() => { try { runGame(shortcutGameId(id), host); } catch { /* Steam lo anota */ } }, Math.max(game.run_delay_ms, created ? 800 : 0));
   return { ok: true, appid: id, created, launched: true };

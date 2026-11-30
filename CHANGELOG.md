@@ -1,5 +1,13 @@
 # Cambios
 
+## 0.54.3 (30-nov): estable
+Trae dev.170: añadir juegos a Steam sin lanzarlos (lo usa Forgeinator 3.27, «Añadir todos aquí»).
+Sin confirmar en la Ally. Conocido: el cambio de canal y la actualización desde el panel no pueden reiniciar Decky; usa `./install.sh --latest` o `./canal.sh`.
+
+## dev.170
+- **Añadir juegos a Steam sin salir del modo juego (`py_modules/qam_link.py`, `src/link.ts`).** Operación `steam.add_shortcut`: crea el atajo o reutiliza el que haya y le pone el arte, sin lanzar nada. Los atajos que la app reconoce como suyos reciben también el arte nuevo al jugar. Sin confirmar en la Ally.
+- **Detectado y sin arreglar:** el plugin corre sin permisos de administrador, así que el cambio de canal y la actualización desde el panel no pueden reiniciar Decky (`systemd-run`: «requires interactive authentication»).
+
 ## 0.54.2 (30-nov): estable
 Reúne dev.164 a dev.169. Confirmado en la Ally: apariencia, avisos, panel a todo el alto en la TV, carátula de la música y recorrido del mando.
 Sin confirmar: barra de acento unificada (dev.169) y cambio estable/dev desde el panel.
