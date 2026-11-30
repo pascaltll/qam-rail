@@ -4,6 +4,7 @@ vi.mock("@decky/api", () => ({ callable: () => vi.fn(async () => ({})) }));
 vi.mock("@decky/ui", () => ({ Focusable: () => null, DialogButton: () => null, Navigation: {}, Router: {}, findModuleExport: () => undefined }));
 import { MY_DEFAULT, SIZE_ZOOM, buildPalette, hslToHex, myPalette, rgbOf, setUiPrefs, uiPrefs, currentPalette, setAppearanceMode, appearanceMode } from "../src/appearance";
 import { ctrlRadius } from "../src/ui";
+import { accentChoices } from "../src/QamAppearance";
 
 const lum = (c: string) => {
   const [r, g, b] = rgbOf(c)!.map((x) => { const s = x / 255; return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; });
@@ -51,5 +52,14 @@ describe("esquinas y tamaño", () => {
   it("tres tamaños y el normal no escala nada", () => {
     expect(SIZE_ZOOM).toEqual({ pequena: 0.92, normal: 1, grande: 1.1 });
     expect(uiPrefs().size ?? "normal").toBe("normal");
+  });
+});
+
+describe("acento en una sola fila", () => {
+  it("doce tonos, y el que ya tenías no desaparece", () => {
+    expect(accentChoices(null)).toHaveLength(12);
+    expect(accentChoices(accentChoices(null)[1])).toHaveLength(12);
+    expect(accentChoices("#ff8a3d")[0]).toBe("#ff8a3d");
+    expect(accentChoices("#ff8a3d")).toHaveLength(13);
   });
 });

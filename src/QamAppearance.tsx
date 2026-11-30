@@ -2,7 +2,7 @@
 import { useEffect, useState, useSyncExternalStore, type FC } from "react";
 
 import {
-  ACCENT_CHOICES, MY_DEFAULT, hslToHex, myPalette, appearanceMode, appearanceSource, appearanceVersion, cssLoaderThemes, currentPalette, refreshAppearance,
+  MY_DEFAULT, hslToHex, myPalette, appearanceMode, appearanceSource, appearanceVersion, cssLoaderThemes, currentPalette, refreshAppearance,
   OWN_THEMES, setAppearanceMode, setThemeBgEnabled, setUiPrefs, themeBgEnabled, subscribeAppearance, uiPrefs,
   type AppearanceMode, type CssTheme, type Density, type MyTheme, type Radius, type Size,
 } from "./appearance";
@@ -38,6 +38,11 @@ const MODES: Array<{ id: AppearanceMode; label: string; hint: string }> = [
 /** Tonos para elegir color con un toque o con la cruceta (sin deslizadores: cada cambio vuelve a montar la sección). */
 const HUES = [0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330];
 const accentOf = (hue: number) => hslToHex(hue, 80, 62);
+/** Puro (probado): los tonos que se ofrecen; el que ya estaba elegido no se pierde aunque no sea uno de ellos. */
+export const accentChoices = (current: string | null): string[] => {
+  const base = HUES.map(accentOf);
+  return current && !base.includes(current) ? [current, ...base] : base;
+};
 
 const Dots: FC<{ colors: Array<{ key: string | number; c: string; on: boolean; tap: () => void }> }> = ({ colors }) => (
   <Focusable style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
@@ -116,12 +121,11 @@ export const AppearanceCard: FC = () => {
 
       <Card title="Personalizar">
         <Label>Acento</Label>
+        {/* Una sola fila: el del tema, doce tonos y, si se eligió antes otro color, ese. */}
         <Focusable style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
           <ColorDot c={null} on={!u.accent} onTap={() => setUiPrefs({ accent: null })} />
-          {ACCENT_CHOICES.map((c) => <ColorDot key={c} c={c} on={u.accent === c} onTap={() => setUiPrefs({ accent: c })} />)}
+          {accentChoices(u.accent).map((c) => <ColorDot key={c} c={c} on={u.accent === c} onTap={() => setUiPrefs({ accent: c })} />)}
         </Focusable>
-        <Label>Acento de otro color</Label>
-        <Dots colors={HUES.map((h) => ({ key: h, c: accentOf(h), on: u.accent === accentOf(h), tap: () => setUiPrefs({ accent: accentOf(h) }) }))} />
         <Label>Tamaño</Label>
         <Row gap={6}>
           {([["pequena", "Pequeño"], ["normal", "Normal"], ["grande", "Grande"]] as Array<[Size, string]>).map(([id, l]) => (

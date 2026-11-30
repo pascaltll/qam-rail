@@ -231,7 +231,6 @@ export type Density = "compacta" | "normal" | "amplia";
 export type Size = "pequena" | "normal" | "grande";
 export const SIZE_ZOOM: Record<Size, number> = { pequena: 0.92, normal: 1, grande: 1.1 };
 export interface UiPrefs { radius: Radius; density: Density; accent: string | null; size?: Size; mine?: MyTheme }
-export const ACCENT_CHOICES = ["#ff8a3d", "#1a9fff", "#4ade80", "#f472b6", "#a78bfa", "#facc15", "#ef4444"];
 export const DENSITY: Record<Density, { pad: string; gap: number; pane: number }> = {
   compacta: { pad: "9px 12px", gap: 7, pane: 8 },
   normal: { pad: "12px 14px", gap: 9, pane: 10 },

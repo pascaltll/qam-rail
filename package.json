@@ -1,6 +1,6 @@
 {
   "name": "qam-rail",
-  "version": "0.54.1",
+  "version": "0.54.2",
   "description": "QAM de Steam como barra lateral de iconos (estilo Android/Xiaomi) con lanzador rápido de apps.",
   "type": "module",
   "scripts": {

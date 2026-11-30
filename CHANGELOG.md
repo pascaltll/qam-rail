@@ -1,5 +1,12 @@
 # Cambios
 
+## 0.54.2 (30-nov): estable
+Reúne dev.164 a dev.169. Confirmado en la Ally: apariencia, avisos, panel a todo el alto en la TV, carátula de la música y recorrido del mando.
+Sin confirmar: barra de acento unificada (dev.169) y cambio estable/dev desde el panel.
+
+## dev.169
+- **Apariencia repetía colores en dos filas (`src/QamAppearance.tsx`).** Ahora hay una sola fila de acento: el del tema y doce tonos; un color elegido antes se conserva.
+
 ## dev.168
 - **La Tienda de apps ofrecía «Instalar QAM Rail dev.N» (`py_modules/qam_apps.py`).** Los zips del propio plugin, por traer un `.sh`, parecían apps; instalarlos desde ahí los habría puesto en la carpeta de apps. Un zip con `plugin.json` y sin `qam-app.json` ya no se ofrece.
 - Revisión (30-nov): pestañas Plugins (22/22) y Steam (130/131), grupos plegados, Apariencia (47/47) y la columna de plugins (mismo alto que el panel).
