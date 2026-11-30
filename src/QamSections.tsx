@@ -1,6 +1,7 @@
 import { DialogButton, Focusable } from "@decky/ui";
 import { useContext, useEffect, useRef, useState, type CSSProperties, type FC, type ReactNode } from "react";
 
+import { runGame, steamApps } from "./steam";
 import { readApps, curate, type AppEntry } from "./apps";
 import { appsRun, appsRunning, drawerCached, loadDrawerApps, shortcutOf, type QamApp } from "./qamApps";
 import { crumb } from "./crumbs";
@@ -731,13 +732,12 @@ const SmallRow: FC<{ label: string; value: string; color?: string; icon?: string
 // ---------------- Apps reales y plugins ----------------
 function launchApp(a: AppEntry, notify: (t: string) => void, after: () => void) {
   try {
-    const run = (window as unknown as { SteamClient?: { Apps?: { RunGame?: (g: string, o: string, l: number, s: number) => void } } }).SteamClient?.Apps?.RunGame;
-    if (!run) { notify("Steam no permite lanzar desde aquí"); return; }
+    if (!steamApps()?.RunGame) { notify("Steam no permite lanzar desde aquí"); return; }
     // Primero se cierra el panel y DESPUES se lanza: lanzar con el panel abierto (Steam navega al juego mientras el
     // modal se cierra) coincidia con cuelgues y reinicios de Steam.
     crumb(`lanzar app de Steam: ${a.name}`);
     after();
-    window.setTimeout(() => { try { run(a.gameid, "", -1, 100); } catch { /* ya no se puede */ } }, 400);
+    window.setTimeout(() => { try { runGame(a.gameid); } catch { /* ya no se puede */ } }, 400);
   } catch { notify(`No se pudo abrir ${a.name}`); }
 }
 
@@ -794,7 +794,7 @@ function openQamApp(a: QamApp, notify: (t: string) => void, after: () => void): 
   crumb(`abrir app de QAM: ${a.name}${entry ? " (por Steam)" : " (lanzador)"}`);
   after();
   window.setTimeout(() => {
-    if (entry) { try { (window as unknown as { SteamClient?: { Apps?: { RunGame?: (g: string, o: string, l: number, s: number) => void } } }).SteamClient?.Apps?.RunGame?.(entry.gameid, "", -1, 100); return; } catch { /* por lanzador */ } }
+    if (entry) { try { runGame(entry.gameid); return; } catch { /* por lanzador */ } }
     void appsRun(a.id, "").then((r) => { if (!r?.ok) notify(`No se pudo abrir ${a.name}`); });
   }, 400);
 }

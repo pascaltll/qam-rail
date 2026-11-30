@@ -1,5 +1,8 @@
 # Cambios
 
+## dev.163
+- **Limpieza: el acceso a juegos y atajos de Steam estaba repetido (`src/steam.ts`).** Crear el atajo, ponerle arte y lanzar un juego se escribían por separado en `qamApps.ts`, `link.ts`, `AppsPanel.tsx`, `QamSections.tsx` y `gameWatch.ts`, con sus tipos cada vez. Ahora hay un solo sitio. Sin cambio de comportamiento previsto (prueba de «Añadir a Steam» escrita antes del cambio); sin confirmar en la Ally.
+
 ## dev.162
 - **Forgeinator no podía lanzar juegos desde el QAM (`py_modules/qam_link.py`, `src/link.ts`).** Pide por `qam-rail.sock` que se cree el atajo de Steam y se lance, y QAM Rail no tenía ese enlace (`sin_qam` en su registro). Ahora la copia activa abre el socket (solo el usuario), crea o reutiliza el atajo con su arte y lo lanza. Probado con el cliente de Forgeinator contra el servidor; sin confirmar en Steam.
 

@@ -1,5 +1,6 @@
 // Apps de QAM Rail en el frontend: lista, instalar desde .zip, añadir a Steam (atajo no‑Steam con su arte),
 // desinstalar y acciones rapidas. El trabajo de archivos lo hace el backend (py_modules/qam_apps.py).
+import { createShortcut, setShortcutArt, steamApps } from "./steam";
 import { callable } from "@decky/api";
 
 import { readApps } from "./apps";
@@ -113,17 +114,6 @@ export const appsRun = callable<[id: string, args: string], { ok: boolean }>("ap
 const appsSetAppid = callable<[id: string, appid: number], boolean>("apps_set_appid");
 const appsArt = callable<[id: string], Record<string, { b64: string; type: "png" | "jpg"; path: string }>>("apps_art");
 
-// Steam: tipo de imagen de la biblioteca (ELibraryAssetType de @decky/ui).
-const ASSET: Record<string, number> = { capsule: 0, hero: 1, logo: 2, header: 3 };
-
-interface SteamApps {
-  AddShortcut?: (name: string, exe: string, dir: string, opts: string) => Promise<number>;
-  SetShortcutName?: (appid: number, name: string) => void;
-  SetShortcutIcon?: (appid: number, path: string) => void;
-  SetCustomArtworkForApp?: (appid: number, b64: string, type: string, asset: number) => Promise<void>;
-  RemoveShortcut?: (appid: number) => void;
-}
-const steamApps = () => (window as unknown as { SteamClient?: { Apps?: SteamApps } }).SteamClient?.Apps;
 
 /** Puro (probado): el atajo de Steam que ya corresponde a esta app (por appid guardado o por nombre). */
 export function steamShortcutFor(app: Pick<QamApp, "name" | "steam_appid">, shortcuts: Array<{ appid: number; name: string; isShortcut: boolean }>): number | null {
@@ -145,17 +135,9 @@ export async function addToSteam(app: QamApp): Promise<{ appid: number | null; a
   if (!s?.AddShortcut || !app.launch) return { appid: null, art: 0, error: "Steam no permite crear atajos desde aquí" };
   const exe = `${app.path}/${app.launch}`;
   let appid: number;
-  try { appid = await s.AddShortcut(app.name, exe, app.path, app.launch_options ?? ""); } catch (e) { return { appid: null, art: 0, error: String(e) }; }
-  try { s.SetShortcutName?.(appid, app.name); } catch { /* nombre por defecto */ }
+  try { appid = await createShortcut(s, { name: app.name, exe, dir: app.path, options: app.launch_options ?? "" }); } catch (e) { return { appid: null, art: 0, error: String(e) }; }
   let art = 0;
-  try {
-    const imgs = await appsArt(app.id);
-    for (const [kind, img] of Object.entries(imgs)) {
-      if (kind === "icon") { try { s.SetShortcutIcon?.(appid, img.path); art++; } catch { /* sin icono */ } continue; }
-      if (ASSET[kind] === undefined || !s.SetCustomArtworkForApp) continue;
-      try { await s.SetCustomArtworkForApp(appid, img.b64, img.type, ASSET[kind]); art++; } catch { /* esa imagen no */ }
-    }
-  } catch { /* sin arte */ }
+  try { art = await setShortcutArt(s, appid, await appsArt(app.id)); } catch { /* sin arte */ }
   await appsSetAppid(app.id, appid).catch(() => false);
   return { appid, art };
 }
