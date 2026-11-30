@@ -66,6 +66,10 @@ except ImportError:
     qam_selftest = None
     qam_transtest = None
 try:
+    import qam_link
+except Exception:  # noqa: BLE001
+    qam_link = None
+try:
     import qam_channel
 except ImportError:
     qam_channel = None
@@ -163,6 +167,13 @@ class Plugin:
             self._spawn(self._boost_loop())
         except Exception as exc:  # noqa: BLE001
             decky.logger.error(f"mando: {exc}")
+        try:  # enlace con apps (Forgeinator): solo la copia activa abre el socket
+            if qam_link is not None and (qam_channel is None or _active() == _me()):
+                self._link_waiting = {}
+                self._link_server = await qam_link.serve(qam_link.socket_path(), str(getattr(decky, "DECKY_USER_HOME", "") or os.path.expanduser("~")),
+                                                         str(getattr(decky, "DECKY_PLUGIN_VERSION", "") or ""), self._link_launch, decky.logger.info)
+        except Exception as exc:  # noqa: BLE001
+            decky.logger.error(f"enlace: {exc}")
         decky.logger.info(f"QAM Rail listo ({_me()}, activo: {_active()})")
 
     async def _unload_clean(self) -> None:
@@ -178,7 +189,29 @@ class Plugin:
             await self.desktop_overlay(False, reason="descarga")
         self._tag_log("descarga del plugin: capa base y overlay limpiados")
 
+    # ---- Enlace con apps (py_modules/qam_link.py): Steam solo se maneja desde la interfaz ----
+    async def _link_launch(self, game: dict) -> dict:
+        rid = f"{time.time_ns()}"
+        fut = asyncio.get_running_loop().create_future()
+        self._link_waiting[rid] = fut
+        try:
+            await decky.emit("qam_link", rid, {**game, "art": await asyncio.to_thread(qam_link.load_art, game["art"])})
+            return await asyncio.wait_for(fut, 12)
+        except asyncio.TimeoutError:
+            return {"ok": False, "error": "tiempo", "detail": "la interfaz de Steam no respondió"}
+        finally:
+            self._link_waiting.pop(rid, None)
+
+    async def link_reply(self, rid: str, result: dict) -> bool:
+        fut = getattr(self, "_link_waiting", {}).get(rid)
+        if fut is None or fut.done() or not isinstance(result, dict):
+            return False
+        fut.set_result({k: result[k] for k in ("ok", "appid", "created", "launched", "error", "detail") if k in result})
+        return True
+
     async def _unload(self):
+        if getattr(self, "_link_server", None):
+            self._link_server.close()
         try:
             await asyncio.wait_for(self._unload_clean(), 4)
         except Exception:  # noqa: BLE001 — nunca debe impedir la descarga

@@ -1,5 +1,8 @@
 # Cambios
 
+## dev.162
+- **Forgeinator no podía lanzar juegos desde el QAM (`py_modules/qam_link.py`, `src/link.ts`).** Pide por `qam-rail.sock` que se cree el atajo de Steam y se lance, y QAM Rail no tenía ese enlace (`sin_qam` en su registro). Ahora la copia activa abre el socket (solo el usuario), crea o reutiliza el atajo con su arte y lo lanza. Probado con el cliente de Forgeinator contra el servidor; sin confirmar en Steam.
+
 ## dev.161
 - **Apariencia: color propio, tamaño y «Mi tema» (`src/QamAppearance.tsx`, `src/Qam.tsx`).** Doce tonos de acento además de los fijos; tamaño pequeño, normal o grande (escala solo el contenido, no el riel); y un tema propio con tono, intensidad y fondo claro u oscuro, con el contraste calculado. Se eligen con puntos y fichas, sin deslizadores, porque cada cambio vuelve a montar la sección.
 - **Apariencia ordenada:** animación y tema de Panel de Control van plegados en «Avanzado», que se queda abierto al cambiar algo. «Modo eficiencia del tema» solo aparece si algún tema activo lo trae, y las descripciones de los temas ya no se cortan.

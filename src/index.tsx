@@ -35,6 +35,7 @@ import { FaThLarge } from "react-icons/fa";
 import { AppsPanel } from "./AppsPanel";
 import { DEFAULT_SETTINGS, loadSettings, type Settings } from "./backend";
 import { ChannelPaused } from "./ChannelPaused";
+import { startLink } from "./link";
 import { channelInfo, channelOk, isActive, kindName, type ChannelInfo } from "./qamChannel";
 import { createRailManager } from "./manager";
 
@@ -79,7 +80,9 @@ export default definePlugin(() => {
   };
   let transListening = false;
   let unhookKb: () => void = () => undefined;
+  let stopLink: () => void = () => undefined;
   whenActive(() => {
+    try { stopLink = startLink(); } catch { /* sin eventos: las apps no pueden pedir atajos */ }
     try { addEventListener("qam_kb", onKbCombo); kbListening = true; } catch { /* sin eventos: queda el chip «Teclado» */ }
     try { unhookSw = installSwitcherHook(); } catch { /* sin gancho: solo falta la prueba por CDP */ }
     try { addEventListener("qam_switcher", onSwitcher); swListening = true; } catch { /* sin eventos: no hay cambiador por gesto */ }
@@ -217,6 +220,7 @@ export default definePlugin(() => {
     content: <Content />,
     icon: <FaThLarge />,
     onDismount() {
+      stopLink();
       if (swListening) { try { removeEventListener("qam_switcher", onSwitcher); } catch { /* nada */ } }
       try { unhookSw(); } catch { /* nada */ }
       if (swRoute) { try { routerHook.removeRoute(SWITCHER_ROUTE); } catch { /* nada */ } }
