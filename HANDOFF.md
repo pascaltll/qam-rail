@@ -14,6 +14,10 @@ Estado al pasar el trabajo del chat de claude.ai a Claude Code en la propia Ally
 - Arreglado en el equipo (fuera del repo): `~/.config/alsoft.conf` con `[pulse]` `allow-moves=true` y reinicio de Steam; Carlos confirma que cambia de salida.
 - Probado con el ecualizador encendido (11:48): audífonos → tele → audífonos sin perder la música; el filtro se reinició 3 veces y no hubo `stream failure`. Cerrado en este equipo; QAM no pone el ajuste en otros.
 
+## 30-nov: estable 0.54.1
+- Sin confirmar: apariencia nueva en pantalla, cambio estable/dev desde el panel y actualización automática desde GitHub.
+- Forgeinator: v3.26 publicada; su código vive en `../forgeinator`.
+
 ## Fallos abiertos (de más a menos importante)
 1. **Panel fantasma / limbo** (24-nov 17:55 con VacuumTube: Steam → menú izquierdo → Steam+A). dev.99 añade un vigilante que cierra el panel si su elemento no se ve 4 s seguidos; falta confirmar que dispara. Buscar `vigilante: panel fantasma` en `timeline.log`/`pad.log`. Hay estados incoherentes (`panel=true overlay=0`, `foco=null`) el 25-nov 04:26 y 04:48.
 2. **«Desplegable largo: desplazar con el dedo y elegir»** falla («no se eligió nada»). El `<select>` abre una ventana X emergente (616x856) y el puntero cae dentro de ella.

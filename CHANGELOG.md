@@ -1,5 +1,11 @@
 # Cambios
 
+## 0.54.1 (30-nov): primera estable publicada de la serie 0.54
+Reúne lo hecho en las `dev.N` de abajo. Lo más reciente:
+- Reiniciar Decky ya no deja plugins duplicados ni agota la memoria (dev.160, confirmado en la Ally).
+- Forgeinator puede crear y lanzar el atajo de Steam de cada juego (dev.162, confirmado en la Ally).
+- Sin confirmar en la Ally: apariencia nueva (dev.161), cambio de canal desde el panel y perfiles de la TV tras estos cambios.
+
 ## dev.163
 - **Limpieza: el acceso a juegos y atajos de Steam estaba repetido (`src/steam.ts`).** Crear el atajo, ponerle arte y lanzar un juego se escribían por separado en `qamApps.ts`, `link.ts`, `AppsPanel.tsx`, `QamSections.tsx` y `gameWatch.ts`, con sus tipos cada vez. Ahora hay un solo sitio. Sin cambio de comportamiento previsto (prueba de «Añadir a Steam» escrita antes del cambio); sin confirmar en la Ally.
 
