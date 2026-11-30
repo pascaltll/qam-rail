@@ -694,9 +694,10 @@ export const PanelSaver: FC = () => {
 };
 
 /** Grupo plegado: una fila (icono · título · resumen · flecha) con el mismo tamaño y tipografía que los accesos directos (`Shortcut`); al abrirse muestra lo de dentro. Lo poco usado va aquí. */
-export const Fold: FC<{ label: string; hint: string; icon?: string; help?: string; children: ReactNode }> = ({ label, hint, icon, help, children }) => {
-  const [open, setOpen] = useState(false);
-  const tap = useTap(() => setOpen(!open));
+const keptFolds = new Set<string>();
+export const Fold: FC<{ label: string; hint: string; icon?: string; help?: string; keep?: string; children: ReactNode }> = ({ label, hint, icon, help, keep, children }) => {
+  const [open, setOpen] = useState(() => !!keep && keptFolds.has(keep));
+  const tap = useTap(() => { if (keep) { if (open) keptFolds.delete(keep); else keptFolds.add(keep); } setOpen(!open); });
   const [f, setF] = useState(false);
   return (
     <>

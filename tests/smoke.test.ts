@@ -528,7 +528,22 @@ describe("QamApp (humo)", () => {
     // Apariencia es una pantalla propia: colores, personalizar (acento, esquinas, espacio, al pulsar) y el tema.
     await click(byText("Apariencia"));
     const ap = shown();
-    for (const x of ["Como Panel", "Personalizar", "Esquinas", "Espacio", "Al pulsar", "Tema de Panel de Control"]) expect(ap).toContain(x);
+    for (const x of ["Como Panel", "Mi tema", "Personalizar", "Tamaño", "Esquinas", "Espacio", "Avanzado"]) expect(ap).toContain(x);
+    expect(ap).not.toContain("Al pulsar");
+    // Lo poco usado va plegado y sigue abierto aunque un cambio de apariencia vuelva a montar la sección.
+    await click(byText("Avanzado"));
+    for (const x of ["Al pulsar", "Tema de Panel de Control"]) expect(shown()).toContain(x);
+    const { appearanceMode, setAppearanceMode, uiPrefs } = await import("../src/appearance");
+    const before = appearanceMode();
+    await click(byText("con tu color"));
+    expect(appearanceMode()).toBe("own:mio");
+    expect(shown()).toContain("Tono de mi tema");
+    expect(shown()).toContain("Al pulsar");
+    await click(byText("Grande"));
+    expect(uiPrefs().size).toBe("grande");
+    const { setUiPrefs } = await import("../src/appearance");
+    await act(async () => setUiPrefs({ size: "normal" }));
+    await act(async () => setAppearanceMode(before));
     await click(byText("Redondas"));
     const { currentPalette } = await import("../src/appearance");
     expect(currentPalette().cardRadius).toBe(28);

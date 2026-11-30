@@ -1,5 +1,11 @@
 # Cambios
 
+## dev.161
+- **Apariencia: color propio, tamaño y «Mi tema» (`src/QamAppearance.tsx`, `src/Qam.tsx`).** Doce tonos de acento además de los fijos; tamaño pequeño, normal o grande (escala solo el contenido, no el riel); y un tema propio con tono, intensidad y fondo claro u oscuro, con el contraste calculado. Se eligen con puntos y fichas, sin deslizadores, porque cada cambio vuelve a montar la sección.
+- **Apariencia ordenada:** animación y tema de Panel de Control van plegados en «Avanzado», que se queda abierto al cambiar algo. «Modo eficiencia del tema» solo aparece si algún tema activo lo trae, y las descripciones de los temas ya no se cortan.
+- «Rectas» y «Redondas» cambian también fichas y botones.
+- Sin confirmar en la Ally. En particular, que los deslizadores sigan al dedo con el tamaño pequeño o grande.
+
 ## dev.160
 - **Reiniciar Decky podía llenar la memoria y tumbar Game Mode (`main.py`, `install.sh`, `canal.sh`).** El servicio usa `KillMode=process`: los plugins anteriores podían seguir vivos y el nuevo Decky cargaba otra copia de todos (visto una vez el 30-nov). Ahora se para, se mata lo que quede en su cgroup y se arranca; el plugin lo lanza con `systemd-run` para no morir a la mitad. Sin confirmar en la Ally.
 

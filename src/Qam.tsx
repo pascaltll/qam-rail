@@ -2,7 +2,7 @@ import { HELP } from "./help";
 import { Focusable, Navigation } from "@decky/ui";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type FC, type ReactNode } from "react";
 
-import { appearanceVersion, outlineShadow, scheduleAppearanceRefresh, subscribeAppearance, surfaceStyle, themeFont } from "./appearance";
+import { SIZE_ZOOM, appearanceVersion, outlineShadow, scheduleAppearanceRefresh, subscribeAppearance, surfaceStyle, themeFont, uiPrefs } from "./appearance";
 
 import { activatePlugin, DECKY_TAB } from "./colores";
 import { findPlugin, hostablePlugins } from "./decky";
@@ -686,13 +686,16 @@ export const QamApp: FC<{ log: (m: string) => void; onNative: (tab?: number) => 
  * Seccion montada. Oculta: display none, fuera del mando (childFocusDisabled) y SIN volver a pintarse: reutiliza el
  * ultimo elemento renderizado, asi React no recorre su arbol cuando el panel se actualiza por otra cosa.
  */
+/** «Tamaño» de Apariencia: solo se escala si no es el normal. */
+const paneZoom = (): { zoom?: number } => { const z = SIZE_ZOOM[uiPrefs().size ?? "normal"]; return z === 1 ? {} : { zoom: z }; };
+
 const Pane: FC<{ active: boolean; children: ReactNode }> = ({ active, children }) => {
   const last = useRef<ReactNode>(children);
   if (active) last.current = children;
   return (
     <VisibleContext.Provider value={active}>
       <Focusable {...((active ? {} : { childFocusDisabled: true }) as Record<string, unknown>)}
-        style={{ display: active ? "flex" : "none", flexDirection: "column", gap: paneGap() }}>
+        style={{ display: active ? "flex" : "none", flexDirection: "column", gap: paneGap(), ...paneZoom() }}>
         {last.current}
       </Focusable>
     </VisibleContext.Provider>
