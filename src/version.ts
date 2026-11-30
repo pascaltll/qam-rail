@@ -1,2 +1,2 @@
 // Version del plugin (debe coincidir con package.json; lo comprueba tests/version.test.ts).
-export const VERSION = "0.54.3";
+export const VERSION = "0.54.4";

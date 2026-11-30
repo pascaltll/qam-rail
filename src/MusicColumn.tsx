@@ -9,6 +9,7 @@ import {
   type Album, type AlbumDetails,
 } from "./music";
 import { favSubscribe, favorites, isFavorite, onlyFavorites, setOnlyFavorites, toggleFavorite } from "./favorites";
+import { ensureCss } from "./fx";
 import { takeFocus } from "./nav";
 import { SideColumn } from "./PluginColumn";
 import { AlbumArt, PlayerBtn, small } from "./QamSections";
@@ -57,10 +58,10 @@ const Item: FC<{ onTap: () => void; onFav?: () => void; onMove?: (m: Move) => vo
     },
   };
   return (
-    <Focusable data-qr="item" data-i={index} noFocusRing aria-label={label} onActivate={tap} onClick={tap}
+    <Focusable data-qr="item" data-i={index} className="qrm-item" noFocusRing aria-label={label} onActivate={tap} onClick={tap}
       onGamepadFocus={() => setF(true)} onGamepadBlur={() => setF(false)} {...(nav ?? {})}
       {...((onFav ? { onSecondaryButton: onFav, onSecondaryActionDescription: "Favorita" } : {}) as Record<string, unknown>)}
-      style={{ borderRadius: 10, flexShrink: 0, minWidth: 0, outline: "none", ...style, ...focusStyle(f) }}>
+      style={{ borderRadius: 10, flexShrink: 0, minWidth: 0, outline: "none", ["--qrm-ring" as string]: withAlpha(COLORS.accent, 0.9), ...style, ...focusStyle(f) }}>
       {children(f)}
     </Focusable>
   );
@@ -120,6 +121,7 @@ export const MusicColumn: FC<{ appid?: number; onClose: () => void; onOpenInStea
   const [going, setGoing] = useState<number | null>(null);
   const busy = useRef(false);
   const list = useRef<HTMLDivElement | null>(null);
+  useEffect(() => { const d = list.current?.ownerDocument; if (d) ensureCss(d); }, []);
   useEffect(() => {
     if (shown === undefined) { setDetails(null); return; }
     let on = true;

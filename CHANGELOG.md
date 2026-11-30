@@ -1,5 +1,12 @@
 # Cambios
 
+## 0.54.4 (30-nov): estable
+Trae dev.171 a dev.176: vigilante de Decky (`scripts/guardia.sh instalar`), columna de música con pistas, álbumes y favoritas.
+Confirmado en la Ally: columna, cruceta y diseño. Sin confirmar: el salto entre favoritas y la recuperación de Decky al volver del escritorio.
+
+## dev.176
+- Doble borde en la columna de música: el segundo era la sombra de foco del tema de Steam. Queda solo la marca de acento.
+
 ## dev.175
 - **Favoritas (`src/favorites.ts`, `src/MusicColumn.tsx`).** X sobre una pista (o su corazón) la marca; pestaña «Favoritas» agrupada por álbum; «solo favoritas» para el álbum que suena salta las demás (respeta si vas hacia atrás y se apaga al cambiar de álbum). Steam no permite encadenar álbumes: la reproducción es por álbum. Se guardan en este equipo. Sin confirmar en la Ally.
 
