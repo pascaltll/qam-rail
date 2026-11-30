@@ -31,6 +31,7 @@ import { bump, loadUsage, rank } from "./pluginUsage";
 import { activeHomeMode, homePlugins, loadHomeModes, modeDef, onHomeModesChange, saveHomeModes, togglePin, type HomeModeId } from "./homeModes";
 import { HomeModeBar, PinEditor } from "./QamHomeModes";
 import { situation } from "./situation";
+import { PANEL_H, panelHeight } from "./panelSize";
 import { display, onDisplayChange, refreshDisplay } from "./display";
 import { crumb } from "./crumbs";
 import { DIR, ctrlRef, focusBegin, focusFlush, focusMove, focusSection, focusTap } from "./focusLog";
@@ -367,6 +368,9 @@ export const QamApp: FC<{ log: (m: string) => void; onNative: (tab?: number) => 
   };
   // Respaldo: el evento de botones de Steam llega al DOM como «vgp_onbuttondown» aunque el prop no exista.
   const rootEl = useRef<HTMLDivElement | null>(null);
+  // En la TV el panel ocupa todo el alto; la página donde se dibuja solo se conoce una vez montado.
+  const [panelH, setPanelH] = useState(PANEL_H);
+  useEffect(() => { setPanelH(panelHeight(situation().tv, rootEl.current?.ownerDocument?.defaultView?.innerHeight)); }, []);
   const win = () => rootEl.current?.ownerDocument?.defaultView ?? window;
   // Apertura (boton → primer fotograma) y tareas largas mientras el panel esta abierto.
   useEffect(() => {
@@ -603,7 +607,7 @@ export const QamApp: FC<{ log: (m: string) => void; onNative: (tab?: number) => 
       onFocusCapture={(e: { target: EventTarget | null }) => { const t = e.target as HTMLElement | null; if (t && /^(INPUT|TEXTAREA)$/.test(t.tagName)) noteInputFocus(); }}
       // B con una columna abierta (este donde este el foco): cierra la columna, no el panel.
       onCancel={(e: CustomEvent) => { if (helpRef.current) { e.stopPropagation(); setHelp(null); return; } if (hostedRef.current) { e.stopPropagation(); closePlugin(); } }}
-      style={{ position: "relative", width: 486, height: 404, fontFamily: themeFont() ? `${themeFont()}, ${FONT}` : FONT, color: COLORS.text }}>
+      style={{ position: "relative", width: 486, height: panelH, fontFamily: themeFont() ? `${themeFont()}, ${FONT}` : FONT, color: COLORS.text }}>
       {side?.kind === "plugin" && <PluginColumn name={side.name} onClose={closePlugin} onFallback={fallbackPlugin} />}
       {side?.kind === "friend" && (
         <FriendColumn accountId={side.id} game={game} notify={notify} onClose={closePlugin}
@@ -613,7 +617,7 @@ export const QamApp: FC<{ log: (m: string) => void; onNative: (tab?: number) => 
       {side?.kind === "group" && <GroupColumn groupId={side.id} notify={notify} onClose={closePlugin} onOpenInSteam={() => { try { Navigation.NavigateToChat(); } catch { onNative(TAB.friends); } }} />}
       {/* Con una columna abierta, el panel queda fuera del mando (childFocusDisabled + inert) y atenuado. */}
       <Focusable {...((hosted ? { inert: "", childFocusDisabled: true } : {}) as Record<string, unknown>)}
-        style={{ display: "flex", gap: 10, height: 404, width: 486, opacity: hosted ? 0.5 : 1, transition: lowPower() ? "none" : "opacity 120ms" }}>
+        style={{ display: "flex", gap: 10, height: panelH, width: 486, opacity: hosted ? 0.5 : 1, transition: lowPower() ? "none" : "opacity 120ms" }}>
         <Focusable
           ref={bodyEl}
           onFocusCapture={(e: { target: EventTarget | null }) => {

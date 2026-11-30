@@ -1,5 +1,8 @@
 # Cambios
 
+## dev.165
+- **En la TV el panel quedaba pequeño en la esquina (`src/panelSize.ts`, `src/Qam.tsx`).** Era el de la consola, de 404 de alto, en una interfaz de 1500×844. Con la imagen en la TV ahora ocupa todo el alto a la derecha (748 en esa tele); las columnas laterales lo siguen. En la consola no cambia. Sin confirmar en pantalla.
+
 ## dev.164
 - **En temas claros no se leían los avisos del panel (`src/Qam.tsx`).** El aviso tenía fondo blanco fijo y texto blanco. Ahora es oscuro con texto blanco y borde del color de acento. Los iconos de «Más apps», «Tienda» y «Plugins» eran blancos sobre fondo claro; ahora usan el color del texto.
 - **Instalar y actualizar no daban señal de avance (`src/Busy.tsx`).** Rueda y barra sin porcentaje mientras dura; quietas en ahorro o con «Sin animación».
