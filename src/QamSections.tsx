@@ -853,7 +853,7 @@ export const AppRow: FC<{ apps: AppEntry[]; notify: (t: string) => void; onAll: 
       {own.map((a) => <QamAppIcon key={`q:${a.id}`} a={a} icon={q.icons[a.id]} notify={notify} after={after} onMenu={dm.setMenu} running={dm.running.includes(`q:${a.id}`)} />)}
       {[...dp, ...tmp(dm.extra, dp)].slice(0, Math.max(0, limit - own.length)).map((p) => <DeskIcon key={`d:${p.key}`} p={p} notify={notify} after={after} onMenu={dm.setMenu} running={dm.running.includes(p.key)} />)}
       {steam.slice(0, Math.max(0, limit - own.length - dp.length - tmp(dm.extra, dp).length)).map((a) => <AppIcon key={a.appid} name={a.name} capsule={a.capsule} onTap={() => launchApp(a, notify, after)} />)}
-      <AppIcon name={apps.length || own.length ? "Más apps" : "Apps"} icon={<Icon d={ICONS.grid} size={26} color="#fff" />} bg={COLORS.track} onTap={onAll} />
+      <AppIcon name={apps.length || own.length ? "Más apps" : "Apps"} icon={<Icon d={ICONS.grid} size={26} color={COLORS.text} />} bg={COLORS.track} onTap={onAll} />
     </GridNav>
     </>
   );
@@ -871,10 +871,10 @@ export const AppGrid: FC<{ apps: AppEntry[]; notify: (t: string) => void; after:
       {q.apps.map((a) => <QamAppIcon key={`q:${a.id}`} a={a} icon={q.icons[a.id]} notify={notify} after={after} onMenu={dm.setMenu} running={dm.running.includes(`q:${a.id}`)} />)}
       {[...dp, ...tmp(dm.extra, dp)].map((p) => <DeskIcon key={`d:${p.key}`} p={p} notify={notify} after={after} onMenu={dm.setMenu} running={dm.running.includes(p.key)} />)}
       {steam.map((a) => <AppIcon key={a.appid} name={a.name} capsule={a.capsule} onTap={() => launchApp(a, notify, after)} />)}
-      {onStore && <AppIcon name="Tienda" icon={<Icon d={ICONS2.plus} size={26} color="#fff" />} bg={COLORS.track} onTap={onStore} />}
+      {onStore && <AppIcon name="Tienda" icon={<Icon d={ICONS2.plus} size={26} color={COLORS.text} />} bg={COLORS.track} onTap={onStore} />}
     </GridNav>
     </>
-  ) : <div style={{ ...small, padding: 4 }}>Aún no hay apps. Abre la «Tienda» para instalar una o añade un atajo no‑Steam.{onStore && <div style={{ marginTop: 8 }}><GridNav row><AppIcon name="Tienda" icon={<Icon d={ICONS2.plus} size={26} color="#fff" />} bg={COLORS.track} onTap={onStore} /></GridNav></div>}</div>;
+  ) : <div style={{ ...small, padding: 4 }}>Aún no hay apps. Abre la «Tienda» para instalar una o añade un atajo no‑Steam.{onStore && <div style={{ marginTop: 8 }}><GridNav row><AppIcon name="Tienda" icon={<Icon d={ICONS2.plus} size={26} color={COLORS.text} />} bg={COLORS.track} onTap={onStore} /></GridNav></div>}</div>;
 };
 
 /** Plugins de Decky como iconos (con el icono del propio plugin). Se abren en la columna. */
@@ -884,7 +884,7 @@ export const PluginIcons: FC<{ plugins: HostedPlugin[]; onOpen: (name: string) =
     {plugins.map((p) => (
       <AppIcon key={p.name} fit name={p.name} bg={colorFor(p.name)} icon={p.icon ? <span style={{ fontSize: 24, display: "flex" }}>{p.icon}</span> : undefined} onTap={() => onOpen(p.name)} />
     ))}
-    {onAll && <AppIcon fit name="Plugins" icon={<Icon d={ICONS.grid} size={26} color="#fff" />} bg={COLORS.track} onTap={onAll} />}
+    {onAll && <AppIcon fit name="Plugins" icon={<Icon d={ICONS.grid} size={26} color={COLORS.text} />} bg={COLORS.track} onTap={onAll} />}
   </GridNav>
 );
 

@@ -10,6 +10,7 @@ import {
 } from "./qamApps";
 import { Card, Label, small } from "./QamSections";
 import { COLORS, Chip, ICONS2, Keep, Row } from "./ui";
+import { Busy } from "./Busy";
 
 const newer = (a: string | null | undefined, b: string | null | undefined) => {
   if (!a || !b) return false;
@@ -70,7 +71,7 @@ function useAppMgr(notify: (t: string) => void, onChanged?: () => void) {
 
 const Status: FC<{ m: ReturnType<typeof useAppMgr> }> = ({ m }) => (
   <>
-    {m.busy && <div style={{ ...small, color: COLORS.text }}>{m.busy}</div>}
+    {m.busy && <Busy text={m.busy} />}
     {m.confirm && (
       <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
         <div style={{ fontSize: 13, fontWeight: 700 }}>¿Instalar {m.confirm.app.name}{m.confirm.app.version ? ` ${m.confirm.app.version}` : ""}?</div>

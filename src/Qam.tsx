@@ -649,7 +649,7 @@ export const QamApp: FC<{ log: (m: string) => void; onNative: (tab?: number) => 
             </div>
           )}
           {toast && (
-            <div style={{ position: "sticky", bottom: 0, marginTop: "auto", alignSelf: "center", padding: "6px 14px", borderRadius: 16, background: "#fff", color: COLORS.onAccent, fontSize: 12, fontWeight: 600, textAlign: "center" }}>{toast}</div>
+            <div style={{ position: "sticky", bottom: 0, marginTop: "auto", alignSelf: "center", padding: "6px 14px", borderRadius: 16, background: "#111318", color: "#fff", boxShadow: `0 0 0 2px ${COLORS.accent}, 0 2px 10px rgba(0,0,0,0.4)`, fontSize: 12, fontWeight: 600, textAlign: "center" }}>{toast}</div>
           )}
         </Focusable>
         <Focusable

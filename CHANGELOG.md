@@ -1,5 +1,10 @@
 # Cambios
 
+## dev.164
+- **En temas claros no se leían los avisos del panel (`src/Qam.tsx`).** El aviso tenía fondo blanco fijo y texto blanco. Ahora es oscuro con texto blanco y borde del color de acento. Los iconos de «Más apps», «Tienda» y «Plugins» eran blancos sobre fondo claro; ahora usan el color del texto.
+- **Instalar y actualizar no daban señal de avance (`src/Busy.tsx`).** Rueda y barra sin porcentaje mientras dura; quietas en ahorro o con «Sin animación».
+- Sin confirmar en la Ally. Pendiente: en «Cristal» el texto sobre el acento contrasta poco (2,4:1) en fichas elegidas.
+
 ## 0.54.1 (30-nov): primera estable publicada de la serie 0.54
 Reúne lo hecho en las `dev.N` de abajo. Lo más reciente:
 - Reiniciar Decky ya no deja plugins duplicados ni agota la memoria (dev.160, confirmado en la Ally).
