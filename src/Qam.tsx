@@ -659,7 +659,7 @@ export const QamApp: FC<{ log: (m: string) => void; onNative: (tab?: number) => 
         <Focusable
           // Izquierda = entrar en la seccion abierta.
           onGamepadDirection={(e: { detail?: { button?: number }; stopPropagation?: () => void }) => { if (e.detail?.button === BTN.LEFT) { e.stopPropagation?.(); focusBody(); } }}
-          style={{ width: 64, boxSizing: "border-box", padding: "6px 0", borderRadius: 28, ...surfaceStyle(lowPower()), boxShadow: outlineShadow(), display: "flex", flexDirection: "column", alignItems: "center", gap: 3 }}
+          style={{ width: 64, boxSizing: "border-box", padding: "6px 0", borderRadius: 28, ...surfaceStyle(lowPower()), boxShadow: outlineShadow(), display: "flex", flexDirection: "column", alignItems: "center", gap: 3, ...(panelH > PANEL_H ? { justifyContent: "center" } : {}) }}
           flow-children="column"
         >
           {rail.map((s) => (

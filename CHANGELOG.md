@@ -1,5 +1,10 @@
 # Cambios
 
+## dev.166
+- **La carátula de la música tardaba mucho (`src/music.ts`).** El servidor antiguo de imágenes de Steam tardaba 22 s en responder (medido) y se probaba antes que otras direcciones. Ahora va al final y se recuerda la dirección que ya cargó.
+- **En la TV la barra de iconos quedaba arriba (`src/Qam.tsx`).** Con el panel a todo el alto, los iconos van centrados. En la consola no cambia.
+- Sin confirmar en la Ally.
+
 ## dev.165
 - **En la TV el panel quedaba pequeño en la esquina (`src/panelSize.ts`, `src/Qam.tsx`).** Era el de la consola, de 404 de alto, en una interfaz de 1500×844. Con la imagen en la TV ahora ocupa todo el alto a la derecha (748 en esa tele); las columnas laterales lo siguen. En la consola no cambia. Sin confirmar en pantalla.
 

@@ -206,13 +206,15 @@ export function albumsFrom(list: unknown): Album[] {
  */
 export function artCandidates(appid: number, capsule: string | null, headerFile: string | null): string[] {
   const cdn = "https://shared.cloudflare.steamstatic.com/store_item_assets/steam/apps";
+  const old = "https://cdn.cloudflare.steamstatic.com/steam/apps";
   return [
     capsule,
     `${cdn}/${appid}/library_600x900.jpg`,
-    `https://cdn.cloudflare.steamstatic.com/steam/apps/${appid}/library_600x900.jpg`,
     headerFile && /^[\w./-]+\.(?:jpe?g|png|webp)$/i.test(headerFile) ? `${cdn}/${appid}/${headerFile}` : null,
     `${cdn}/${appid}/header.jpg`,
-    `https://cdn.cloudflare.steamstatic.com/steam/apps/${appid}/header.jpg`,
+    // El servidor antiguo, al final: en la Ally llegó a tardar 22 s en responder y retrasaba todo lo de detrás.
+    `${old}/${appid}/library_600x900.jpg`,
+    `${old}/${appid}/header.jpg`,
   ].filter((x): x is string => !!x);
 }
 
@@ -236,6 +238,18 @@ function steamArt(appid: number): string[] {
   return out;
 }
 const artCache = new Map<number, string[]>();
+// La dirección que ya cargó se prueba primero la próxima vez (también tras reiniciar Steam).
+const ART_OK = "qam-rail:art-ok";
+const readOk = (): Record<string, string> => { try { return JSON.parse(window.localStorage?.getItem(ART_OK) ?? "{}") as Record<string, string>; } catch { return {}; } };
+/** Puro (probado): la que ya funcionó, delante (solo si sigue entre las candidatas). */
+export const preferred = (srcs: string[], ok: string | undefined): string[] => (ok && srcs.includes(ok) ? [ok, ...srcs.filter((x) => x !== ok)] : srcs);
+export const orderedArt = (srcs: string[]): string[] => (srcs.length ? preferred(srcs, readOk()[srcs.join("|")]) : srcs);
+export function rememberArt(srcs: string[], ok: string): void {
+  try {
+    const all = Object.entries({ ...readOk(), [srcs.join("|")]: ok }).slice(-60);
+    window.localStorage?.setItem(ART_OK, JSON.stringify(Object.fromEntries(all)));
+  } catch { /* sin almacenamiento: se vuelve a probar */ }
+}
 /** Carátulas a probar para un álbum (las de Steam primero). */
 export function albumArt(a: Album): string[] {
   let l = artCache.get(a.appid);

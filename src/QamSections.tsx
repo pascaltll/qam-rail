@@ -1,5 +1,5 @@
 import { DialogButton, Focusable } from "@decky/ui";
-import { useContext, useEffect, useRef, useState, type CSSProperties, type FC, type ReactNode } from "react";
+import { useMemo, useContext, useEffect, useRef, useState, type CSSProperties, type FC, type ReactNode } from "react";
 
 import { runGame, steamApps } from "./steam";
 import { readApps, curate, type AppEntry } from "./apps";
@@ -21,7 +21,7 @@ import { KINDS, MODES, kindAuto, kindOf, modeOf, planFor, savingFor, setKind, se
 import { onHomeModesChange } from "./homeModes";
 import { saveSection } from "./diagStore";
 import type { UseTdp } from "./tdpControl";
-import { PAUSED, PLAYING, albumArt, albumById, music, musicState, musicOutputLost, musicStopped, musicSubscribe, readAlbums, soundtrackName, type Album } from "./music";
+import { PAUSED, PLAYING, albumArt, albumById, orderedArt, rememberArt, music, musicState, musicOutputLost, musicStopped, musicSubscribe, readAlbums, soundtrackName, type Album } from "./music";
 import { currentPalette, dockSurface } from "./appearance";
 import { AudioControls } from "./QamAudio";
 import { perfStore, readExtras, readPerf, setExtra, step, type PerfView } from "./steamPerf";
@@ -992,8 +992,9 @@ export const MusicCard: FC<{ onOpen: () => void; onAlbum?: (appid: number) => vo
 const ChainImg: FC<{ srcs: string[]; fallback: ReactNode; style?: CSSProperties }> = ({ srcs, fallback, style }) => {
   const [i, setI] = useState(0);
   useEffect(() => setI(0), [srcs.join("|")]);
-  if (i >= srcs.length) return <>{fallback}</>;
-  return <img key={srcs[i]} src={srcs[i]} loading="lazy" onError={() => setI((x) => x + 1)} style={{ width: "100%", height: "100%", objectFit: "cover", ...style }} />;
+  const list = useMemo(() => orderedArt(srcs), [srcs.join("|")]);
+  if (i >= list.length) return <>{fallback}</>;
+  return <img key={list[i]} src={list[i]} loading="lazy" onLoad={() => rememberArt(srcs, list[i])} onError={() => setI((x) => x + 1)} style={{ width: "100%", height: "100%", objectFit: "cover", ...style }} />;
 };
 
 /** Carátula del álbum (o la nota musical si no hay imagen). */
