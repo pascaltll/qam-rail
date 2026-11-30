@@ -1,5 +1,10 @@
 # Cambios
 
+## dev.171
+- **Al volver del escritorio, Decky no se cargaba y salía el QAM de Steam (`scripts/decky_guard.py`, `scripts/guardia.sh`).** Un servicio del sistema mira si en Modo Juego falta Decky dentro de Steam; si falta 45 s seguidos, lo reinicia sin dejar plugins duplicados. No actúa si no está seguro, si paraste Decky, ni más de 3 veces en 10 minutos. Se instala una vez con `scripts/guardia.sh instalar`.
+- **Cambiar de canal y actualizar desde el panel no reiniciaban Decky (`main.py`).** El plugin no tiene permisos; ahora se lo pide al vigilante y, si no está instalado, lo dice.
+- Sin confirmar en la Ally.
+
 ## 0.54.3 (30-nov): estable
 Trae dev.170: añadir juegos a Steam sin lanzarlos (lo usa Forgeinator 3.27, «Añadir todos aquí»).
 Sin confirmar en la Ally. Conocido: el cambio de canal y la actualización desde el panel no pueden reiniciar Decky; usa `./install.sh --latest` o `./canal.sh`.
