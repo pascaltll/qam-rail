@@ -14,6 +14,10 @@ Estado al pasar el trabajo del chat de claude.ai a Claude Code en la propia Ally
 - Arreglado en el equipo (fuera del repo): `~/.config/alsoft.conf` con `[pulse]` `allow-moves=true` y reinicio de Steam; Carlos confirma que cambia de salida.
 - Probado con el ecualizador encendido (11:48): audífonos → tele → audífonos sin perder la música; el filtro se reinició 3 veces y no hubo `stream failure`. Cerrado en este equipo; QAM no pone el ajuste en otros.
 
+## 30-nov (tarde): pendientes
+- El plugin corre sin permisos (`flags: []`): `_restart_decky_later` no puede reiniciar Decky (cambio de canal y auto-actualización desde el panel). Decidir cómo (sin dar root al plugin si se puede).
+- Al cambiar de escritorio a Modo Juego, Decky registra «CEF has disconnected» y no vuelve a inyectarse; solo se recupera reiniciándolo (`canal.sh`) o reiniciando el equipo.
+
 ## 30-nov: estable 0.54.1
 - Sin confirmar: apariencia nueva en pantalla, cambio estable/dev desde el panel y actualización automática desde GitHub.
 - Forgeinator: v3.26 publicada; su código vive en `../forgeinator`.
