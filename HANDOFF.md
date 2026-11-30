@@ -11,7 +11,8 @@ Estado al pasar el trabajo del chat de claude.ai a Claude Code en la propia Ally
 ## Medido el 30-nov: las bandas sonoras se quedan mudas al conectar audífonos
 - Al conectar unos Bluetooth (WH-1000XM5), Panel de Control 0.97.0 (ecualizador encendido) reinicia `filter-chain.service` (10:26:22). El stream de Steam (OpenAL) recibe `Received stream failure!` y no se vuelve a crear: el contador corre y no suena. Chromium se reconecta solo.
 - Confirmado: con el ecualizador apagado ya no se reinicia el filtro, pero la música seguía fijada a su salida (`node.dont-reconnect`) y moría al apagar los audífonos.
-- Arreglado en el equipo (fuera del repo): `~/.config/alsoft.conf` con `[pulse]` `allow-moves=true` y reinicio de Steam; Carlos confirma que cambia de salida. Sin probar con el ecualizador encendido.
+- Arreglado en el equipo (fuera del repo): `~/.config/alsoft.conf` con `[pulse]` `allow-moves=true` y reinicio de Steam; Carlos confirma que cambia de salida.
+- Probado con el ecualizador encendido (11:48): audífonos → tele → audífonos sin perder la música; el filtro se reinició 3 veces y no hubo `stream failure`. Cerrado en este equipo; QAM no pone el ajuste en otros.
 
 ## Fallos abiertos (de más a menos importante)
 1. **Panel fantasma / limbo** (24-nov 17:55 con VacuumTube: Steam → menú izquierdo → Steam+A). dev.99 añade un vigilante que cierra el panel si su elemento no se ve 4 s seguidos; falta confirmar que dispara. Buscar `vigilante: panel fantasma` en `timeline.log`/`pad.log`. Hay estados incoherentes (`panel=true overlay=0`, `foco=null`) el 25-nov 04:26 y 04:48.
