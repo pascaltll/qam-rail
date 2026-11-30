@@ -2,12 +2,12 @@
 import { useEffect, useState, useSyncExternalStore, type FC } from "react";
 
 import {
-  ACCENT_CHOICES, appearanceMode, appearanceSource, appearanceVersion, cssLoaderThemes, currentPalette, refreshAppearance,
+  ACCENT_CHOICES, MY_DEFAULT, hslToHex, myPalette, appearanceMode, appearanceSource, appearanceVersion, cssLoaderThemes, currentPalette, refreshAppearance,
   OWN_THEMES, setAppearanceMode, setThemeBgEnabled, setUiPrefs, themeBgEnabled, subscribeAppearance, uiPrefs,
-  type AppearanceMode, type CssTheme, type Density, type Radius,
+  type AppearanceMode, type CssTheme, type Density, type MyTheme, type Radius, type Size,
 } from "./appearance";
 import { fxStyle, setFxStyle, type FxStyle } from "./fx";
-import { Card, Label, small } from "./QamSections";
+import { Card, Fold, Label, small } from "./QamSections";
 import { useTap } from "./tap";
 import { ecoThresholdW, ecoMode, ecoPatchOf, ecoStatus, setEcoMode, syncThemeEco } from "./themeEco";
 import { COLORS, Chip, Row, ToggleRow, focusRing } from "./ui";
@@ -24,7 +24,7 @@ const OwnChip: FC<{ on: boolean; name: string; note: string; accent: string; bg:
         <span style={{ width: 10, height: 10, borderRadius: 5, background: accent, flexShrink: 0 }} />
         <span style={{ fontSize: 12, fontWeight: 700, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{name}</span>
       </div>
-      <div style={{ fontSize: 10, opacity: 0.75, marginTop: 2, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{note}</div>
+      <div style={{ fontSize: 10, opacity: 0.75, marginTop: 2, lineHeight: 1.2 }}>{note}</div>
     </Focusable>
   );
 };
@@ -34,6 +34,32 @@ const MODES: Array<{ id: AppearanceMode; label: string; hint: string }> = [
   { id: "accent", label: "Solo su acento", hint: "El diseño de QAM Rail con el color de acento de Panel." },
   { id: "rail", label: "QAM Rail", hint: "El diseño propio, naranja, sin seguir a Panel." },
 ];
+
+/** Tonos para elegir color con un toque o con la cruceta (sin deslizadores: cada cambio vuelve a montar la sección). */
+const HUES = [0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330];
+const accentOf = (hue: number) => hslToHex(hue, 80, 62);
+
+const Dots: FC<{ colors: Array<{ key: string | number; c: string; on: boolean; tap: () => void }> }> = ({ colors }) => (
+  <Focusable style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+    {colors.map((d) => <ColorDot key={d.key} c={d.c} on={d.on} onTap={d.tap} />)}
+  </Focusable>
+);
+
+const MyThemeControls: FC<{ mine: MyTheme }> = ({ mine }) => {
+  const set = (m: Partial<MyTheme>) => setUiPrefs({ mine: { ...mine, ...m } });
+  return (
+    <>
+      <Label>Tono de mi tema</Label>
+      <Dots colors={HUES.map((h) => ({ key: h, c: accentOf(h), on: mine.hue === h, tap: () => set({ hue: h }) }))} />
+      <Row gap={6}>
+        {([[10, "Gris"], [35, "Suave"], [65, "Vivo"]] as Array<[number, string]>).map(([sat, l]) => (
+          <Chip key={sat} active={mine.sat === sat} onClick={() => set({ sat })}>{l}</Chip>
+        ))}
+      </Row>
+      <ToggleRow label="Fondo claro" on={mine.light} onToggle={() => set({ light: !mine.light })} />
+    </>
+  );
+};
 
 const Swatch: FC<{ c: string; label: string }> = ({ c, label }) => (
   <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 3, flex: 1, minWidth: 0 }}>
@@ -59,20 +85,26 @@ export const AppearanceCard: FC = () => {
   ].filter(Boolean).join(" ");
 
   const u = uiPrefs();
+  const mine = u.mine ?? MY_DEFAULT;
+  const mineP = myPalette(mine);
+  const eco = active.map(ecoPatchOf).filter(Boolean);
   return (
     <>
       <Card title="Colores">
         <Row>
           {MODES.map((m) => <Chip key={m.id} active={mode === m.id} onClick={() => setAppearanceMode(m.id)}>{m.label}</Chip>)}
         </Row>
-        <div style={small}>{MODES.find((m) => m.id === mode)?.hint ?? `Tema propio: ${OWN_THEMES.find((t) => `own:${t.id}` === mode)?.name ?? ""}.`}</div>
+        <div style={small}>{MODES.find((m) => m.id === mode)?.hint ?? `Tema propio: ${mode === "own:mio" ? "Mi tema" : OWN_THEMES.find((t) => `own:${t.id}` === mode)?.name ?? ""}.`}</div>
         <Label>Temas propios</Label>
         <Focusable style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(112px, 1fr))", gap: 6 }}>
           {OWN_THEMES.map((t) => (
             <OwnChip key={t.id} on={mode === `own:${t.id}`} name={t.name} note={t.note} accent={t.p.accent} bg={t.p.panel} fg={t.p.text}
               onTap={() => setAppearanceMode(`own:${t.id}`)} />
           ))}
+          <OwnChip on={mode === "own:mio"} name="Mi tema" note="con tu color" accent={mineP.accent} bg={mineP.panel} fg={mineP.text}
+            onTap={() => setAppearanceMode("own:mio")} />
         </Focusable>
+        {mode === "own:mio" && <MyThemeControls mine={mine} />}
         <div style={{ display: "flex", gap: 4 }}>
           <Swatch c={p.accent} label="acento" />
           <Swatch c={p.panel} label="fondo" />
@@ -88,6 +120,14 @@ export const AppearanceCard: FC = () => {
           <ColorDot c={null} on={!u.accent} onTap={() => setUiPrefs({ accent: null })} />
           {ACCENT_CHOICES.map((c) => <ColorDot key={c} c={c} on={u.accent === c} onTap={() => setUiPrefs({ accent: c })} />)}
         </Focusable>
+        <Label>Acento de otro color</Label>
+        <Dots colors={HUES.map((h) => ({ key: h, c: accentOf(h), on: u.accent === accentOf(h), tap: () => setUiPrefs({ accent: accentOf(h) }) }))} />
+        <Label>Tamaño</Label>
+        <Row gap={6}>
+          {([["pequena", "Pequeño"], ["normal", "Normal"], ["grande", "Grande"]] as Array<[Size, string]>).map(([id, l]) => (
+            <Chip key={id} active={(u.size ?? "normal") === id} onClick={() => setUiPrefs({ size: id })}>{l}</Chip>
+          ))}
+        </Row>
         <Label>Esquinas</Label>
         <Row gap={6}>
           {([["tema", "Del tema"], ["rectas", "Rectas"], ["redondas", "Redondas"]] as Array<[Radius, string]>).map(([id, l]) => (
@@ -100,6 +140,10 @@ export const AppearanceCard: FC = () => {
             <Chip key={id} icon={DENSITY_ICON[id]} active={u.density === id} onClick={() => setUiPrefs({ density: id })}>{l}</Chip>
           ))}
         </Row>
+      </Card>
+
+      <Fold label="Avanzado" hint="animación, tema de Panel" keep="apariencia-avanzado">
+      <Card title="Animación">
         <Label>Al pulsar</Label>
         <Row gap={6}>
           {([["rebote", "Rebote"], ["suave", "Suave"], ["no", "Sin animación"]] as Array<[FxStyle, string]>).map(([id, l]) => (
@@ -119,17 +163,14 @@ export const AppearanceCard: FC = () => {
         {mode === "panel" && (
           <ToggleRow label="Fondo del tema" note="continuar la imagen o el dibujo del tema detrás del panel" on={themeBgEnabled()} onToggle={() => setThemeBgEnabled(!themeBgEnabled())} />
         )}
-        {(() => {
-          const eco = active.map(ecoPatchOf).filter(Boolean);
-          const st = ecoStatus();
-          return (
-            <ToggleRow label="Modo eficiencia del tema"
-              note={`${themes === undefined ? "" : eco.length ? `Lo trae: ${eco.map((e) => active.find((t) => t.name === e!.theme)?.displayName).join(", ")}. ` : "Ningún tema activo lo trae. "}Se activa solo en modo ahorro (≤ ${ecoThresholdW()} W)${st.active ? " · ahora activado" : ""}.`}
-              on={ecoMode() === "auto"} onToggle={() => { setEcoMode(ecoMode() === "auto" ? "off" : "auto"); void syncThemeEco().then(() => setThemes((t) => (t ? [...t] : t))); }} />
-          );
-        })()}
+        {eco.length > 0 && (
+          <ToggleRow label="Modo eficiencia del tema"
+            note={`Lo trae: ${eco.map((e) => active.find((t) => t.name === e!.theme)?.displayName).join(", ")}. Se activa solo en modo ahorro (≤ ${ecoThresholdW()} W)${ecoStatus().active ? " · ahora activado" : ""}.`}
+            on={ecoMode() === "auto"} onToggle={() => { setEcoMode(ecoMode() === "auto" ? "off" : "auto"); void syncThemeEco().then(() => setThemes((t) => (t ? [...t] : t))); }} />
+        )}
         <Chip grow={false} icon="M4 12a8 8 0 0 1 14-5.3L20 9M20 4v5h-5M20 12a8 8 0 0 1-14 5.3L4 15M4 20v-5h5" onClick={() => void refreshAppearance(true).then(() => cssLoaderThemes().then(setThemes))}>Volver a leer el tema</Chip>
       </Card>
+      </Fold>
     </>
   );
 };

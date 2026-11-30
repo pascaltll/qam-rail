@@ -9,6 +9,12 @@ export const HELP: Record<string, HelpEntry> = {
     "Pasar de una a otra reinicia Decky unos segundos. Desde la terminal: ./canal.sh estable  ·  ./canal.sh dev  ·  ./canal.sh (para ver cuál está activa).",
     "Red de seguridad: si la de desarrollo no llega a arrancar bien 2 veces seguidas, el panel vuelve solo a la estable y lo avisa.",
   ] },
+  steam: { title: "Apps del equipo", text: [
+    "Aquí salen las apps de escritorio instaladas (Flatpak, AppImage y del sistema): navegadores, Discord, emuladores…",
+    "«Abrir» la lanza; mientras está abierta pasa a «Mostrar» y aparece «Cerrar». Con X (mando) o manteniendo pulsado unos segundos (táctil) sobre una app sale un menú: Mostrar, Minimizar, Cerrar y Forzar cierre. «Agregar a QAM» la pone en Apps (y en Inicio) de este panel para abrirla desde su menú; no se crea nada en Steam.",
+    "Los navegadores basados en Chromium se abren a pantalla completa. Firefox no tiene una opción fiable para eso.",
+    "Si una app no abre, el aviso dice por qué (lo último que escribió al cerrarse).",
+  ] },
   tipo: { title: "Tipo de juego", text: [
     "Dice al panel qué clase de juego es para adaptarse: qué plugins y ajustes quedan a mano.",
     "Simple: 2D, indies, retro. Medio: 3D moderado. Exigente: 3D pesado.",
@@ -23,7 +29,7 @@ export const HELP: Record<string, HelpEntry> = {
   ] },
   potencia: { title: "Potencia", text: [
     "Los vatios que puede gastar el procesador. Más vatios = más FPS, más calor y menos batería.",
-    "Arrastra la barra o usa los atajos (Eco, Equilibrado, Máx).",
+    "Arrastra la barra o usa los atajos (Eco, Balance, Máx).",
     "Manual: tú eliges. Auto: Panel los ajusta para llegar a la meta de FPS. Descargas: lo mínimo, para bajar cosas.",
     "Si dice «Aplicado X W» distinto de lo pedido, el equipo no permite menos ahora (con cargador suele tener un mínimo más alto).",
   ] },
@@ -52,7 +58,7 @@ export const HELP: Record<string, HelpEntry> = {
     "Baja latencia: responde antes al mando; puede costar algo de fluidez.",
   ] },
   color: { title: "Color", text: [
-    "Looks de imagen: Nativo, Aspecto OLED (más contraste), Cine, Vivo, Cómodo.",
+    "Looks de imagen: Nativo, OLED (más contraste), Cine, Vivo, Cómodo.",
     "Modo noche: tonos cálidos para la vista. HDR solo aparece si la pantalla lo admite.",
     "Con un juego abierto, lo que cambies se guarda solo para ese juego.",
   ] },

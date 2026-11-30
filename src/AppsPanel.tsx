@@ -2,6 +2,7 @@ import { tickEvery } from "./ticker";
 import { Focusable, Navigation, PanelSection, PanelSectionRow, ToggleField } from "@decky/ui";
 import { useCallback, useEffect, useState, type CSSProperties, type FC } from "react";
 
+import { runGame } from "./steam";
 import { curate, readApps, toggleFavorite, type AppEntry } from "./apps";
 import { saveSettings, type Settings } from "./backend";
 import { COLORS, colorFor } from "./ui";
@@ -33,9 +34,7 @@ const iconStyle: CSSProperties = {
 
 function launch(app: AppEntry, after?: () => void): void {
   try {
-    const apps = (window as unknown as { SteamClient?: { Apps?: { RunGame?: (g: string, o: string, l: number, s: number) => void } } })
-      .SteamClient?.Apps;
-    apps?.RunGame?.(app.gameid, "", -1, 100);
+    runGame(app.gameid);
     Navigation.CloseSideMenus();
     after?.();
   } catch {

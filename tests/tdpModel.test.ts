@@ -53,7 +53,7 @@ describe("buildView", () => {
     expect(v.status).toBe("ok");
     expect(v.scope).toBe("global");
     expect([v.min, v.max]).toEqual([4, 15]);
-    expect(v.presets.map((p) => [p.label, p.watts])).toEqual([["Eco", 7], ["Equilibrado", 12], ["Máx", 15]]);
+    expect(v.presets.map((p) => [p.label, p.watts])).toEqual([["Eco", 7], ["Balance", 12], ["Máx", 15]]);
     expect(v.context).toBeNull();
   });
 

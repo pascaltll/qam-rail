@@ -2,7 +2,8 @@
 // negrita/cursiva/subrayado, codigo, citas y spoilers. [H] URLs del CDN de la comunidad de Steam.
 import type { ReactNode } from "react";
 
-const CDN = "https://community.cloudflare.steamstatic.com/economy";
+// El servidor «community.cloudflare» respondía con una redirección a este (medido 29-nov): un viaje de más en cada imagen.
+const CDN = "https://community.steamstatic.com/economy";
 export const emoticonUrl = (name: string) => `${CDN}/emoticon/${encodeURIComponent(name.replace(/:/g, ""))}`;
 export const stickerUrl = (name: string) => `${CDN}/sticker/${encodeURIComponent(name)}`;
 
@@ -32,7 +33,7 @@ export function renderBB(raw: string, keyPrefix = "b"): ReactNode[] {
         break;
       case "sticker": {
         const t = attr(args, "type") ?? inner;
-        out.push(<img key={k} src={stickerUrl(t)} alt="sticker" style={{ width: 96, height: 96, display: "block" }} />);
+        out.push(<img key={k} src={stickerUrl(t)} alt="sticker" style={{ width: 96, height: 96, display: "block", borderRadius: 12, background: "rgba(128,128,128,0.18)" }} />);
         break;
       }
       case "img": {
@@ -41,18 +42,18 @@ export function renderBB(raw: string, keyPrefix = "b"): ReactNode[] {
         break;
       }
       case "gameinvite": case "lobbyinvite":
-        out.push(<span key={k} style={{ display: "inline-block", padding: "2px 8px", borderRadius: 8, background: "rgba(255,255,255,0.12)", fontWeight: 600 }}>🎮 Invitación a jugar</span>);
+        out.push(<span key={k} style={{ display: "inline-block", padding: "2px 8px", borderRadius: 8, background: "rgba(128,128,128,0.18)", fontWeight: 600 }}>🎮 Invitación a jugar</span>);
         break;
       case "b": out.push(<b key={k}>{renderBB(inner, k)}</b>); break;
       case "i": out.push(<i key={k}>{renderBB(inner, k)}</i>); break;
       case "u": out.push(<u key={k}>{renderBB(inner, k)}</u>); break;
       case "code": out.push(<code key={k} style={{ fontFamily: "monospace", background: "rgba(0,0,0,0.25)", padding: "0 4px", borderRadius: 4 }}>{inner}</code>); break;
-      case "quote": out.push(<span key={k} style={{ display: "block", borderLeft: "3px solid rgba(255,255,255,0.3)", paddingLeft: 6, opacity: 0.8 }}>{renderBB(inner, k)}</span>); break;
+      case "quote": out.push(<span key={k} style={{ display: "block", borderLeft: "3px solid rgba(128,128,128,0.5)", paddingLeft: 6, opacity: 0.8 }}>{renderBB(inner, k)}</span>); break;
       case "spoiler": out.push(<span key={k} style={{ background: "rgba(0,0,0,0.6)", color: "transparent", borderRadius: 4 }} title="Spoiler">{inner}</span>); break;
       case "url": out.push(<u key={k}>{renderBB(inner || (attr(args, "url") ?? args.replace(/^=/, "")), k)}</u>); break;
       default:
         // Etiqueta que no conocemos y sin texto dentro (p. ej. un EFECTO del chat de Steam): se avisa en vez de perderla.
-        if (!inner.trim() && !KNOWN.has(tag)) out.push(<span key={k} style={{ display: "inline-block", padding: "2px 8px", borderRadius: 8, background: "rgba(255,255,255,0.12)", fontWeight: 600 }}>✨ Efecto</span>);
+        if (!inner.trim() && !KNOWN.has(tag)) out.push(<span key={k} style={{ display: "inline-block", padding: "2px 8px", borderRadius: 8, background: "rgba(128,128,128,0.18)", fontWeight: 600 }}>✨ Efecto</span>);
         else out.push(...renderBB(inner, k));
     }
     last = TAG.lastIndex;

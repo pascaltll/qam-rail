@@ -3,6 +3,7 @@
 // - «steam» = los valores fuera de juego (modo normal). Un juego sin perfil propio usa estos.
 // - <clave del juego> = los del juego (misma clave que Panel de Control: appid o ns:<nombre>).
 // Un vigilante (con o sin el panel abierto) aplica el perfil al entrar/salir de un juego.
+import { display } from "./display";
 import type { PerfView } from "./steamPerf";
 
 export interface PerfValues { fps?: number; refresh?: number; vrr?: boolean; scaler?: number; filter?: number; sharp?: number }
@@ -10,15 +11,17 @@ export interface Profiles { steam?: PerfValues; games: Record<string, PerfValues
 export const STEAM = "steam";
 // v2 (0.46): el almacén anterior se «contagiaba» entre juegos (el límite de FPS de uno acababa como valor de Steam y de todos los demás); se empieza limpio.
 const KEY = "qam-rail:display-profiles2";
+// La TV guarda los suyos: lo que se elige en una pantalla no pisa lo de la otra.
+const storeKey = () => (display().external ? `${KEY}-tv` : KEY);
 
 export function load(): Profiles {
   try {
-    const v = JSON.parse(window.localStorage.getItem(KEY) ?? "null") as Profiles | null;
+    const v = JSON.parse(window.localStorage.getItem(storeKey()) ?? "null") as Profiles | null;
     if (v && typeof v === "object" && v.games && typeof v.games === "object") return v;
   } catch { /* sin almacenamiento */ }
   return { games: {} };
 }
-export function save(p: Profiles): void { try { window.localStorage.setItem(KEY, JSON.stringify(p)); } catch { /* solo memoria */ } }
+export function save(p: Profiles): void { try { window.localStorage.setItem(storeKey(), JSON.stringify(p)); } catch { /* solo memoria */ } }
 
 /** Valores actuales de Steam (solo los que existen en este equipo). */
 export function capture(v: PerfView | null): PerfValues {
@@ -42,6 +45,7 @@ export function diff(now: PerfView | null, target: PerfValues): Array<[keyof Per
   for (const k of ["fps", "refresh", "vrr", "scaler", "filter", "sharp"] as const) {
     const t = target[k];
     if (t === undefined || cur[k] === undefined || cur[k] === t) continue;
+    if (k === "fps" && !now.fps?.options.some((o) => o.value === t)) continue; // p. ej. 90 FPS guardados y una TV de 60 Hz
     out.push([k, t]);
   }
   return out;

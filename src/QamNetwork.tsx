@@ -8,7 +8,7 @@ import { wifiLevel, bzDo, bzKind, bzRefresh, bzSnapshot, bzSubscribe, knownNets,
 import { Card, small } from "./QamSections";
 import { useTap } from "./tap";
 import { useVisible } from "./visible";
-import { COLORS, Icon, focusRing } from "./ui";
+import { COLORS, Icon, focusRing, withAlpha } from "./ui";
 
 /** «Conectando…» con puntos animados (solo mientras dura). */
 const Connecting: FC<{ what: string }> = ({ what }) => {
@@ -65,7 +65,11 @@ const DevRow: FC<{ icon: ReactNode; name: string; sub: ReactNode; action?: strin
         <div style={{ fontSize: 14, fontWeight: 600, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{name}</div>
         <div style={{ ...small, fontSize: 11 }}>{sub}</div>
       </div>
-      {action && <span style={{ fontSize: 12, fontWeight: 700, color: busy ? COLORS.muted : COLORS.accent }}>{busy ? "…" : action}</span>}
+      {action && (
+        <span style={{ flexShrink: 0, minWidth: 40, textAlign: "center", padding: "7px 14px", borderRadius: 18, fontSize: 12.5, fontWeight: 800, whiteSpace: "nowrap",
+          background: busy || on ? COLORS.track : COLORS.accent, color: busy ? COLORS.muted : on ? COLORS.text : COLORS.onAccent,
+          boxShadow: busy || on ? `inset 0 0 0 1px ${withAlpha(COLORS.muted, 0.3)}` : `0 3px 10px ${withAlpha(COLORS.accent, 0.25)}` }}>{busy ? "…" : action}</span>
+      )}
     </Focusable>
   );
 };
@@ -76,7 +80,7 @@ const HeadSwitch: FC<{ on: boolean; label: string; onToggle: () => void }> = ({ 
   const tap = useTap(onToggle);
   return (
     <Focusable data-qr="item" noFocusRing role="switch" aria-checked={on} title={label} onActivate={tap} onClick={tap} onGamepadFocus={() => setF(true)} onGamepadBlur={() => setF(false)}
-      style={{ display: "flex", alignItems: "center", gap: 8, padding: "2px 2px 2px 8px", borderRadius: 16, ...focusRing(f) }}>
+      style={{ display: "flex", alignItems: "center", gap: 8, padding: "8px 2px 8px 8px", margin: "-6px 0", borderRadius: 16, ...focusRing(f) }}>
       <span style={{ fontSize: 12, fontWeight: 700, color: on ? COLORS.text : COLORS.muted }}>{on ? "Encendido" : "Apagado"}</span>
       <span style={{ width: 40, height: 24, borderRadius: 12, background: on ? COLORS.accent : COLORS.track, position: "relative", flexShrink: 0 }}>
         <span style={{ position: "absolute", top: 3, left: on ? 19 : 3, width: 18, height: 18, borderRadius: 9, background: on ? COLORS.onAccent : COLORS.muted, transition: "left 120ms ease" }} />
@@ -175,7 +179,7 @@ const SmallLink: FC<{ label: string; onTap: () => void }> = ({ label, onTap }) =
   const tap = useTap(onTap);
   return (
     <Focusable data-qr="item" noFocusRing onActivate={tap} onClick={tap} onGamepadFocus={() => setF(true)} onGamepadBlur={() => setF(false)}
-      style={{ alignSelf: "flex-start", fontSize: 12, fontWeight: 700, color: COLORS.accent, padding: "6px 8px", margin: "0 -8px", borderRadius: 10, minHeight: 28, display: "flex", alignItems: "center", ...focusRing(f) }}>
+      style={{ alignSelf: "flex-start", fontSize: 12, fontWeight: 700, color: COLORS.accent, padding: "6px 8px", margin: "-6px -8px", borderRadius: 10, minHeight: 40, boxSizing: "border-box", display: "flex", alignItems: "center", ...focusRing(f) }}>
       {label} ›
     </Focusable>
   );

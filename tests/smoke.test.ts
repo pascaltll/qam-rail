@@ -242,6 +242,7 @@ describe("QamApp (humo)", () => {
     expect(host.textContent).toContain("Tienda");
     expect(host.textContent).toContain("Ajustes de Decky");
     await click(rail()[2]);
+    await click(byText("Color y pantalla"));   // dev.135: Color y Sonido van plegados
     const t = shown();
     expect(t).toContain("Modo noche");
     // Imagen y sonido lleva también brillo y volumen (quien entra, los busca); no lleva FPS ni escalado.
@@ -320,6 +321,7 @@ describe("QamApp (humo)", () => {
   it("Pantalla sin juego: fluidez y color de Steam; escalado apagado (es por juego)", async () => {
     const root = await mount();
     await click(rail()[1]); // Rendimiento: FPS y escalado
+    await click(byText("Escalado"));   // dev.135: el escalado va plegado
     const t = host.textContent ?? "";
     expect(t).toContain("Límite de FPS");
     expect(t).toContain("Refresco");
@@ -330,7 +332,8 @@ describe("QamApp (humo)", () => {
     await click(byText("Estirar"));
     expect(perf.SetSplitScalingScaler).not.toHaveBeenCalled();
     await click(rail()[2]); // Imagen y sonido: color
-    expect(host.textContent).toContain("Aspecto OLED");
+    await click(byText("Color y pantalla"));
+    expect(host.textContent).toContain("OLED");
     await click(byText("Cine"));
     const { callPanel } = await import("../src/panelBridge");
     expect(callPanel).toHaveBeenCalledWith("apply_color_preset", expect.anything(), ["cine", "global", null, null]);
@@ -343,6 +346,7 @@ describe("QamApp (humo)", () => {
     extra.get_color_state = { ...(extra.get_color_state as object), appid: "730", follows_global: true };
     const root = await mount();
     await click(rail()[1]);
+    await click(byText("Escalado"));   // dev.135: el escalado va plegado
     expect(host.textContent).toContain("Este juego");
     expect(host.textContent).not.toContain("Como en Steam");
     await click(byText("Estirar"));
@@ -354,6 +358,7 @@ describe("QamApp (humo)", () => {
     expect(saved.games?.["730"]?.scaler).toBe(5);
     expect(saved.games?.["730"]?.filter).toBe(3);
     await click(rail()[2]);
+    await click(byText("Color y pantalla"));
     await click(byText("Cine"));
     await flush();
     const { callPanel } = await import("../src/panelBridge");
@@ -481,11 +486,10 @@ describe("QamApp (humo)", () => {
     expect(t).toContain("¿jugamos?");
     expect(t).toContain("vale");
     expect(t).toContain("está escribiendo");
-    await click(byText("👍"));
-    expect(chat.SendChatMessage).toHaveBeenCalledWith("👍");
+    expect(byText("👍")).toBeUndefined();
     expect(chat.LoadChatLogs).toHaveBeenCalled();
     expect(chat.OnActivate).toHaveBeenCalled();
-    await click([...host.querySelectorAll("button")].find((b) => b.textContent === "Llamar"));
+    await click(host.querySelector('button[aria-label="Llamar"]') ?? undefined);
     expect(voiceChat.InitiateFriendChat).toHaveBeenCalledWith(11);
     // La barra de voz aparece al instante y colgar usa OnUserEndVoiceChat.
     await act(async () => { vi.advanceTimersByTime(3100); });
@@ -524,12 +528,28 @@ describe("QamApp (humo)", () => {
     // Apariencia es una pantalla propia: colores, personalizar (acento, esquinas, espacio, al pulsar) y el tema.
     await click(byText("Apariencia"));
     const ap = shown();
-    for (const x of ["Como Panel", "Personalizar", "Esquinas", "Espacio", "Al pulsar", "Tema de Panel de Control"]) expect(ap).toContain(x);
+    for (const x of ["Como Panel", "Mi tema", "Personalizar", "Tamaño", "Esquinas", "Espacio", "Avanzado"]) expect(ap).toContain(x);
+    expect(ap).not.toContain("Al pulsar");
+    // Lo poco usado va plegado y sigue abierto aunque un cambio de apariencia vuelva a montar la sección.
+    await click(byText("Avanzado"));
+    for (const x of ["Al pulsar", "Tema de Panel de Control"]) expect(shown()).toContain(x);
+    const { appearanceMode, setAppearanceMode, uiPrefs } = await import("../src/appearance");
+    const before = appearanceMode();
+    await click(byText("con tu color"));
+    expect(appearanceMode()).toBe("own:mio");
+    expect(shown()).toContain("Tono de mi tema");
+    expect(shown()).toContain("Al pulsar");
+    await click(byText("Grande"));
+    expect(uiPrefs().size).toBe("grande");
+    const { setUiPrefs } = await import("../src/appearance");
+    await act(async () => setUiPrefs({ size: "normal" }));
+    await act(async () => setAppearanceMode(before));
     await click(byText("Redondas"));
     const { currentPalette } = await import("../src/appearance");
     expect(currentPalette().cardRadius).toBe(28);
     await click(byText("Del tema"));
     await click(byText("← Más"));
+    await click(byText("Pruebas y herramientas")); // plegado desde dev.64
     await click(byText("Pruebas y diagnóstico"));
     const t = host.textContent ?? "";
     expect(t).toContain("Probar ahora");
@@ -669,7 +689,7 @@ describe("QamApp (humo)", () => {
     act(() => root.unmount());
   });
 
-  it("Conexiones: Wi‑Fi y Bluetooth con lo ya conocido, enlaces a Ajustes y Remote Play como próximamente", async () => {
+  it("Conexiones: Wi‑Fi y Bluetooth con lo ya conocido, sin filas muertas (Remote Play «próximamente» ya no está)", async () => {
     const root = await mount();
     await click(rail()[3]);
     const t = host.textContent ?? "";
@@ -678,7 +698,7 @@ describe("QamApp (humo)", () => {
     expect(t).toContain("Otras redes");
     expect(t).toContain("Emparejar otro");
     expect(t).toContain("Modo avión");
-    expect(t).toContain("próximamente");
+    expect(t).not.toContain("próximamente");
     expect(t).not.toContain("Buscar");
     act(() => root.unmount());
   });
@@ -709,7 +729,8 @@ describe("QamApp (humo)", () => {
     const { rpc } = await import("../src/panelBridge");
     (rpc.applyPreset as ReturnType<typeof vi.fn>).mockImplementationOnce(async () => { panel = state({ global_watts: 7, watts: 7, applied_w: 7 }); return { ok: true }; });
     await click(rail()[0]);
-    await click(byText("Eco 7"));
+    // la ficha lleva el nombre y los vatios en dos spans (los vatios nunca se recortan): se busca la ficha entera
+    await click([...host.querySelectorAll("[data-qr=item]")].find((e) => e.textContent === "Eco 7"));
     await act(async () => { vi.advanceTimersByTime(400); });
     await flush();
     await act(async () => { vi.advanceTimersByTime(300); });

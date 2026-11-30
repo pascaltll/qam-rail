@@ -31,4 +31,8 @@ has "$D" || { echo "La versión «$T» no está instalada en $PLUGINS_DIR." >&2;
 W=""; [[ -w "$CANAL_DIR" || ! -d "$CANAL_DIR" && -w "$(dirname "$CANAL_DIR")" ]] || W="sudo"
 $W mkdir -p "$CANAL_DIR"; printf '%s' "$T" | $W tee "$CANAL_DIR/activo" >/dev/null; $W chmod 666 "$CANAL_DIR/activo"; $W chmod 777 "$CANAL_DIR" 2>/dev/null || true
 echo "Canal activo: $T"
-if [[ "${NO_RESTART:-0}" == "1" ]]; then echo "NO_RESTART=1: no se reinicia Decky."; else echo "Reiniciando Decky…"; sudo systemctl restart plugin_loader; fi
+# KillMode=process puede dejar vivos los plugins anteriores: parar, matar lo que quede en su cgroup y arrancar.
+reiniciar_decky() {
+  sudo sh -c 'k=/sys/fs/cgroup/system.slice/plugin_loader.service/cgroup.kill; systemctl stop plugin_loader; [ -e $k ] && echo 1 > $k; sleep 1; systemctl start plugin_loader'
+}
+if [[ "${NO_RESTART:-0}" == "1" ]]; then echo "NO_RESTART=1: no se reinicia Decky."; else echo "Reiniciando Decky…"; reiniciar_decky; fi

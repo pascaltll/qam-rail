@@ -198,11 +198,12 @@ export function friendChat(accountId: number, create: boolean): Any | null {
   return (call<Any>(cs, "GetFriendChat", accountId, create) ?? call<Any>(cs, "GetFriendChatIfExists", accountId)) || null;
 }
 
-const historyAsked = new Set<number>();
+const historyAsked = new Map<number, number>();
 export function messages(accountId: number, limit = 40): Message[] {
   const chat = friendChat(accountId, true);
   // [V] El historial no se carga hasta pedirlo (m_bChatLogsLoaded=false): se pide una vez al abrir la conversacion.
-  if (chat && !historyAsked.has(accountId)) { historyAsked.add(accountId); try { void (chat.LoadChatLogs as (() => Promise<unknown>) | undefined)?.call(chat); } catch { /* sin historial */ } }
+  // Steam descarga el historial de memoria al cabo de un rato (visto 29-nov: cargado=false y 1 mensaje): se vuelve a pedir, como mucho cada 10 s.
+  if (chat && (!historyAsked.has(accountId) || (chat.m_bChatLogsLoaded === false && Date.now() - (historyAsked.get(accountId) ?? 0) > 10000))) { historyAsked.set(accountId, Date.now()); try { void (chat.LoadChatLogs as (() => Promise<unknown>) | undefined)?.call(chat); } catch { /* sin historial */ } }
   const me_ = myAccountId();
   const list = (chat?.m_rgChatMessages as Any[] | undefined) ?? [];
   return list.slice(-limit).map((m, i) => ({
@@ -214,6 +215,9 @@ export function messages(accountId: number, limit = 40): Message[] {
     at: Number(m.rtTimestamp ?? 0),
   })).filter((m) => m.text || m.raw);
 }
+
+/** Los efectos de sala de esta conversación (objeto de Steam), si los hay. */
+export const roomEffects = (accountId: number): unknown => friendChat(accountId, false)?.m_chatRoomEffects;
 
 export const isTyping = (accountId: number) => !!friendChat(accountId, false)?.m_bFriendIsTyping;
 
@@ -413,7 +417,6 @@ export const together = {
   },
 };
 
-export const QUICK_REPLIES = ["👍", "¡Voy!", "Un momento", "¿Jugamos?", "gg"];
 
 // ---------- Efectos del chat (sondeo) ----------
 // El teclado de chat de Steam trae tres cosas: emoticonos, stickers y EFECTOS (animaciones a pantalla completa tipo

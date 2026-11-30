@@ -139,7 +139,7 @@ export async function readTdp(): Promise<PanelTdp | null> {
   const p = s.presets;
   const presets: PanelTdp["presets"] = [];
   if (p?.quiet) presets.push({ label: "Eco", watts: p.quiet });
-  if (p?.balanced) presets.push({ label: "Equilibrado", watts: p.balanced });
+  if (p?.balanced) presets.push({ label: "Balance", watts: p.balanced });
   const top = s.on_ac ? p?.turbo_ac ?? p?.turbo : p?.turbo;
   if (top) presets.push({ label: "Máximo", watts: top });
   return { supported: true, watts, min, max, presets, unit: s.unit ?? "W" };

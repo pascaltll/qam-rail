@@ -9,6 +9,11 @@ export const audioState = callable<[raw?: boolean], AudioState>("audio_state");
 export const audioReset = callable<[], { ok: boolean; detail: string }>("audio_reset");
 export const audioSetDefault = callable<[node: number], { ok: boolean; detail: string }>("audio_set_default");
 export const audioMute = callable<[node: number, on: boolean], { ok: boolean; detail: string }>("audio_mute");
+/** Refuerzo por fuente: `pct` (100–200) y las apps conocidas; `sistema` = sonido de aviso (por defecto no sube). */
+export interface BoostApp { app: string; suena: boolean; sistema: boolean; refuerza: boolean }
+export interface BoostState { ok: boolean; pct: number; apps: BoostApp[] }
+export const audioBoost = callable<[], BoostState>("audio_boost");
+export const audioBoostSet = callable<[pct?: number | null, app?: string | null, on?: boolean | null], { ok: boolean; pct: number; tocados: number }>("audio_boost_set");
 export const audioVolume = callable<[node: number, vol: number], { ok: boolean; detail: string }>("audio_volume");
 
 /** Puro (probado): nombre corto para una ficha («Family 17h HD Audio Controller Speaker» → «Altavoces»). */
@@ -26,3 +31,11 @@ export function sortOutputs(l: AudioNode[]): AudioNode[] {
 }
 
 export const audioTrace = callable<[seconds: number], { ok: boolean; segundos: number; muestras: number; cambios: Array<{ s: number; cambios: string[] }>; final?: unknown; pw_top?: string; bluetooth?: string[]; filter_chain?: string; registro?: string[] }>("audio_trace");
+
+/** Puro (probado): lo que se dice bajo la barra de refuerzo (100 % = normal; por encima se amplifica por software). */
+export function boostNote(pct: number): string {
+  if (pct <= 100) return "Normal";
+  if (pct <= 130) return "Más fuerte";
+  if (pct <= 160) return "Fuerte: ojo con los graves";
+  return "Puede distorsionar y forzar los altavoces";
+}

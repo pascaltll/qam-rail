@@ -2,7 +2,7 @@ import { HELP } from "./help";
 import { Focusable, Navigation } from "@decky/ui";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type FC, type ReactNode } from "react";
 
-import { appearanceVersion, outlineShadow, scheduleAppearanceRefresh, subscribeAppearance, surfaceStyle, themeFont } from "./appearance";
+import { SIZE_ZOOM, appearanceVersion, outlineShadow, scheduleAppearanceRefresh, subscribeAppearance, surfaceStyle, themeFont, uiPrefs } from "./appearance";
 
 import { activatePlugin, DECKY_TAB } from "./colores";
 import { findPlugin, hostablePlugins } from "./decky";
@@ -15,8 +15,11 @@ import { VisibleContext } from "./visible";
 import { DiagView, FluencyBanner } from "./QamDiag";
 import { AppearanceCard } from "./QamAppearance";
 import { toggleKeyboard } from "./keyboard";
-import { QamAppsCard } from "./QamAppsCard";
+import { QamAppOptions, QamStore } from "./QamAppsCard";
+import { QamDesktopApps } from "./QamDesktopApps";
+import { OpenAppsStrip } from "./QamOpenApps";
 import { QamChannelCard } from "./QamChannel";
+import { NavTraceCard, SelfTestCard } from "./QamNavTrace";
 import { QamSelfUpdateCard } from "./QamSelfUpdate";
 import { BluetoothCard, WifiCard } from "./QamNetwork";
 import { DeckyCard, StoreColumn } from "./QamDecky";
@@ -28,7 +31,9 @@ import { bump, loadUsage, rank } from "./pluginUsage";
 import { activeHomeMode, homePlugins, loadHomeModes, modeDef, onHomeModesChange, saveHomeModes, togglePin, type HomeModeId } from "./homeModes";
 import { HomeModeBar, PinEditor } from "./QamHomeModes";
 import { situation } from "./situation";
+import { display, onDisplayChange, refreshDisplay } from "./display";
 import { crumb } from "./crumbs";
+import { DIR, ctrlRef, focusBegin, focusFlush, focusMove, focusSection, focusTap } from "./focusLog";
 import { checkTvAudio } from "./audioTv";
 import { liteCss, menuClosed, menuOpened } from "./menuEfficiency";
 import { BenchView } from "./QamBench";
@@ -42,7 +47,7 @@ import { EnergyTdp } from "./QamTdp";
 import { getRegistry, type SectionId } from "./registry";
 import { clamp01, sc, type Unreg } from "./steam";
 import * as UI from "./ui";
-import { COLORS, Chip, FONT, ICONS, ICONS2, Icon, Row, ToggleRow, XSlider, cardStyle, colorFor, useThrottled, paneGap } from "./ui";
+import { COLORS, Chip, FONT, ICONS, ICONS2, Icon, Row, ToggleRow, XSlider, setBodyDir, colorFor, useThrottled, paneGap } from "./ui";
 
 // Riel fijo: mismo orden y sitio en ambos modos (solo cambia el contenido de Inicio).
 const SECTIONS: Array<{ id: SectionId; label: string; icon: string }> = [
@@ -55,13 +60,6 @@ const SECTIONS: Array<{ id: SectionId; label: string; icon: string }> = [
   { id: "more", label: "Más", icon: ICONS2.more },
 ];
 const GAME_ICON = "M6 12h4M8 10v4M15 11h.01M18 13h.01M7 6h10a4 4 0 0 1 4 4v4a4 4 0 0 1-4 4h-1l-2-2h-4l-2 2H7a4 4 0 0 1-4-4v-4a4 4 0 0 1 4-4z";
-
-const Info: FC<{ label: string; value: string }> = ({ label, value }) => (
-  <Focusable data-qr="item" style={{ ...cardStyle, flexDirection: "row", alignItems: "center", minHeight: 46, padding: "6px 14px", gap: 10 }}>
-    <span style={{ flexShrink: 0, fontSize: 14 }}>{label}</span>
-    <span style={{ flexGrow: 1, textAlign: "right", fontSize: 12, color: COLORS.muted }}>{value}</span>
-  </Focusable>
-);
 
 // Pestañas del QAM de Steam (QuickAccessTab) y la de Panel de Control. [H] el id de Panel (5260355) viene de su codigo; sin verificar.
 const TAB = { notifications: 0, remotePlay: 1, voice: 2, friends: 3, settings: 4, perf: 5, help: 6, soundtrack: 7, decky: 999, panel: 5260355 };
@@ -81,11 +79,14 @@ export const QamApp: FC<{ log: (m: string) => void; onNative: (tab?: number) => 
   const scrollPos = useRef<Partial<Record<SectionId, number>>>({});
   const setSection = useCallback((id: SectionId) => {
     switchT0.current = performance.now();
+    focusSection(sectionRef.current, id);
     const b = bodyEl.current;
     if (b) scrollPos.current[sectionRef.current] = b.scrollTop;
     setSectionRaw(id);
   }, []);
-  const [appsTab, setAppsTab] = useState<"apps" | "plugins">("apps");
+  const [appsTab, setAppsTab] = useState<"apps" | "steam" | "plugins">("apps");
+  const [store, setStore] = useState(false);
+  const [appOpt, setAppOpt] = useState<string | null>(null);
   const [bright, setBright] = useState(0.5);
   const [vol, setVol] = useState(0.5);
   const [toast, setToast] = useState("");
@@ -248,6 +249,9 @@ export const QamApp: FC<{ log: (m: string) => void; onNative: (tab?: number) => 
   // El tipo de juego se elige en su tarjeta (misma elección): Inicio se entera para cambiar el kit de plugins.
   useEffect(() => onHomeModesChange(() => { queueMicrotask(() => setHm(loadHomeModes())); }), []);
   const [editPins, setEditPins] = useState(false);
+  // Al abrir se vuelve a mirar la pantalla, y si cambia con el panel abierto se redibuja.
+  const [screen, setScreen] = useState(display);
+  useEffect(() => { const off = onDisplayChange(() => setScreen(display())); void refreshDisplay(); return off; }, []);
   const inGame = mode === "game" && !!game;
   const homeMode = activeHomeMode(hm, inGame && game ? { key: game.key, name: game.name } : null, situation().tv);
   const pluginNames = plugins.map((p) => p.name);
@@ -282,6 +286,23 @@ export const QamApp: FC<{ log: (m: string) => void; onNative: (tab?: number) => 
       remembered: (row) => { const m = rowMemory.current.get(rowKey(row.map((i) => all[i]))); const k = m ? all.indexOf(m) : -1; return k >= 0 ? k : null; },
     });
     e.stopPropagation?.(); e.preventDefault?.();
+    // Red de seguridad: si el modelo de filas no da destino en vertical pero hay elementos más abajo/arriba, se va al más próximo en el orden de la página.
+    if ((to < 0 || to === from) && (b === BTN.UP || b === BTN.DOWN)) {
+      const rowOfFrom = visualRows(rects).find((r) => r.includes(from)) ?? [from];
+      const cand = b === BTN.DOWN
+        ? all.map((_x, i) => i).filter((i) => !rowOfFrom.includes(i) && rects[i].top >= rects[from].bottom - 2)
+        : all.map((_x, i) => i).filter((i) => !rowOfFrom.includes(i) && rects[i].bottom <= rects[from].top + 2);
+      if (cand.length) {
+        const best = cand.reduce((a, c) => (Math.abs((b === BTN.DOWN ? rects[c].top - rects[from].bottom : rects[from].top - rects[c].bottom)) < Math.abs((b === BTN.DOWN ? rects[a].top - rects[from].bottom : rects[from].top - rects[a].bottom)) ? c : a), cand[0]);
+        crumb(`mando: ${b === BTN.DOWN ? "abajo" : "arriba"} sin destino desde «${(act.textContent ?? "").slice(0, 24)}»: voy a «${(all[best].textContent ?? "").slice(0, 24)}»`);
+        if (DIR[b]) focusMove(sectionRef.current, ctrlRef(act, root, sectionRef.current), DIR[b], ctrlRef(all[best], root, sectionRef.current));
+        takeFocus(all[best]);
+        return;
+      }
+      crumb(`mando: ${b === BTN.DOWN ? "abajo" : "arriba"} sin destino desde «${(act.textContent ?? "").slice(0, 24)}» (${all.length} elementos, ${visualRows(rects).length} filas)`);
+    }
+    // Registro de foco (solo etiquetas y posiciones): destino, o «sin destino» si la cruceta no tiene a dónde ir.
+    if (DIR[b]) focusMove(sectionRef.current, ctrlRef(act, root, sectionRef.current), DIR[b], to >= 0 && to !== from ? ctrlRef(all[to], root, sectionRef.current) : null);
     if (to < 0 || to === from) return;
     // Recordar donde estabas en la fila que dejas.
     if (b === BTN.UP || b === BTN.DOWN) {
@@ -291,6 +312,9 @@ export const QamApp: FC<{ log: (m: string) => void; onNative: (tab?: number) => 
     }
     takeFocus(all[to]);
   };
+  const bodyDirRef = useRef(onBodyDir);
+  bodyDirRef.current = onBodyDir;
+  useEffect(() => { setBodyDir((e) => bodyDirRef.current(e)); return () => setBodyDir(null); }, []);
   const sectionRef = useRef(section);
   sectionRef.current = section;
   const hostedRef = useRef(hosted);
@@ -311,6 +335,15 @@ export const QamApp: FC<{ log: (m: string) => void; onNative: (tab?: number) => 
   const helpRef = useRef<string | null>(null);
   helpRef.current = help;
   useEffect(() => { setHelpSink((id) => setHelp(id)); return () => setHelpSink(null); }, []);
+  // Registro de foco con el mando: una sesión por apertura; se manda al cerrar, al ocultarse la ventana y cada minuto.
+  useEffect(() => {
+    focusBegin();
+    const doc = rootEl.current?.ownerDocument ?? document;
+    const hide = () => { if (doc.visibilityState === "hidden") void focusFlush(); };
+    doc.addEventListener("visibilitychange", hide);
+    const id = window.setInterval(() => void focusFlush(), 60000);
+    return () => { window.clearInterval(id); doc.removeEventListener("visibilitychange", hide); void focusFlush(); };
+  }, []);
   // Al abrir (1,5 s después, para no competir con el primer pintado): si se acaba de conectar una TV, el sonido pasa a ella.
   useEffect(() => {
     const id = window.setTimeout(() => { void checkTvAudio().then((n) => { if (n) notify(`Sonido por ${n}`); }); }, 1500);
@@ -383,7 +416,8 @@ export const QamApp: FC<{ log: (m: string) => void; onNative: (tab?: number) => 
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const brightCard = (
+  // Con la imagen solo en la TV, el brillo (de la pantalla del equipo, apagada) no hace nada: no se dibuja.
+  const brightCard = screen.external && !screen.internal ? null : (
     <XSlider label="Brillo" icon={ICONS.sun} value={bright * 100} min={0} max={100} step={5} suffix="%"
       onChange={(v) => { echoUntil.current = Date.now() + 400; setBright(v / 100); sendBright(v / 100); }} />
   );
@@ -398,9 +432,10 @@ export const QamApp: FC<{ log: (m: string) => void; onNative: (tab?: number) => 
       onDone={() => setEditPins(false)} />
   ) : (
     <>
-      <div style={{ display: "flex", alignItems: "center" }}>
-        <div style={{ flexGrow: 1 }}><Label>{hp.pinned ? `${title} · elegidos` : title}</Label></div>
-        <Chip grow={false} onClick={() => setEditPins(true)}>Editar</Chip>
+      <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+        <div style={{ flexGrow: 1, minWidth: 0 }}><Label>{hp.pinned ? `${title} · elegidos` : title}</Label></div>
+        {/* DialogButton ocupa todo el ancho por defecto: sin esta caja aplasta el título a dos líneas. */}
+        <div style={{ flex: "0 0 84px" }}><Chip grow={false} onClick={() => setEditPins(true)}>Editar</Chip></div>
       </div>
       {frequent.length ? <PluginIcons plugins={frequent} onOpen={openPlugin} onAll={() => { setAppsTab("plugins"); setSection("apps"); }} /> : null}
     </>
@@ -414,6 +449,7 @@ export const QamApp: FC<{ log: (m: string) => void; onNative: (tab?: number) => 
         <Fade k={mode}>
           {/* Con un juego abierto pero viendo el Inicio normal (A sobre Inicio): que se note y se pueda volver. */}
           {game && mode === "normal" && <Chip icon={ICONS2.play} active onClick={toggleNormal}>{`Volver al Inicio de ${game.name}`}</Chip>}
+          {!(mode === "game" && game && homeMode !== "pelicula") && <OpenAppsStrip notify={notify} after={onClose} />}
           {!inGame && <HomeModeBar active={homeMode} game={false} onPick={pickHomeMode} />}
           {mode === "game" && game && homeMode !== "pelicula" ? (
             <HomeGame log={log} game={game} bright={brightCard} vol={volCard}
@@ -429,6 +465,7 @@ export const QamApp: FC<{ log: (m: string) => void; onNative: (tab?: number) => 
               apps={<AppRow apps={apps.pinned.length ? apps.pinned : apps.more} notify={notify} onAll={() => { setAppsTab("apps"); setSection("apps"); }} after={onClose} />}
               music={<MusicCard dock onOpen={() => onNative(TAB.soundtrack)} onAlbum={openAlbum} />} />
           )}
+          {mode === "game" && game && homeMode !== "pelicula" && <OpenAppsStrip notify={notify} after={onClose} />}
         </Fade>
       );
       break;
@@ -455,10 +492,8 @@ export const QamApp: FC<{ log: (m: string) => void; onNative: (tab?: number) => 
       // IMAGEN Y SONIDO: cómo se ve y se oye. Brillo y volumen también aquí (quien entra, los busca).
       body = (
         <>
-          <Row gap={10}>
-            <div style={{ flex: 1, minWidth: 0 }}>{brightCard}</div>
-            <div style={{ flex: 1, minWidth: 0 }}>{volCard}</div>
-          </Row>
+          {brightCard}
+          {volCard}
           <DisplaySection part="image" gameKey={game ? game.key : null} notify={notify} night={night} onNativePerf={() => onNative(TAB.perf)} onPanel={openPanel} />
         </>
       );
@@ -470,7 +505,6 @@ export const QamApp: FC<{ log: (m: string) => void; onNative: (tab?: number) => 
           <WifiCard notify={notify} />
           <BluetoothCard notify={notify} />
           <Card><ToggleRow icon={ICONS2.plane} label="Modo avión" on={conn.plane} note="Apaga Wi‑Fi y Bluetooth" onToggle={() => conn.setPlane(!conn.plane)} /></Card>
-          <Info label="Remote Play" value="próximamente" />
         </>
       );
       break;
@@ -480,15 +514,22 @@ export const QamApp: FC<{ log: (m: string) => void; onNative: (tab?: number) => 
           <Row>
             <Chip icon={ICONS.grid} active={appsTab === "apps"} onClick={() => setAppsTab("apps")}>Apps</Chip>
             <Chip icon={ICONS2.plug} active={appsTab === "plugins"} onClick={() => setAppsTab("plugins")}>Plugins</Chip>
+            <Chip icon={ICONS2.globe} active={appsTab === "steam"} onClick={() => setAppsTab("steam")}>Steam</Chip>
           </Row>
           {appsTab === "apps" ? (
             <>
-              <AppGrid apps={[...apps.pinned, ...apps.more]} notify={notify} after={onClose} />
-              <QamAppsCard notify={notify} />
+              {store ? <QamStore notify={notify} onBack={() => setStore(false)} /> : (
+                <>
+                  {appOpt && <QamAppOptions id={appOpt} notify={notify} onClose={() => setAppOpt(null)} />}
+                  <AppGrid apps={[...apps.pinned, ...apps.more]} notify={notify} after={onClose} onOptions={setAppOpt} onStore={() => setStore(true)} />
+                </>
+              )}
             </>
+          ) : appsTab === "steam" ? (
+            <QamDesktopApps notify={notify} after={onClose} />
           ) : (
             <>
-              {plugins.length ? <PluginIcons plugins={plugins} onOpen={openPlugin} /> : <Info label="Plugins" value="Decky no tiene plugins cargados" />}
+              {plugins.length ? <PluginIcons plugins={plugins} onOpen={openPlugin} /> : <div style={{ fontSize: 12, color: COLORS.muted, padding: "4px 6px" }}>Decky no tiene plugins cargados.</div>}
               <DeckyCard notify={notify} onStore={openStore} onSettings={() => go(DECKY_ROUTES.settings)} onLoaderUpdate={() => go(DECKY_ROUTES.general)} />
             </>
           )}
@@ -509,22 +550,27 @@ export const QamApp: FC<{ log: (m: string) => void; onNative: (tab?: number) => 
       ) : (
         <>
           <Shortcut icon={<ShortIcon d={MORE_ICON.look} />} label="Apariencia" hint="colores, acento, fluidez del panel" onOpen={() => { setLook(true); window.setTimeout(() => focusBody(), 90); }} />
-          <Shortcut icon={<ShortIcon d={MORE_ICON.panel} />} label="Panel de Control" hint="todas sus opciones" onOpen={openPanel} />
-          <QamChannelCard notify={notify} />
-          <QamSelfUpdateCard notify={notify} />
-          <Label>Sistema</Label>
-          <Shortcut icon={<ShortIcon d={ICONS2.sliders} />} label="Ajustes de Steam" onOpen={() => onNative(TAB.settings)} />
-          <Shortcut icon={<ShortIcon d={GAME_ICON} />} label="Mandos (remapeo)" hint="Panel de Control" onOpen={openPanel} />
-          <Shortcut icon={<ShortIcon d={MORE_ICON.keyboard} />} label="Teclado en pantalla" hint="o Steam + X" onOpen={() => {
-            crumb("teclado en pantalla");
-            onClose();
-            window.setTimeout(() => { void toggleKeyboard().then((m) => { if (!m) notify("Steam no deja abrir el teclado desde aquí: usa Steam + X"); else crumb(`teclado: ${m}`); }); }, 350);
-          }} />
-          <Shortcut icon={<ShortIcon d={MORE_ICON.help} />} label="Ayuda de Steam" onOpen={() => onNative(TAB.help)} />
-          <Label>Pruebas</Label>
-          <Shortcut icon={<ShortIcon d={MORE_ICON.tests} />} label="Pruebas y diagnóstico" hint={mods.length ? `módulos: ${mods.map((m) => m.name).join(", ")}` : "probar, aislar, informe"} onOpen={() => setDiag(true)} />
-          <Shortcut icon={<ShortIcon d={ICONS.bolt} />} label="Prueba de CPU por vatios" onOpen={() => { setBench(true); setSection("energy"); window.setTimeout(() => focusBody(), 90); }} />
-          <Shortcut icon={<ShortIcon d={ICONS.grid} />} label="QAM de Steam" hint="el menú original" onOpen={() => onNative()} />
+          <Shortcut icon={<ShortIcon d={MORE_ICON.panel} />} label="Panel de Control" hint="CPU, GPU, mandos" onOpen={openPanel} />
+          <Fold label="Sistema y versión" hint="versión y ajustes" icon={ICONS2.sliders}>
+            <QamChannelCard notify={notify} />
+            <QamSelfUpdateCard notify={notify} />
+            <Label>Sistema</Label>
+            <Shortcut icon={<ShortIcon d={ICONS2.sliders} />} label="Ajustes de Steam" onOpen={() => onNative(TAB.settings)} />
+            <Shortcut icon={<ShortIcon d={MORE_ICON.keyboard} />} label="Teclado en pantalla" hint="o Steam + X" onOpen={() => {
+              crumb("teclado en pantalla");
+              onClose();
+              window.setTimeout(() => { void toggleKeyboard().then((m) => { if (!m) notify("Steam no deja abrir el teclado desde aquí: usa Steam + X"); else crumb(`teclado: ${m}`); }); }, 350);
+            }} />
+            <Shortcut icon={<ShortIcon d={MORE_ICON.help} />} label="Ayuda de Steam" onOpen={() => onNative(TAB.help)} />
+            <Shortcut icon={<ShortIcon d={ICONS.grid} />} label="QAM de Steam" hint="el menú original" onOpen={() => onNative()} />
+          </Fold>
+          {/* Lo que se usa poco, plegado: una sola parada de mando en vez de dos. */}
+          <Fold label="Pruebas y herramientas" hint={mods.length ? `módulos: ${mods.map((m) => m.name).join(", ")}` : "diagnóstico, prueba de CPU"} icon={MORE_ICON.tests}>
+            <Shortcut icon={<ShortIcon d={MORE_ICON.tests} />} label="Pruebas y diagnóstico" hint="probar, aislar, informe" onOpen={() => setDiag(true)} />
+            <SelfTestCard notify={notify} />
+            <NavTraceCard notify={notify} />
+            <Shortcut icon={<ShortIcon d={ICONS.bolt} />} label="Prueba de CPU por vatios" onOpen={() => { setBench(true); setSection("energy"); window.setTimeout(() => focusBody(), 90); }} />
+          </Fold>
         </>
       );
   }
@@ -549,7 +595,11 @@ export const QamApp: FC<{ log: (m: string) => void; onNative: (tab?: number) => 
       actionDescriptionMap={{ 4: "¿Qué es esto?", 5: "Sección anterior", 6: "Sección siguiente" } as never}
       // LB/RB: seccion anterior/siguiente desde cualquier sitio. [H] onButtonDown no esta en los tipos de @decky/ui.
       {...({ onButtonDown } as Record<string, unknown>)}
-      onPointerDownCapture={() => { lastPointer.current = Date.now(); lastInput.current = Date.now(); }}
+      onPointerDownCapture={(e: { target: EventTarget | null }) => {
+        lastPointer.current = Date.now(); lastInput.current = Date.now();
+        const c = (e.target as HTMLElement | null)?.closest?.('[data-qr="item"],.qr-chip,[role=button]');
+        if (c && rootEl.current) focusTap(sectionRef.current, ctrlRef(c, rootEl.current, sectionRef.current));
+      }}
       onFocusCapture={(e: { target: EventTarget | null }) => { const t = e.target as HTMLElement | null; if (t && /^(INPUT|TEXTAREA)$/.test(t.tagName)) noteInputFocus(); }}
       // B con una columna abierta (este donde este el foco): cierra la columna, no el panel.
       onCancel={(e: CustomEvent) => { if (helpRef.current) { e.stopPropagation(); setHelp(null); return; } if (hostedRef.current) { e.stopPropagation(); closePlugin(); } }}
@@ -636,13 +686,16 @@ export const QamApp: FC<{ log: (m: string) => void; onNative: (tab?: number) => 
  * Seccion montada. Oculta: display none, fuera del mando (childFocusDisabled) y SIN volver a pintarse: reutiliza el
  * ultimo elemento renderizado, asi React no recorre su arbol cuando el panel se actualiza por otra cosa.
  */
+/** «Tamaño» de Apariencia: solo se escala si no es el normal. */
+const paneZoom = (): { zoom?: number } => { const z = SIZE_ZOOM[uiPrefs().size ?? "normal"]; return z === 1 ? {} : { zoom: z }; };
+
 const Pane: FC<{ active: boolean; children: ReactNode }> = ({ active, children }) => {
   const last = useRef<ReactNode>(children);
   if (active) last.current = children;
   return (
     <VisibleContext.Provider value={active}>
       <Focusable {...((active ? {} : { childFocusDisabled: true }) as Record<string, unknown>)}
-        style={{ display: active ? "flex" : "none", flexDirection: "column", gap: paneGap() }}>
+        style={{ display: active ? "flex" : "none", flexDirection: "column", gap: paneGap(), ...paneZoom() }}>
         {last.current}
       </Focusable>
     </VisibleContext.Provider>
@@ -669,7 +722,7 @@ const RailButton: FC<{
       style={{ position: "relative", width: 42, height: 42, borderRadius: 16, display: "flex", alignItems: "center", justifyContent: "center", background: active ? COLORS.accent : "transparent", transition: "background 180ms ease", outline: focused ? `2px solid ${COLORS.focus}` : "2px solid transparent", outlineOffset: 1 }}
     >
       <Icon d={s.icon} size={24} color={active ? COLORS.onAccent : COLORS.muted} />
-      {badge > 0 && <span style={{ position: "absolute", top: 2, right: 2, minWidth: 16, height: 16, padding: "0 4px", boxSizing: "border-box", borderRadius: 8, background: "#e5484d", color: "#fff", fontSize: 10, fontWeight: 700, display: "flex", alignItems: "center", justifyContent: "center" }}>{badge > 9 ? "9+" : badge}</span>}
+      {badge > 0 && <span style={{ position: "absolute", top: 2, right: 2, minWidth: 16, height: 16, padding: "0 4px", boxSizing: "border-box", borderRadius: 8, background: COLORS.danger, color: "#fff", fontSize: 10, fontWeight: 700, display: "flex", alignItems: "center", justifyContent: "center" }}>{badge > 9 ? "9+" : badge}</span>}
     </Focusable>
   );
 };

@@ -2,7 +2,7 @@ import { DENSITY, currentPalette, uiPrefs } from "./appearance";
 import { useTap } from "./tap";
 import { ensureCss, pressFx } from "./fx";
 import { DialogButton, Focusable } from "@decky/ui";
-import { useEffect, useRef, useState, type CSSProperties, type FC, type PointerEvent as RPointerEvent, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, useState, type CSSProperties, type FC, type PointerEvent as RPointerEvent, type ReactNode } from "react";
 
 // Piezas visuales del QAM propio (modelo C): tarjetas redondeadas, acento, controles con mando.
 // Colores vivos: siguen la apariencia elegida (por defecto, el tema de Panel de Control). Se leen al pintar.
@@ -15,12 +15,40 @@ export const COLORS = {
   get accent() { return currentPalette().accent; },
   get onAccent() { return currentPalette().onAccent; },
   get focus() { return currentPalette().focus; },
+  // Estados: iguales en todos los temas (verde = bien, ámbar = aviso, rojo = error; «Soft» = el mismo color sobre fondo oscuro, para texto).
+  danger: "#e5484d", ok: "#3fbf6f", warn: "#e8b04b", dangerSoft: "#ff9a9a", okSoft: "#7be0a0", info: "#57cbde", blue: "#3b82f6",
 };
+
+/** Escala de radios: pequeño (chips, campos), mediano (fichas, filas) y grande (tarjetas, paneles). */
+/** Color con transparencia, sea cual sea el formato del color del tema (#rrggbb, rgba(), var()): `#rrggbb` + alfa en hex; el resto con color-mix. */
+export const withAlpha = (c: string, a: number): string => {
+  const v = Math.min(1, Math.max(0, a));
+  return /^#[0-9a-f]{6}$/i.test(c) ? `${c}${Math.round(v * 255).toString(16).padStart(2, "0")}` : `color-mix(in srgb, ${c} ${Math.round(v * 100)}%, transparent)`;
+};
+export const RADIUS = { sm: 8, md: 12, lg: 16 } as const;
 
 // Con fuentes de emoji al final: los emojis de los mensajes se ven en color en vez de cuadros.
 export const FONT = '"Motiva Sans", "Noto Sans", Arial, Helvetica, sans-serif, "Noto Color Emoji", "Apple Color Emoji", "Segoe UI Emoji", "Twemoji Mozilla"';
 const DIR_LEFT = 11;
 const DIR_RIGHT = 12;
+
+type DirEvt = { detail?: { button?: number }; stopPropagation?: () => void; preventDefault?: () => void };
+let bodyDir: ((e: DirEvt) => void) | null = null;
+/** El panel registra aquí su manejador de la cruceta (modelo de filas). */
+export const setBodyDir = (f: ((e: DirEvt) => void) | null): void => { bodyDir = f; };
+/** Steam solo mete en su árbol de navegación (y da tabindex) a un Focusable con manejador de activación. Los controles de valor
+ *  (deslizadores, barra de TDP) no lo tenían: el mando no podía enfocarlos y la navegación de Steam los saltaba. Activar (A) no hace nada. */
+export const noActivate = (): void => { /* A no cambia el valor: Izquierda/Derecha sí */ };
+
+/** Controles que usan Izquierda/Derecha para su valor (data-qr-h): Arriba/Abajo siguen yendo al modelo de filas del panel.
+ *  Sin confirmar con el mando real: con teclas por CDP estos controles no dejaban salir con Arriba/Abajo. Devuelve true si lo reenvió. */
+export const passVertical = (e: DirEvt): boolean => {
+  const b = e.detail?.button;
+  if ((b !== 9 && b !== 10) || !bodyDir) return false;
+  bodyDir(e);
+  e.stopPropagation?.(); // si además burbujeara, el panel no lo procesa dos veces
+  return true;
+};
 
 export const Icon: FC<{ d: string; size?: number; color?: string }> = ({ d, size = 20, color = COLORS.text }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -41,15 +69,30 @@ export const cardStyle: CSSProperties = {
   get background() { return currentPalette().card; },
   get borderRadius() { return currentPalette().cardRadius; },
   // Con el aspecto de Panel las tarjetas llevan su borde fino.
-  get boxShadow() { const o = currentPalette().outline; return o ? `inset 0 0 0 1px ${o}` : undefined; },
+  get boxShadow() { const pl = currentPalette(), o = pl.outline; return o ? `inset 0 0 0 ${pl.stroke !== undefined ? Math.max(1, Math.round(pl.stroke)) : 1}px ${o}` : undefined; },
   get padding() { return DENSITY[uiPrefs().density].pad; },
   display: "flex",
   flexDirection: "column",
   get gap() { return DENSITY[uiPrefs().density].gap; },
   boxSizing: "border-box",
 };
+/** Profundidad de tarjetas anidadas (0 = en la sección). Una tarjeta dentro de otra lleva esquinas CONCÉNTRICAS (radio de fuera menos el
+ *  margen), no el mismo radio: con «Redondas» (28) una barra dentro de una tarjeta se veía como un segundo marco igual de redondo. */
+export const CardDepth = createContext(0);
+export const nestedRadius = (outer: number, sm?: number): number => sm !== undefined ? Math.max(8, Math.min(sm, outer - 6)) : Math.max(10, outer - 12);
+export const labelCase = (): "none" | "uppercase" | "capitalize" | "lowercase" => currentPalette().labelTransform ?? "uppercase";
+export function useCardStyle(): CSSProperties {
+  const depth = useContext(CardDepth);
+  return depth > 0 ? { ...cardStyle, borderRadius: nestedRadius(currentPalette().cardRadius, currentPalette().radiusSm) } : { ...cardStyle };
+}
 /** Separación entre tarjetas de una sección (según la densidad elegida en Apariencia). */
 export const paneGap = () => DENSITY[uiPrefs().density].pane;
+
+/** Esquinas de fichas y botones según Apariencia (antes «rectas»/«redondas» solo cambiaban las tarjetas). */
+export const ctrlRadius = (def: number): number => {
+  const r = uiPrefs().radius;
+  return r === "rectas" ? 8 : r === "redondas" ? Math.max(def, 22) : def;
+};
 
 export const focusRing = (on: boolean): CSSProperties => ({
   outline: on ? `2px solid ${COLORS.focus}` : "2px solid transparent",
@@ -103,18 +146,21 @@ export const XSlider: FC<{
   const pct = Math.min(100, Math.max(0, ((value - min) / Math.max(1e-9, max - min)) * 100));
   const nudge = (dir: number) => onChange(Math.min(max, Math.max(min, Math.round((value + dir * step) / step) * step)));
   const drag = useDrag(min, max, step, onChange);
+  const base = useCardStyle();
   return (
     <Focusable
       data-qr="item"
       data-qr-h="1"
-      style={{ ...cardStyle, ...focusRing(focused) }}
+      style={{ ...base, ...focusRing(focused) }}
       noFocusRing
+      onActivate={noActivate}
       onGamepadFocus={() => setFocused(true)}
       onGamepadBlur={() => setFocused(false)}
-      onGamepadDirection={(e: { detail?: { button?: number } }) => {
+      onGamepadDirection={(e: DirEvt) => {
         const b = e.detail?.button;
         if (b === DIR_LEFT) nudge(-1);
         else if (b === DIR_RIGHT) nudge(1);
+        else passVertical(e);
       }}
     >
       <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
@@ -122,25 +168,40 @@ export const XSlider: FC<{
         <span style={{ flexGrow: 1, fontSize: 13, color: COLORS.muted, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{label}</span>
         <span style={{ fontSize: big ? 22 : 13, fontWeight: 700 }}>{format ? format(value) : `${Math.round(value)}${suffix}`}</span>
       </div>
-      {/* Zona de toque alta (28 px) con la pista fina centrada: facil de agarrar con el dedo. */}
-      <div {...drag} style={{ ...drag.style, position: "relative", height: 28, margin: "-9px 0 -9px" }}>
-        <div style={{ position: "absolute", left: 0, right: 0, top: 10, height: big ? 10 : 8, borderRadius: 5, background: COLORS.track }} />
-        <div style={{ position: "absolute", left: 0, top: 10, height: big ? 10 : 8, width: `${pct}%`, borderRadius: 5, background: accent ? COLORS.accent : COLORS.text }} />
-        <div style={{ position: "absolute", left: `${pct}%`, top: 5, width: 18, height: 18, marginLeft: -9, borderRadius: "50%", background: "#fff", pointerEvents: "none" }} />
+      {/* Zona de toque alta (36 px) con la pista gruesa centrada y un pulgar grande: fácil de agarrar con el dedo (dev.132). */}
+      <div {...drag} style={{ ...drag.style, position: "relative", height: 36, margin: "-8px 0 -8px" }}>
+        <div style={{ position: "absolute", left: 0, right: 0, top: 18 - (big ? 8 : 6), height: big ? 16 : 12, borderRadius: 8, background: COLORS.track, boxShadow: "inset 0 1px 2px rgba(0,0,0,0.35)" }} />
+        <div style={{ position: "absolute", left: 0, top: 18 - (big ? 8 : 6), height: big ? 16 : 12, width: `${pct}%`, borderRadius: 8, background: accent ? COLORS.accent : COLORS.text, boxShadow: accent ? `0 0 10px ${withAlpha(COLORS.accent, 0.33)}` : "none" }} />
+        <div style={{ position: "absolute", left: `${pct}%`, top: 5, width: 26, height: 26, marginLeft: -13, borderRadius: "50%", background: "#fff", pointerEvents: "none",
+          boxShadow: focused ? `0 0 0 5px ${withAlpha(COLORS.accent, 0.27)}, 0 2px 6px rgba(0,0,0,0.45)` : "0 2px 6px rgba(0,0,0,0.45)" }} />
       </div>
     </Focusable>
   );
 };
 
+/** Texto de un control de altura fija. Regla única: una línea con «…» (y `title` con el texto entero) o, si se pide, hasta 2 líneas centradas. */
+export const Label: FC<{ children: ReactNode; lines?: 1 | 2 }> = ({ children, lines = 1 }) => (
+  <span title={typeof children === "string" ? children : undefined}
+    style={lines === 2
+      ? { textAlign: "center", lineHeight: 1.15, maxWidth: "100%", minWidth: 0, overflow: "hidden" }
+      : { whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", maxWidth: "100%", minWidth: 0 }}>{children}</span>
+);
+
 /** Ficha redonda: perfil de potencia, Bluetooth, etc. */
-export const Chip: FC<{ children: ReactNode; active?: boolean; onClick: () => void; icon?: string; grow?: boolean; compact?: boolean; stack?: boolean; badge?: number }> = ({
-  children, active, onClick, icon, grow = true, compact, stack, badge,
+/** `toggle`: la ficha es un interruptor, no una acción. Encendido = aro de acento y ✓ sobre el fondo normal (el relleno de acento queda para acciones y elecciones);
+ *  así el estado no depende solo del color. Va por las mismas variables --qr-* y el acento del tema/Panel de Control: sin colores nuevos. */
+export const Chip: FC<{ children: ReactNode; active?: boolean; onClick: () => void; icon?: string; grow?: boolean; compact?: boolean; stack?: boolean; badge?: number; autoFocus?: boolean; toggle?: boolean }> = ({
+  children, active, onClick, icon, grow = true, compact, stack, badge, autoFocus, toggle,
 }) => {
+  const fill = active && !toggle; // relleno de acento: elecciones y acciones; los interruptores encendidos usan aro + ✓
+  const glyph = toggle && active && !icon ? ICONS2.check : icon;
   const [focused, setFocused] = useState(false);
   return (
     <DialogButton
       data-qr="item"
       className="qr-chip"
+      {...(toggle ? ({ "aria-pressed": !!active } as object) : {})}
+      {...(autoFocus ? ({ autoFocus: true } as object) : {})}
       ref={(el: HTMLElement | null) => { if (el?.ownerDocument) ensureCss(el.ownerDocument); }}
       onClick={(e: unknown) => { pressFx(e); onClick(); }}
       onGamepadFocus={() => setFocused(true)}
@@ -148,9 +209,9 @@ export const Chip: FC<{ children: ReactNode; active?: boolean; onClick: () => vo
       style={{
         flex: grow ? 1 : undefined,
         minWidth: 0,
-        height: stack ? 52 : compact ? 32 : 40,
-        padding: stack ? "4px 2px" : "0 8px",
-        borderRadius: stack ? 16 : compact ? 16 : 20,
+        height: stack ? 52 : 40, // compact = 40 px como la normal (zona táctil; antes 32). Solo cambia el relleno.
+        padding: stack ? "4px 2px" : compact ? "0 4px" : "0 8px",
+        borderRadius: ctrlRadius(stack || compact ? 16 : 20),
         fontSize: stack ? 11 : 12,
         fontFamily: FONT,
         display: "flex",
@@ -161,17 +222,17 @@ export const Chip: FC<{ children: ReactNode; active?: boolean; onClick: () => vo
         gap: stack ? 2 : 6,
         // Inactiva: color de pista. Activa: color de acento, texto en negrita y un marco claro, para que se note
         // aunque el acento del tema sea oscuro. Va por variables + clase con !important (ver fx.ts).
-        ["--qr-bg" as string]: active ? COLORS.accent : COLORS.track,
-        ["--qr-fg" as string]: active ? COLORS.onAccent : COLORS.text,
-        ["--qr-sh" as string]: active ? `inset 0 0 0 1.5px ${COLORS.onAccent}55, 0 0 0 1.5px ${COLORS.accent}` : "none",
-        background: active ? COLORS.accent : COLORS.track,
-        color: active ? COLORS.onAccent : COLORS.text,
+        ["--qr-bg" as string]: fill ? COLORS.accent : COLORS.track,
+        ["--qr-fg" as string]: fill ? COLORS.onAccent : COLORS.text,
+        ["--qr-sh" as string]: fill ? `inset 0 0 0 1.5px ${COLORS.onAccent}55, 0 0 0 1.5px ${COLORS.accent}` : toggle && active ? `inset 0 0 0 2px ${COLORS.accent}` : "none",
+        background: fill ? COLORS.accent : COLORS.track,
+        color: fill ? COLORS.onAccent : COLORS.text,
         fontWeight: active ? 800 : 600,
         ...focusRing(focused),
       }}
     >
-      {icon && <Icon d={icon} size={stack ? 20 : 16} color={active ? COLORS.onAccent : COLORS.text} />}
-      {icon ? <span style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", maxWidth: "100%" }}>{children}</span> : children}
+      {glyph && <Icon d={glyph} size={stack ? 20 : 16} color={fill ? COLORS.onAccent : toggle && active ? COLORS.accent : COLORS.text} />}
+      <Label>{children}</Label>
       {!!badge && <span style={{ position: "absolute", top: 3, right: 6, minWidth: 16, height: 16, padding: "0 4px", boxSizing: "border-box", borderRadius: 8, background: "#e5484d", color: "#fff", fontSize: 10, fontWeight: 800, display: "flex", alignItems: "center", justifyContent: "center" }}>{badge > 99 ? "99+" : badge}</span>}
     </DialogButton>
   );
@@ -179,6 +240,15 @@ export const Chip: FC<{ children: ReactNode; active?: boolean; onClick: () => vo
 
 export const Row: FC<{ children: ReactNode; gap?: number }> = ({ children, gap = 8 }) => (
   <Focusable style={{ display: "flex", gap }} flow-children="row">{children}</Focusable>
+);
+
+/** Icono de app: su imagen si la hay; si no, la inicial sobre un color propio del nombre. */
+export const AppGlyph: FC<{ name: string; src?: string | null; size?: number }> = ({ name, src, size = 32 }) => (
+  <div style={{ width: size, height: size, borderRadius: Math.round(size * 0.3), overflow: "hidden", flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center",
+    background: src ? "rgba(255,255,255,0.08)" : colorFor(name), backgroundImage: src ? undefined : "linear-gradient(160deg, rgba(255,255,255,0.16), rgba(0,0,0,0.12))",
+    color: "#fff", fontSize: Math.round(size * 0.44), fontWeight: 800, boxShadow: "0 1px 4px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.16)" }}>
+    {src ? <img src={src} alt="" decoding="async" draggable={false} style={{ width: "100%", height: "100%", objectFit: "contain" }} /> : name.slice(0, 1).toUpperCase()}
+  </div>
 );
 
 const PALETTE = ["#e5484d", "#12a594", "#3b82f6", "#d9902f", "#8b5cf6", "#4a5160"];
@@ -265,6 +335,7 @@ export function dockRight(el: HTMLElement | null, top = 44, right = 10): void {
 }
 
 export const ICONS2 = {
+  check: "M5 12.5l4.5 4.5L19 7.5",
   home: "M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z",
   wifi: "M2 9a15 15 0 0 1 20 0M5 13a10 10 0 0 1 14 0M8.5 16.5a5 5 0 0 1 7 0M12 20h.01",
   chart: "M4 20V10M10 20V4M16 20v-8M22 20H2",
@@ -323,7 +394,6 @@ export const Keep: FC<{ id: string; loading: boolean; children: ReactNode }> = (
   const h = loading ? keptHeights.get(id) : undefined;
   return <div ref={ref} style={{ display: "flex", flexDirection: "column", gap: 10, ...(h ? { minHeight: h } : {}) }}>{children}</div>;
 };
-export const keptHeight = (id: string) => keptHeights.get(id);
 
 /**
  * Abrir en dos tiempos: lo de dentro se monta DESPUÉS del primer fotograma del panel (así abrir pinta solo lo de
@@ -397,27 +467,27 @@ export const Segments: FC<{ opts: SegOpt[]; value: number | string | null; onPic
   // A CONFIRMA lo marcado (0.47 pasaba a la siguiente: al confirmar «∞» saltaba a 30, y el color elegido cambiaba).
   const next = useTap(() => flush());
   const cols = perRow ?? opts.length;
-  const h = tall ? 52 : 40;
+  const h = tall ? 52 : 46; // opción de 40 px (normal) o 46 px (tall); antes 34
   return (
     <Focusable data-qr="item" data-qr-h="1" data-qr-seg="1" noFocusRing onActivate={next}
       onGamepadFocus={() => setFocused(true)} onGamepadBlur={() => { setFocused(false); flush(); }}
       onOKActionDescription="Elegir"
-      onGamepadDirection={(e: { detail?: { button?: number } }) => {
+      onGamepadDirection={(e: DirEvt) => {
         const b = e.detail?.button;
-        if (b === DIR_LEFT) move(-1); else if (b === DIR_RIGHT) move(1);
+        if (b === DIR_LEFT) move(-1); else if (b === DIR_RIGHT) move(1); else passVertical(e);
       }}
-      style={{ display: "grid", gridTemplateColumns: `repeat(${Math.max(1, cols)}, minmax(0, 1fr))`, gap: 2, padding: 3, borderRadius: tall ? 18 : 20, background: COLORS.track, ...focusRing(focused) }}>
+      style={{ display: "grid", gridTemplateColumns: `repeat(${Math.max(1, cols)}, minmax(0, 1fr))`, gap: 2, padding: 3, borderRadius: ctrlRadius(tall ? 18 : 20), background: COLORS.track, ...focusRing(focused) }}>
       {opts.map((o) => {
         const on = o.value === shown;
         const tap = (ev: { stopPropagation?: () => void }) => { ev.stopPropagation?.(); window.clearTimeout(timer.current); live.current.pend = null; setPend(o.value); if (o.value !== value) pick(o.value); };
         return (
           <div key={String(o.value)} role="button" aria-pressed={on} title={o.label} onClick={tap}
-            style={{ height: h - 6, minWidth: 0, borderRadius: tall ? 15 : 17, display: "flex", flexDirection: tall ? "column" : "row", alignItems: "center", justifyContent: "center", gap: tall ? 2 : 5,
+            style={{ height: h - 6, minWidth: 0, borderRadius: Math.max(5, ctrlRadius(tall ? 18 : 20) - 3), display: "flex", flexDirection: tall ? "column" : "row", alignItems: "center", justifyContent: "center", gap: tall ? 2 : 5,
               padding: "0 4px", fontFamily: FONT, fontSize: tall ? 11 : 12, fontWeight: on ? 800 : 600, cursor: "pointer",
               background: on ? COLORS.accent : "transparent", color: on ? COLORS.onAccent : COLORS.text,
               boxShadow: on ? "0 1px 4px rgba(0,0,0,0.35)" : "none", transition: "background 140ms ease, color 140ms ease" }}>
             {o.icon && <Icon d={o.icon} size={tall ? 20 : 15} color={on ? COLORS.onAccent : COLORS.text} />}
-            {o.icon ? <span style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", maxWidth: "100%" }}>{o.label}</span> : o.label}
+            <Label lines={o.icon ? 1 : 2}>{o.label}</Label>
           </div>
         );
       })}

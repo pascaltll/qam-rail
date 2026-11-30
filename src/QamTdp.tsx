@@ -5,7 +5,7 @@ import { useRef, useState, type FC, type ReactNode } from "react";
 import { useTdp, type UseTdp } from "./tdpControl";
 import { tiers } from "./powerTiers";
 import { isActivePreset, type TdpView } from "./tdpModel";
-import { COLORS, Chip, ICONS, Icon, Keep, Row, cardStyle, focusRing, useDrag } from "./ui";
+import { COLORS, Chip, ICONS, Icon, Keep, Row, cardStyle, focusRing, noActivate, passVertical, useDrag } from "./ui";
 
 const ERROR = "#ff8d8d";
 const DIR_LEFT = 11;
@@ -42,12 +42,14 @@ export const PowerBar: FC<{
       data-qr="item"
       data-qr-h="1"
       noFocusRing
+      onActivate={noActivate}
       onGamepadFocus={() => setFocused(true)}
       onGamepadBlur={() => setFocused(false)}
-      onGamepadDirection={(e: { detail?: { button?: number } }) => {
+      onGamepadDirection={(e: { detail?: { button?: number }; stopPropagation?: () => void; preventDefault?: () => void }) => {
         const b = e.detail?.button;
         if (b === DIR_LEFT) nudge(-1);
         else if (b === DIR_RIGHT) nudge(1);
+        else passVertical(e);
       }}
       style={{ position: "relative", height: big ? 26 : 22, borderRadius: 8, ...focusRing(focused) }}
     >
@@ -129,7 +131,7 @@ const PowerCardInner: FC<{ t: UseTdp; variant?: "full" | "compact"; showDraw?: b
           <Chip compact active={Math.abs(sug.seed - v.watts) < 0.5} onClick={() => t.setWatts(sug.seed as number)}>Sugerido {sug.seed} W</Chip>
         )}
         {presets.map((p) => (
-          <Chip compact key={p.id} active={isActivePreset(p, v.watts)} onClick={() => t.applyPreset(p)}>{p.label} {p.watts}</Chip>
+          <Chip compact key={p.id} active={isActivePreset(p, v.watts)} onClick={() => t.applyPreset(p)}><span style={{ display: "flex", gap: 4, minWidth: 0, maxWidth: "100%", fontSize: 11 }}><span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{p.label}</span>{" "}<span style={{ flexShrink: 0 }}>{p.watts}</span></span></Chip>
         ))}
       </Row>
       {/* Siempre con su hueco: cuando llegaba «En uso … W» empujaba lo de abajo (saltos medidos en Inicio). */}
@@ -149,7 +151,7 @@ const LearnRow: FC<{ sug: NonNullable<TdpView["suggestion"]>; onForget?: () => v
   const known = done || sug.learning;
   return (
     <div style={{ display: "flex", alignItems: "center", gap: 10, minHeight: 32 }}>
-      <Icon d={done ? "M5 12l5 5 9-10" : "M4 20V10M10 20V4M16 20v-8"} size={16} color={done ? "#3fbf6f" : COLORS.muted} />
+      <Icon d={done ? "M5 12l5 5 9-10" : "M4 20V10M10 20V4M16 20v-8"} size={16} color={done ? COLORS.ok : COLORS.muted} />
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{ ...small, fontSize: 12, color: COLORS.text, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
           {done ? `Aprendido · zona ${sug.floor}–${sug.ceil} W` : sug.learning ? "Aprendiendo este juego" : "Se aprende jugando"}
@@ -177,16 +179,10 @@ const MenuZones: FC<{ min: number; max: number }> = ({ min, max }) => {
   const pct = (x: number) => `${Math.max(0, Math.min(100, ((x - min) / Math.max(1, max - min)) * 100))}%`;
   return (
     <div title="Panel: ahorro / fluido" style={{ position: "relative", height: 4, borderRadius: 2, background: COLORS.track, overflow: "hidden", marginTop: -2 }}>
-      <div style={{ position: "absolute", left: 0, width: pct(tz.ecoW + 0.5), top: 0, bottom: 0, background: "#e8b04b" }} />
-      <div style={{ position: "absolute", left: pct(tz.fluidW - 0.5), right: 0, top: 0, bottom: 0, background: "#3fbf6f" }} />
+      <div style={{ position: "absolute", left: 0, width: pct(tz.ecoW + 0.5), top: 0, bottom: 0, background: COLORS.warn }} />
+      <div style={{ position: "absolute", left: pct(tz.fluidW - 0.5), right: 0, top: 0, bottom: 0, background: COLORS.ok }} />
     </div>
   );
-};
-
-/** Tarjeta autonoma (lleva su propio controlador). */
-export const TdpCard: FC<{ log: (m: string) => void; variant?: "full" | "compact"; live?: boolean; label?: string }> = ({ log, variant = "full", live = false, label }) => {
-  const t = useTdp(log, live ? { liveMs: 3000 } : {});
-  return <PowerCard t={t} variant={variant} showDraw={live} label={label} />;
 };
 
 /** Energía: una sola tarjeta de potencia (barra, zonas del panel, modos, lo aprendido y el ahorro del panel dentro). */
@@ -194,8 +190,8 @@ export const EnergyTdp: FC<{ log: (m: string) => void; modes?: ReactNode; saver?
   const t = useTdp(log, { liveMs: 3000 });
   return (
     <>
-      {kind?.(t)}
       <PowerCard t={t} variant="full" zones modes={modes} extra={saver} onForget={() => t.forgetLearned()} />
+      {kind?.(t)}
     </>
   );
 };

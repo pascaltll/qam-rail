@@ -9,6 +9,7 @@ import { featureOn, featuresOff, onFeaturesChange } from "./calm";
 import { coloresInstalled } from "./colores";
 import { buildView } from "./tdpModel";
 import { perfStore, readPerf } from "./steamPerf";
+import { startDisplayState } from "./display";
 import { hostablePlugins } from "./decky";
 import { startDisplayWatcher } from "./displayWatch";
 import { probeSocial } from "./socialProbe";
@@ -22,14 +23,19 @@ import { setTierContext } from "./powerTiers";
 import { learned } from "./menuStats";
 import { currentPalette } from "./appearance";
 import { situation } from "./situation";
-import { definePlugin, toaster } from "@decky/api";
-import { staticClasses } from "@decky/ui";
+import { addEventListener, definePlugin, removeEventListener, routerHook, toaster } from "@decky/api";
+import { BigKeyboardPage } from "./BigKeyboardPage";
+import { SwitcherPage } from "./SwitcherPage";
+import { SWITCHER_ROUTE, installSwitcherHook, toggleSwitcher } from "./switcher";
+import { BIG_KEYBOARD_ROUTE, closeBigKeyboard, installKbHook, openBigKeyboard, toggleBigKeyboard } from "./bigKeyboard";
+import { Navigation, staticClasses } from "@decky/ui";
 import { useEffect, useState } from "react";
 import { FaThLarge } from "react-icons/fa";
 
 import { AppsPanel } from "./AppsPanel";
 import { DEFAULT_SETTINGS, loadSettings, type Settings } from "./backend";
 import { ChannelPaused } from "./ChannelPaused";
+import { startLink } from "./link";
 import { channelInfo, channelOk, isActive, kindName, type ChannelInfo } from "./qamChannel";
 import { createRailManager } from "./manager";
 
@@ -53,12 +59,43 @@ export default definePlugin(() => {
   };
 
   void loadSettings().then(publish);
+  let routeOn = false;
+  const onKbCombo = (tapY?: number): void => { toggleBigKeyboard(Date.now(), tapY); };   // Steam + Y o toque en un texto (con su altura)
+  let kbListening = false;
+  const onSwitcher = (): void => { toggleSwitcher(); };   // gesto de borde «ver apps» (lo avisa el backend)
+  let swListening = false;
+  let swRoute = false;
+  let unhookSw: () => void = () => undefined;
+  // Prueba de transiciones (dev.84): el backend pide abrir/cerrar el QAM de Steam y el teclado grande, y mide lo que tarda.
+  const onTrans = (what: string): void => {
+    try {
+      if (what === "qam_open") (Navigation.OpenQuickAccessMenu as () => void)();
+      else if (what === "qam_close") {   // nuestro panel es un modal: se cierra como al pulsar B; si no hay, el QAM de Steam
+        const w = window as unknown as { __qamRailCloseModal?: () => void };
+        if (w.__qamRailCloseModal) w.__qamRailCloseModal(); else Navigation.CloseSideMenus();
+      }
+      else if (what === "kb_open") openBigKeyboard();
+      else if (what === "kb_close") closeBigKeyboard();
+    } catch { /* la prueba lo anota como «no llegó» */ }
+  };
+  let transListening = false;
+  let unhookKb: () => void = () => undefined;
+  let stopLink: () => void = () => undefined;
   whenActive(() => {
+    try { stopLink = startLink(); } catch { /* sin eventos: las apps no pueden pedir atajos */ }
+    try { addEventListener("qam_kb", onKbCombo); kbListening = true; } catch { /* sin eventos: queda el chip «Teclado» */ }
+    try { unhookSw = installSwitcherHook(); } catch { /* sin gancho: solo falta la prueba por CDP */ }
+    try { addEventListener("qam_switcher", onSwitcher); swListening = true; } catch { /* sin eventos: no hay cambiador por gesto */ }
+    try { routerHook.addRoute(SWITCHER_ROUTE, SwitcherPage, { exact: true }); swRoute = true; } catch { /* sin ruta: no hay cambiador */ }
+    try { addEventListener("qam_trans", onTrans); transListening = true; } catch { /* sin eventos: no hay prueba de transiciones */ }
+    try { unhookKb = installKbHook(); } catch { /* sin gancho: solo falta la prueba por CDP */ }
+    try { routerHook.addRoute(BIG_KEYBOARD_ROUTE, BigKeyboardPage, { exact: true }); routeOn = true; } catch { /* sin ruta: el teclado grande no se ofrece */ }
     applyRail();
     if (chan?.notice) toaster.toast({ title: `QAM Rail (${kindName(chan.me)})`, body: chan.notice });
   });
   // Lo que pide el escritorio para ir fluido (umbrales de ahorro/fluido): tema Cristal y pantalla externa/4K.
   setTickerSlow(() => lowPower());
+  const stopScreen = startDisplayState(); // pantalla propia o TV (para límites, brillo y modo TV)
   setTierContext(() => {
     const sit = situation();
     const game = sit.key.startsWith("juego");
@@ -183,6 +220,15 @@ export default definePlugin(() => {
     content: <Content />,
     icon: <FaThLarge />,
     onDismount() {
+      stopLink();
+      if (swListening) { try { removeEventListener("qam_switcher", onSwitcher); } catch { /* nada */ } }
+      try { unhookSw(); } catch { /* nada */ }
+      if (swRoute) { try { routerHook.removeRoute(SWITCHER_ROUTE); } catch { /* nada */ } }
+      if (kbListening) { try { removeEventListener("qam_kb", onKbCombo); } catch { /* nada */ } }
+      if (transListening) { try { removeEventListener("qam_trans", onTrans); } catch { /* nada */ } }
+      if (routeOn) { try { routerHook.removeRoute(BIG_KEYBOARD_ROUTE); } catch { /* nada */ } }
+      try { unhookKb(); } catch { /* nada */ }
+      stopScreen();
       cancelBoot();
       window.clearTimeout(confirmTimer);
       if (active) {

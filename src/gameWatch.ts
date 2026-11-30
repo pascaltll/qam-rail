@@ -2,6 +2,7 @@
 // segundos para saber por que: fluidez de la ventana de Big Picture, fotogramas lentos y quien los causa, potencia
 // aplicada (Panel vuelve a la de Steam) y que procesos ocupan la CPU (top desde el backend). Se guarda en el
 // informe como «salida@<situación>» (las 5 ultimas). No cambia nada: solo mira.
+import { steamApps } from "./steam";
 import { tickEvery } from "./ticker";
 import { callable } from "@decky/api";
 
@@ -94,7 +95,7 @@ export function noteRunningGame(initial = false): void {
 /** Steam avisa al pulsar «Jugar» (antes de que el juego exista): la calma empieza ahi. */
 function listenLaunches(): () => void {
   try {
-    const apps = (window as unknown as { SteamClient?: { Apps?: { RegisterForGameActionStart?: (cb: (id: number, appid: string, action: string) => void) => { unregister?: () => void } } } }).SteamClient?.Apps;
+    const apps = steamApps();
     const h = apps?.RegisterForGameActionStart?.((_id, appid, action) => {
       if (!/launch/i.test(String(action))) return;
       crumb(`lanzando juego ${appid}`);

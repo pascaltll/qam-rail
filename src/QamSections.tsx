@@ -1,8 +1,9 @@
 import { DialogButton, Focusable } from "@decky/ui";
-import { useEffect, useRef, useState, type CSSProperties, type FC, type ReactNode } from "react";
+import { useContext, useEffect, useRef, useState, type CSSProperties, type FC, type ReactNode } from "react";
 
+import { runGame, steamApps } from "./steam";
 import { readApps, curate, type AppEntry } from "./apps";
-import { appsRun, drawerCached, loadDrawerApps, shortcutOf, type QamApp } from "./qamApps";
+import { appsRun, appsRunning, drawerCached, loadDrawerApps, shortcutOf, type QamApp } from "./qamApps";
 import { crumb } from "./crumbs";
 import { boostActive, boostEnabled, setBoostEnabled } from "./menuEfficiency";
 import type { HostedPlugin } from "./decky";
@@ -21,38 +22,50 @@ import { onHomeModesChange } from "./homeModes";
 import { saveSection } from "./diagStore";
 import type { UseTdp } from "./tdpControl";
 import { PAUSED, PLAYING, albumArt, albumById, music, musicState, musicOutputLost, musicStopped, musicSubscribe, readAlbums, soundtrackName, type Album } from "./music";
-import { dockSurface } from "./appearance";
+import { currentPalette, dockSurface } from "./appearance";
 import { AudioControls } from "./QamAudio";
 import { perfStore, readExtras, readPerf, setExtra, step, type PerfView } from "./steamPerf";
 import { useTap } from "./tap";
-import { COLORS, Chip, ICONS, ICONS2, Icon, Keep, Row, Segments, ToggleRow, XSlider, cardStyle, colorFor, focusRing } from "./ui";
+import { DeskMenu } from "./QamDeskMenu";
+import { display } from "./display";
+import { loadPins, loadRunning, openDesktopApp, pinsCached, runningAppsCached, runningCached, type Pin } from "./qamDesktop";
+import { tickEvery } from "./ticker";
+import { CardDepth, COLORS, Chip, ICONS, ICONS2, Icon, Keep, Row, Segments, ToggleRow, XSlider, cardStyle, nestedRadius, labelCase, colorFor, focusRing, ctrlRadius } from "./ui";
 
 export const small = { fontSize: 12, get color() { return COLORS.muted; }, lineHeight: "16px" };
 
 export const Label: FC<{ children: ReactNode }> = ({ children }) => (
-  <div style={{ fontSize: 13, color: COLORS.muted, margin: "4px 2px 0" }}>{children}</div>
+  <div style={{ fontSize: 12, fontWeight: 700, letterSpacing: 0.3, color: COLORS.muted, margin: "4px 2px 0", textTransform: labelCase() }}>{children}</div>
 );
 
 /** Tarjeta con titulo pequeño. */
 /**
  * Tarjeta. Con `help` (clave de help.ts): Y sobre cualquier control de dentro, o tocar el «?», explica qué hace.
  */
-export const Card: FC<{ title?: string; right?: ReactNode; children: ReactNode; help?: string }> = ({ title, right, children, help }) => (
-  <div style={{ ...cardStyle }} {...(help ? { "data-qr-help": help } : {})}>
+export const Card: FC<{ title?: string; right?: ReactNode; children: ReactNode; help?: string }> = ({ title, right, children, help }) => {
+  const depth = useContext(CardDepth);
+  return (
+  <CardDepth.Provider value={depth + 1}>
+  <div style={{ ...cardStyle, ...(depth > 0 ? { borderRadius: nestedRadius(currentPalette().cardRadius, currentPalette().radiusSm) } : {}) }} {...(help ? { "data-qr-help": help } : {})}>
     {title && (
       <div style={{ display: "flex", alignItems: "center", gap: 8, minHeight: 20 }}>
-        <span style={{ fontSize: 12, fontWeight: 700, letterSpacing: 0.3, color: COLORS.muted, flexGrow: 1, textTransform: "uppercase" }}>{title}</span>
+        <span style={{ fontSize: 12, fontWeight: 700, letterSpacing: 0.3, color: COLORS.muted, flexGrow: 1, textTransform: labelCase() }}>{title}</span>
         {right}
         {help && <HelpDot id={help} />}
       </div>
     )}
     {children}
   </div>
-);
+  </CardDepth.Provider>
+  );
+};
 /** El «?» del título (para el dedo; con mando es Y). No es parada de la cruceta. */
 const HelpDot: FC<{ id: string }> = ({ id }) => (
   <span role="button" title="Ayuda" onClick={(e) => { e.stopPropagation(); showHelp(id); }}
-    style={{ width: 22, height: 22, margin: "-6px -4px -6px 0", borderRadius: 11, display: "inline-flex", alignItems: "center", justifyContent: "center", fontSize: 12, fontWeight: 700, color: COLORS.muted, background: COLORS.track, flexShrink: 0 }}>?</span>
+    // zona de toque de 40 px; el margen negativo deja el círculo de 22 px donde estaba (misma huella en la maqueta)
+    style={{ width: 40, height: 40, margin: "-15px -13px -15px -9px", display: "inline-flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+    <span style={{ width: 22, height: 22, borderRadius: 11, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 12, fontWeight: 700, color: COLORS.muted, background: COLORS.track }}>?</span>
+  </span>
 );
 // Quien pinta la ayuda (Qam) se apunta aquí.
 let helpSink: ((id: string) => void) | null = null;
@@ -66,7 +79,7 @@ export const Tile: FC<{ icon: string; label: string; on: boolean; onTap: () => v
     <DialogButton data-qr="item" onClick={onTap} disabled={disabled}
       onGamepadFocus={() => setF(true)} onGamepadBlur={() => setF(false)}
       style={{
-        flex: 1, minWidth: 0, height: 62, padding: "6px 2px", borderRadius: 20, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 4,
+        flex: 1, minWidth: 0, height: 62, padding: "6px 2px", borderRadius: ctrlRadius(20), display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 4,
         background: on ? COLORS.accent : COLORS.card, color: on ? COLORS.onAccent : COLORS.text, opacity: disabled ? 0.45 : 1, ...focusRing(f),
       }}>
       <Icon d={icon} size={20} color={on ? COLORS.onAccent : COLORS.text} />
@@ -101,8 +114,8 @@ export const Shortcut: FC<{ label: string; hint?: string; onOpen: () => void; ic
     <Focusable data-qr="item" noFocusRing onActivate={tap} onClick={tap} onGamepadFocus={() => setF(true)} onGamepadBlur={() => setF(false)}
       style={{ ...cardStyle, flexDirection: "row", alignItems: "center", gap: 10, height: 46, padding: "0 14px", ...focusRing(f) }}>
       {icon}
-      <span style={{ flexGrow: 1, fontSize: 14, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{label}</span>
-      {hint && <span style={{ fontSize: 12, color: COLORS.muted, whiteSpace: "nowrap" }}>{hint}</span>}
+      <span style={{ flexGrow: 1, flexShrink: 0, fontSize: 14, whiteSpace: "nowrap" }}>{label}</span>
+      {hint && <span style={{ fontSize: 12, color: COLORS.muted, whiteSpace: "nowrap", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" }}>{hint}</span>}
       <Icon d="M9 6l6 6-6 6" size={18} color={COLORS.muted} />
     </Focusable>
   );
@@ -195,7 +208,7 @@ const SmallLink: FC<{ onOpen: () => void; children: ReactNode }> = ({ onOpen, ch
   const [f, setF] = useState(false);
   return (
     <Focusable data-qr="item" noFocusRing onActivate={tap} onClick={tap} onGamepadFocus={() => setF(true)} onGamepadBlur={() => setF(false)}
-      style={{ fontSize: 12, color: COLORS.muted, padding: "2px 6px", borderRadius: 10, ...focusRing(f) }}>{children}</Focusable>
+      style={{ fontSize: 12, color: COLORS.muted, padding: "12px 6px", margin: "-10px 0", borderRadius: 10, ...focusRing(f) }}>{children}</Focusable>
   );
 };
 
@@ -203,7 +216,7 @@ const SmallLink: FC<{ onOpen: () => void; children: ReactNode }> = ({ onOpen, ch
 const GreyOptions: FC<{ labels: string[]; active: string | null }> = ({ labels, active }) => (
   <div style={{ display: "flex", gap: 6, opacity: 0.4 }}>
     {labels.map((l) => (
-      <div key={l} style={{ flex: 1, height: 40, borderRadius: 20, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 12, fontWeight: 600, background: l === active ? COLORS.track : COLORS.card }}>{l}</div>
+      <div key={l} style={{ flex: 1, height: 40, borderRadius: ctrlRadius(20), display: "flex", alignItems: "center", justifyContent: "center", fontSize: 12, fontWeight: 600, background: l === active ? COLORS.track : COLORS.card }}>{l}</div>
     ))}
   </div>
 );
@@ -223,11 +236,14 @@ export const DisplaySection: FC<{ gameKey: string | null; notify: (t: string) =>
   const hdr = usePanel<HdrState>("hdr", panel.hdr);
   const ls = looks(color.data);
   const inGame = !!gameKey;
+  const tv = display().external;
   if (part === "perf") return (
     <>
       <SteamPerfCard view={view} write={write} onNative={onNativePerf} notify={notify}
         right={inGame ? <ScopeBadge /> : undefined} />
-      {(view?.scaler || view?.filter) && (inGame ? (
+      {(view?.scaler || view?.filter) && (
+        <Fold label="Escalado" hint={inGame ? "escalador, filtro, nitidez" : "se ajusta por juego"} icon={ICONS2.sliders} help="escalado">
+      {inGame ? (
         <Card title="Escalado" help="escalado">
           {view.scaler && <Options opts={view.scaler.options} value={view.scaler.value} onPick={(v: number) => write.scaler(v)} />}
           {view.filter && <Options opts={view.filter.options} value={view.filter.value} onPick={(v: number) => write.filter(v)} />}
@@ -241,12 +257,17 @@ export const DisplaySection: FC<{ gameKey: string | null; notify: (t: string) =>
           {view.scaler && <GreyOptions labels={view.scaler.options.map((o) => o.label)} active={null} />}
           <div style={small}>Se ajusta para cada juego. Ábrelo y cámbialo aquí o en Inicio.</div>
         </Card>
-      ))}
+      )}
+        </Fold>
+      )}
       {inGame && color.data?.appid && <UpscalerCard appid={color.data.appid} onPanel={onPanel} />}
     </>
   );
   return (
     <>
+      {/* En la TV lo primero que hace falta es elegir por dónde suena: arriba y abierto. */}
+      {tv && <SoundCard notify={notify} onPanel={onPanel} />}
+      <Fold label="Color y pantalla" hint="looks, modo noche, HDR" icon={ICONS2.moon} help="color">
       <Card title="Color" right={inGame ? <ScopeBadge /> : undefined} help="color">
         {ls.length ? <Options opts={ls.map((l) => ({ value: l.key, label: l.label }))} value={ls.find((l) => l.active)?.key ?? lastLook.get(lookKey(color.data)) ?? null} onPick={(k: string) => applyLook(k, color.data, color.set, notify)} />
           : <div style={small}>{color.missing ? "Panel de Control no responde." : color.data && !color.data.supported ? "Este equipo no permite ajustar el color." : "Leyendo…"}</div>}
@@ -267,7 +288,12 @@ export const DisplaySection: FC<{ gameKey: string | null; notify: (t: string) =>
           <XSlider label="Calidez" icon={ICONS2.moon} value={night.warmth} min={0} max={100} step={5} suffix="%" onChange={night.setWarmth} />
         )}
       </Card>
-      <SoundCard notify={notify} onPanel={onPanel} />
+      </Fold>
+      {!tv && (
+        <Fold label="Sonido" hint="salida, mezcla, efectos" icon={ICONS2.speaker}>
+          <SoundCard notify={notify} onPanel={onPanel} />
+        </Fold>
+      )}
     </>
   );
 };
@@ -399,20 +425,23 @@ export const SoundCard: FC<{ notify: (t: string) => void; onPanel: () => void }>
   const presets = (d.presets ?? []).map((p) => p.id).filter((id) => id !== "custom");
   return (
     <Card title="Sonido" right={<span style={small}>{route}{d.appid ? " · este juego" : ""}</span>} help="sonido">
-      {/* Primero por dónde suena y el micrófono (lo que se busca al conectar la TV o unos auriculares); luego el ecualizador. */}
-      <AudioControls notify={notify} />
-      <div style={{ height: 1, background: COLORS.track, margin: "2px 0" }} />
-      <ToggleRow icon={ICONS2.sliders} label="Ecualizador" on={!!d.enabled} note={d.enabled ? `Perfil: ${d.preset === "custom" ? "personalizado" : audioLabel(d.preset ?? "", d.device_name)}` : "Sonido sin retocar"}
-        onToggle={() => { const v = !d.enabled; a.set({ ...d, enabled: v }); panel.setAudioEnabled(v).then(a.set, () => a.refresh()); }} />
-      {d.enabled && presets.length > 0 && (
-        <Options perRow={3} opts={presets.slice(0, 6).map((id) => ({ value: id, label: audioLabel(id, d.device_name) }))} value={d.preset ?? null}
-          onPick={(id: string) => write(() => panel.applyAudio(id, t.scope, t.appid, d.route ?? null), `Sonido: ${audioLabel(id, d.device_name)}`)} />
-      )}
-      {d.enabled && d.preset === "custom" && <div style={small}>Curva personalizada (se edita en Panel de Control).</div>}
-      {d.enabled && (
-        <ToggleRow icon={ICONS.volume} label="Nivelar volumen" on={!!d.loudness} note="Iguala lo que suena muy bajo y muy alto"
-          onToggle={() => write(() => panel.setAudioLoudness(!d.loudness, t.scope, t.appid, d.route ?? null), d.loudness ? "Nivelar volumen: no" : "Nivelar volumen: sí")} />
-      )}
+      {/* Orden: por dónde suena, volumen de apps, ecualizador y, al final, el micrófono (AudioControls lo pone en su sitio). */}
+      <AudioControls notify={notify} middle={(
+        <>
+          <div style={{ height: 1, background: COLORS.track, margin: "2px 0" }} />
+          <ToggleRow icon={ICONS2.sliders} label="Ecualizador" on={!!d.enabled} note={d.enabled ? `Perfil: ${d.preset === "custom" ? "personalizado" : audioLabel(d.preset ?? "", d.device_name)}` : "Sonido sin retocar"}
+            onToggle={() => { const v = !d.enabled; a.set({ ...d, enabled: v }); panel.setAudioEnabled(v).then(a.set, () => a.refresh()); }} />
+          {d.enabled && presets.length > 0 && (
+            <Options perRow={3} opts={presets.slice(0, 6).map((id) => ({ value: id, label: audioLabel(id, d.device_name) }))} value={d.preset ?? null}
+              onPick={(id: string) => write(() => panel.applyAudio(id, t.scope, t.appid, d.route ?? null), `Sonido: ${audioLabel(id, d.device_name)}`)} />
+          )}
+          {d.enabled && d.preset === "custom" && <div style={small}>Curva personalizada (se edita en Panel de Control).</div>}
+          {d.enabled && (
+            <ToggleRow icon={ICONS.volume} label="Nivelar volumen" on={!!d.loudness} note="Iguala lo que suena muy bajo y muy alto"
+              onToggle={() => write(() => panel.setAudioLoudness(!d.loudness, t.scope, t.appid, d.route ?? null), d.loudness ? "Nivelar volumen: no" : "Nivelar volumen: sí")} />
+          )}
+        </>
+      )} />
     </Card>
   );
 };
@@ -582,6 +611,7 @@ export const GameKindCard: FC<{ gameKey: string; name?: string; t: UseTdp; notif
   }
   if (kind === "app") return null;
   return (
+    <Fold label={`Vatios sugeridos · ${def.label}`} hint={`${cur.watts} W · ${MODES.find((m) => m.id === mode)?.label ?? ""}`} icon={ICONS.bolt} help="preset">
     <Card help="preset" title={`Vatios sugeridos · ${def.label}`} right={<Chip compact grow={false} icon={ICONS.bolt} onClick={() => apply(kind, saving)}>Aplicar vatios</Chip>}>
       <div style={{ display: "flex", gap: 6 }}>
         {([
@@ -604,6 +634,7 @@ export const GameKindCard: FC<{ gameKey: string; name?: string; t: UseTdp; notif
           onToggle={() => { const n = !autoPref; setKindAuto(n); setAutoPref(n); }} />
       )}
     </Card>
+    </Fold>
   );
 };
 
@@ -629,9 +660,9 @@ export const PanelSaver: FC = () => {
   const now = tierOf(w, t);
   const choice = tierChoice();
   const NOW: Record<string, { label: string; color: string; icon: string }> = {
-    ahorro: { label: "Modo ahorro", color: "#e8b04b", icon: "M12 3c4 4 6 7 6 10a6 6 0 0 1-12 0c0-3 2-6 6-10z" },
+    ahorro: { label: "Modo ahorro", color: COLORS.warn, icon: "M12 3c4 4 6 7 6 10a6 6 0 0 1-12 0c0-3 2-6 6-10z" },
     normal: { label: "Normal", color: COLORS.muted, icon: "M5 12h14" },
-    fluido: { label: "Fluido", color: "#3fbf6f", icon: "M13 3L4 14h7l-1 7 9-11h-7z" },
+    fluido: { label: "Fluido", color: COLORS.ok, icon: "M13 3L4 14h7l-1 7 9-11h-7z" },
   };
   const cur = now ? NOW[now] : null;
   const lg = learned("escritorio"), lj = learned("juego");
@@ -663,14 +694,21 @@ export const PanelSaver: FC = () => {
   );
 };
 
-/** Grupo plegado: una fila (título · resumen · flecha) que al abrirse muestra lo de dentro. Lo poco usado va aquí. */
-export const Fold: FC<{ label: string; hint: string; icon?: string; help?: string; children: ReactNode }> = ({ label, hint, icon, help, children }) => {
-  const [open, setOpen] = useState(false);
+/** Grupo plegado: una fila (icono · título · resumen · flecha) con el mismo tamaño y tipografía que los accesos directos (`Shortcut`); al abrirse muestra lo de dentro. Lo poco usado va aquí. */
+const keptFolds = new Set<string>();
+export const Fold: FC<{ label: string; hint: string; icon?: string; help?: string; keep?: string; children: ReactNode }> = ({ label, hint, icon, help, keep, children }) => {
+  const [open, setOpen] = useState(() => !!keep && keptFolds.has(keep));
+  const tap = useTap(() => { if (keep) { if (open) keptFolds.delete(keep); else keptFolds.add(keep); } setOpen(!open); });
+  const [f, setF] = useState(false);
   return (
     <>
-      <div style={{ ...cardStyle, padding: "4px 12px" }} {...(help ? { "data-qr-help": help } : {})}>
-        <SmallRow open={open} onOpen={() => setOpen(!open)} label={label} value={open ? "" : hint} icon={icon} />
-      </div>
+      <Focusable data-qr="item" noFocusRing onActivate={tap} onClick={tap} onGamepadFocus={() => setF(true)} onGamepadBlur={() => setF(false)} {...(help ? { "data-qr-help": help } : {})}
+        style={{ ...cardStyle, flexDirection: "row", alignItems: "center", gap: 10, height: 46, padding: "0 14px", ...focusRing(f) }}>
+        {icon && <Icon d={icon} size={18} color={COLORS.muted} />}
+        <span style={{ flexGrow: 1, flexShrink: 0, fontSize: 14, whiteSpace: "nowrap" }}>{label}</span>
+        {!open && <span style={{ fontSize: 12, color: COLORS.muted, whiteSpace: "nowrap", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" }}>{hint}</span>}
+        <Icon d={open ? "M6 15l6-6 6 6" : "M6 9l6 6 6-6"} size={18} color={COLORS.muted} />
+      </Focusable>
       {open && children}
     </>
   );
@@ -694,13 +732,12 @@ const SmallRow: FC<{ label: string; value: string; color?: string; icon?: string
 // ---------------- Apps reales y plugins ----------------
 function launchApp(a: AppEntry, notify: (t: string) => void, after: () => void) {
   try {
-    const run = (window as unknown as { SteamClient?: { Apps?: { RunGame?: (g: string, o: string, l: number, s: number) => void } } }).SteamClient?.Apps?.RunGame;
-    if (!run) { notify("Steam no permite lanzar desde aquí"); return; }
+    if (!steamApps()?.RunGame) { notify("Steam no permite lanzar desde aquí"); return; }
     // Primero se cierra el panel y DESPUES se lanza: lanzar con el panel abierto (Steam navega al juego mientras el
     // modal se cierra) coincidia con cuelgues y reinicios de Steam.
     crumb(`lanzar app de Steam: ${a.name}`);
     after();
-    window.setTimeout(() => { try { run(a.gameid, "", -1, 100); } catch { /* ya no se puede */ } }, 400);
+    window.setTimeout(() => { try { runGame(a.gameid); } catch { /* ya no se puede */ } }, 400);
   } catch { notify(`No se pudo abrir ${a.name}`); }
 }
 
@@ -709,18 +746,26 @@ export function useApps(pinned: number[]) {
   return apps;
 }
 
-const AppIcon: FC<{ name: string; capsule?: string | null; icon?: ReactNode; bg?: string; onTap: () => void; size?: number }> = ({ name, capsule, icon, bg, onTap, size = 54 }) => {
-  const tap = useTap(onTap);
+const LONG_PRESS_MS = 650;
+const AppIcon: FC<{ name: string; capsule?: string | null; icon?: ReactNode; bg?: string; onTap: () => void; onMenu?: () => void; size?: number; running?: boolean; fit?: boolean }> = ({ name, capsule, icon, bg, onTap, onMenu, size = 54, running, fit }) => {
+  const long = useRef(false);
+  const timer = useRef<number | null>(null);
+  const tap = useTap(() => { if (long.current) { long.current = false; return; } onTap(); });
   const [f, setF] = useState(false);
+  const stop = () => { if (timer.current !== null) { window.clearTimeout(timer.current); timer.current = null; } };
+  const start = () => { if (!onMenu) return; long.current = false; stop(); timer.current = window.setTimeout(() => { long.current = true; timer.current = null; onMenu(); }, LONG_PRESS_MS); };
+  const menuProps = onMenu ? { onSecondaryButton: onMenu, onSecondaryActionDescription: "Opciones", onPointerDown: start, onPointerUp: stop, onPointerLeave: stop, onPointerCancel: stop } : {};
   return (
-    <Focusable data-qr="item" noFocusRing onActivate={tap} onClick={tap} onGamepadFocus={() => setF(true)} onGamepadBlur={() => setF(false)}
-      style={{ width: 84, display: "flex", flexDirection: "column", alignItems: "center", gap: 5, padding: 4, borderRadius: 18, boxSizing: "border-box", background: f ? COLORS.track : "transparent", ...focusRing(f) }}>
-      <div style={{ width: size, height: size, borderRadius: 18, overflow: "hidden", background: bg ?? (capsule ? "rgba(255,255,255,0.1)" : colorFor(name)), display: "flex", alignItems: "center", justifyContent: "center", color: "#fff", fontSize: 22, fontWeight: 700,
+    <Focusable data-qr="item" noFocusRing onActivate={tap} onClick={tap} onGamepadFocus={() => setF(true)} onGamepadBlur={() => setF(false)} {...(menuProps as object)}
+      style={{ width: fit ? undefined : 84, flex: fit ? "1 1 84px" : undefined, minWidth: fit ? 0 : undefined, maxWidth: fit ? 108 : undefined, display: "flex", flexDirection: "column", alignItems: "center", gap: 5, padding: fit ? "4px 0" : 4, borderRadius: 18, boxSizing: "border-box", background: f ? COLORS.track : "transparent", ...focusRing(f) }}>
+      <div style={{ position: "relative", width: size, height: size, borderRadius: 18, overflow: "hidden", background: bg ?? (capsule ? "rgba(255,255,255,0.1)" : colorFor(name)), display: "flex", alignItems: "center", justifyContent: "center", color: "#fff", fontSize: 22, fontWeight: 700,
         boxShadow: "0 2px 6px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.18)", backgroundImage: capsule ? undefined : "linear-gradient(160deg, rgba(255,255,255,0.18), rgba(0,0,0,0.12))" }}>
         {capsule ? <img src={capsule} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
           : icon ?? name.slice(0, 1).toUpperCase()}
+        {running && <span style={{ position: "absolute", right: 3, bottom: 3, width: 12, height: 12, borderRadius: 6, background: COLORS.ok, boxShadow: "0 0 0 2px rgba(0,0,0,0.55)" }} />}
       </div>
-      <div style={{ fontSize: 12, color: COLORS.text, textAlign: "center", lineHeight: 1.15, maxHeight: 28, overflow: "hidden", width: "100%" }}>{name}</div>
+      <div style={{ fontSize: fit ? 11 : 12, fontWeight: 600, color: COLORS.text, textAlign: "center", lineHeight: 1.15, width: "100%", overflowWrap: "anywhere", overflow: "hidden",
+        display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical" }}>{name}</div>
     </Focusable>
   );
 };
@@ -749,40 +794,87 @@ function openQamApp(a: QamApp, notify: (t: string) => void, after: () => void): 
   crumb(`abrir app de QAM: ${a.name}${entry ? " (por Steam)" : " (lanzador)"}`);
   after();
   window.setTimeout(() => {
-    if (entry) { try { (window as unknown as { SteamClient?: { Apps?: { RunGame?: (g: string, o: string, l: number, s: number) => void } } }).SteamClient?.Apps?.RunGame?.(entry.gameid, "", -1, 100); return; } catch { /* por lanzador */ } }
+    if (entry) { try { runGame(entry.gameid); return; } catch { /* por lanzador */ } }
     void appsRun(a.id, "").then((r) => { if (!r?.ok) notify(`No se pudo abrir ${a.name}`); });
   }, 400);
 }
 
-const QamAppIcon: FC<{ a: QamApp; icon?: string; notify: (t: string) => void; after: () => void }> = ({ a, icon, notify, after }) => (
-  <AppIcon name={a.name} capsule={icon ?? null} onTap={() => openQamApp(a, notify, after)} />
+const QamAppIcon: FC<{ a: QamApp; icon?: string; notify: (t: string) => void; after: () => void; onMenu?: (m: MenuTarget) => void; running?: boolean }> = ({ a, icon, notify, after, onMenu, running }) => {
+  const ctl = Object.keys(a.controls ?? {});
+  const native = Object.values(a.controls ?? {}).includes("@");
+  return <AppIcon name={a.name} capsule={icon ?? null} running={native ? !!running : undefined} onTap={() => openQamApp(a, notify, after)}
+    onMenu={ctl.length && onMenu ? () => onMenu({ key: `q:${a.id}`, name: a.name, qam: { id: a.id, controls: ctl, running: native ? !!running : undefined } }) : undefined} />;
+};
+type MenuTarget = { key: string; name: string; qam?: { id: string; controls: string[]; running?: boolean } };
+/** Apps de escritorio agregadas a QAM desde Apps › Steam: se abren directamente, sin pasar por Steam. */
+function useDesktopPins(): Pin[] {
+  const [p, setP] = useState<Pin[]>(() => pinsCached());
+  useEffect(() => { let on = true; void loadPins().then((x) => { if (on) setP(x); }); return () => { on = false; }; }, []);
+  return p;
+}
+function openDesktop(p: Pin, notify: (t: string) => void, after: () => void): void {
+  after();
+  window.setTimeout(() => { void openDesktopApp(p.key, p.name).then((r) => { if (!r.ok) notify(`No se pudo abrir ${p.name}: ${r.error ?? "?"}`); }); }, 400);
+}
+const DeskIcon: FC<{ p: Pin; notify: (t: string) => void; after: () => void; onMenu: (m: MenuTarget) => void; running: boolean }> = ({ p, notify, after, onMenu, running }) => (
+  <AppIcon name={p.name} capsule={p.icon} running={running} onTap={() => openDesktop(p, notify, after)} onMenu={() => onMenu({ key: p.key, name: p.name })} />
 );
+/** Apps de escritorio abiertas (se relee al montar y cada 6 s con el panel abierto) + menú de opciones de la que se mantiene pulsada. */
+function useDeskMenu() {
+  const [running, setRunning] = useState<string[]>(() => runningCached());
+  const [extra, setExtra] = useState<Pin[]>(() => runningAppsCached());
+  const [menu, setMenu] = useState<MenuTarget | null>(null);
+  useEffect(() => {
+    let on = true;
+    const read = () => void Promise.all([loadRunning(true), appsRunning().then((r) => r.ids.map((i) => `q:${i}`)).catch(() => [] as string[])])
+      .then(([k, q]) => { if (on) { setRunning([...k, ...q]); setExtra(runningAppsCached()); } });
+    read();
+    const stop = tickEvery(read, 6000, { name: "desktop-running-drawer" });
+    return () => { on = false; stop(); };
+  }, []);
+  return { running, extra, menu, setMenu };
+}
+/** Apps de escritorio abiertas que no están agregadas a QAM: aparecen mientras estén abiertas para poder gestionarlas. */
+const tmp = (extra: Pin[], pins: Pin[]): Pin[] => extra.filter((e) => !pins.some((p) => p.key === e.key));
 /** Las de Steam que ya son apps de QAM (mismo nombre) no se repiten. */
 const notQam = (apps: AppEntry[], qam: QamApp[]) => apps.filter((x) => !qam.some((q) => q.name.trim().toLowerCase() === x.name.trim().toLowerCase()));
 
 /** Fila de Inicio: apps de QAM + apps ancladas de Steam (MiniTube, Recomp Hub…) + «Más apps». */
 export const AppRow: FC<{ apps: AppEntry[]; notify: (t: string) => void; onAll: () => void; after: () => void; limit?: number }> = ({ apps, notify, onAll, after, limit = 3 }) => {
   const q = useDrawerApps();
+  const dp = useDesktopPins();
+  const dm = useDeskMenu();
   const steam = notQam(apps, q.apps);
   const own = q.apps.slice(0, limit);
   return (
+    <>
+    {dm.menu && <DeskMenu app={dm.menu} notify={notify} after={after} onClose={() => dm.setMenu(null)} />}
     <GridNav row>
-      {own.map((a) => <QamAppIcon key={`q:${a.id}`} a={a} icon={q.icons[a.id]} notify={notify} after={after} />)}
-      {steam.slice(0, Math.max(0, limit - own.length)).map((a) => <AppIcon key={a.appid} name={a.name} capsule={a.capsule} onTap={() => launchApp(a, notify, after)} />)}
+      {own.map((a) => <QamAppIcon key={`q:${a.id}`} a={a} icon={q.icons[a.id]} notify={notify} after={after} onMenu={dm.setMenu} running={dm.running.includes(`q:${a.id}`)} />)}
+      {[...dp, ...tmp(dm.extra, dp)].slice(0, Math.max(0, limit - own.length)).map((p) => <DeskIcon key={`d:${p.key}`} p={p} notify={notify} after={after} onMenu={dm.setMenu} running={dm.running.includes(p.key)} />)}
+      {steam.slice(0, Math.max(0, limit - own.length - dp.length - tmp(dm.extra, dp).length)).map((a) => <AppIcon key={a.appid} name={a.name} capsule={a.capsule} onTap={() => launchApp(a, notify, after)} />)}
       <AppIcon name={apps.length || own.length ? "Más apps" : "Apps"} icon={<Icon d={ICONS.grid} size={26} color="#fff" />} bg={COLORS.track} onTap={onAll} />
     </GridNav>
+    </>
   );
 };
 
-export const AppGrid: FC<{ apps: AppEntry[]; notify: (t: string) => void; after: () => void }> = ({ apps, notify, after }) => {
+export const AppGrid: FC<{ apps: AppEntry[]; notify: (t: string) => void; after: () => void; onOptions?: (id: string) => void; onStore?: () => void }> = ({ apps, notify, after, onOptions, onStore }) => {
   const q = useDrawerApps();
+  const dp = useDesktopPins();
+  const dm = useDeskMenu();
   const steam = notQam(apps, q.apps);
-  return steam.length || q.apps.length ? (
+  return steam.length || q.apps.length || dp.length || dm.extra.length ? (
+    <>
+    {dm.menu && <DeskMenu app={dm.menu} notify={notify} after={after} onClose={() => dm.setMenu(null)} onOptions={onOptions} />}
     <GridNav>
-      {q.apps.map((a) => <QamAppIcon key={`q:${a.id}`} a={a} icon={q.icons[a.id]} notify={notify} after={after} />)}
+      {q.apps.map((a) => <QamAppIcon key={`q:${a.id}`} a={a} icon={q.icons[a.id]} notify={notify} after={after} onMenu={dm.setMenu} running={dm.running.includes(`q:${a.id}`)} />)}
+      {[...dp, ...tmp(dm.extra, dp)].map((p) => <DeskIcon key={`d:${p.key}`} p={p} notify={notify} after={after} onMenu={dm.setMenu} running={dm.running.includes(p.key)} />)}
       {steam.map((a) => <AppIcon key={a.appid} name={a.name} capsule={a.capsule} onTap={() => launchApp(a, notify, after)} />)}
+      {onStore && <AppIcon name="Tienda" icon={<Icon d={ICONS2.plus} size={26} color="#fff" />} bg={COLORS.track} onTap={onStore} />}
     </GridNav>
-  ) : <div style={{ ...small, padding: 4 }}>Aún no hay apps. Instala una abajo («Apps de QAM») o añade un atajo no‑Steam.</div>;
+    </>
+  ) : <div style={{ ...small, padding: 4 }}>Aún no hay apps. Abre la «Tienda» para instalar una o añade un atajo no‑Steam.{onStore && <div style={{ marginTop: 8 }}><GridNav row><AppIcon name="Tienda" icon={<Icon d={ICONS2.plus} size={26} color="#fff" />} bg={COLORS.track} onTap={onStore} /></GridNav></div>}</div>;
 };
 
 /** Plugins de Decky como iconos (con el icono del propio plugin). Se abren en la columna. */
@@ -790,9 +882,9 @@ export const PluginIcons: FC<{ plugins: HostedPlugin[]; onOpen: (name: string) =
   // Rejilla en las cuatro direcciones, con navegacion propia (gridTarget).
   <GridNav>
     {plugins.map((p) => (
-      <AppIcon key={p.name} name={p.name} bg={colorFor(p.name)} icon={p.icon ? <span style={{ fontSize: 24, display: "flex" }}>{p.icon}</span> : undefined} onTap={() => onOpen(p.name)} />
+      <AppIcon key={p.name} fit name={p.name} bg={colorFor(p.name)} icon={p.icon ? <span style={{ fontSize: 24, display: "flex" }}>{p.icon}</span> : undefined} onTap={() => onOpen(p.name)} />
     ))}
-    {onAll && <AppIcon name="Plugins" icon={<Icon d={ICONS.grid} size={26} color="#fff" />} bg={COLORS.track} onTap={onAll} />}
+    {onAll && <AppIcon fit name="Plugins" icon={<Icon d={ICONS.grid} size={26} color="#fff" />} bg={COLORS.track} onTap={onAll} />}
   </GridNav>
 );
 

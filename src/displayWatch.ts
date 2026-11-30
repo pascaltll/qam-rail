@@ -4,6 +4,7 @@ import { tickEvery } from "./ticker";
 import { afterCalm } from "./calm";
 import { STEAM, capture, diff, load, remember, save, targetFor, type PerfValues } from "./displayProfiles";
 import { runningGame, type RunningGame } from "./game";
+import { display, onDisplayChange } from "./display";
 import { perfStore, perfWrite, readPerf } from "./steamPerf";
 
 /** Escribe en Steam lo que difiera del perfil. Devuelve cuantas escrituras hizo. */
@@ -29,6 +30,9 @@ export function startDisplayWatcher(read: () => RunningGame | null = runningGame
   let changedAt = 0;
   let seen: PerfValues = {};
   const timers: number[] = [];
+  // Al cambiar de pantalla se empieza de cero: los valores que cambian solos no se anotan en el perfil de nadie.
+  let screen: boolean = display().external;
+  const offScreen = onDisplayChange(() => { if (display().external !== screen) { screen = display().external; last = null; } });
   const tick = () => {
     const key = read()?.key ?? STEAM;
     const now = readPerf(perfStore());
@@ -67,5 +71,5 @@ export function startDisplayWatcher(read: () => RunningGame | null = runningGame
   };
   const id = tickEvery(tick, ms);
   tick();
-  return () => { id(); timers.forEach((x) => window.clearTimeout(x)); };
+  return () => { id(); offScreen(); timers.forEach((x) => window.clearTimeout(x)); };
 }

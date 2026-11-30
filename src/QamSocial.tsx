@@ -1,9 +1,11 @@
 // Seccion «Social»: amigos, chats, grupos y jugar juntos. El panel muestra LISTAS (para elegir rapido con la cruceta);
 // lo que necesita espacio (una conversacion, un grupo con sus salas de voz) se abre en la columna ancha de la izquierda.
 // Con una llamada activa, la barra de voz queda fija arriba en todas las secciones.
+import { ActionButton, CHAT_ICON, SendButton } from "./chatButtons";
+import { EFFECT_TEXT, EffectLayer, asSent, effectOf, playSent, replayEffect } from "./chatEffects";
 import { tickEvery } from "./ticker";
 import { DialogButton, Focusable, TextField } from "@decky/ui";
-import { memo, useEffect, useRef, useState, type CSSProperties, type FC, type ReactNode } from "react";
+import { memo, useCallback, useEffect, useRef, useState, type CSSProperties, type FC, type ReactNode } from "react";
 
 import type { RunningGame } from "./game";
 import { useVisible } from "./visible";
@@ -13,12 +15,12 @@ import { SideColumn } from "./PluginColumn";
 import { Card, Label, Shortcut, small } from "./QamSections";
 import {
   friendsCached, friendsSig, invalidateFriends, msgsSig, readFriendById, unreadCount, voiceBusy, activateRoom, deactivateRoom, roomMessages, sendRoom,
-  Persona, QUICK_REPLIES, activate, chatIsOpen, chatOpened, deactivate, groupFriends, isTyping, joinVoice, me, typing as sendTyping, messages, readGroups, recentChats, send, setMyState,
+  Persona, activate, chatIsOpen, chatOpened, deactivate, groupFriends, isTyping, roomEffects, joinVoice, me, typing as sendTyping, messages, readGroups, recentChats, send, setMyState,
   stateColor, statusText, together, unreadTotal, voice, voiceState, type Friend, type Group,
 } from "./social";
 import { nextPaint, record } from "./perfLog";
 import { useTap } from "./tap";
-import { COLORS, Chip, ICONS2, Icon, Row, cardStyle, colorFor, focusRing } from "./ui";
+import { COLORS, Chip, Icon, Row, cardStyle, colorFor, focusRing } from "./ui";
 
 /** Amigos y grupos en vivo (cada 2 s mientras se ve algo social). */
 export function useFriends(ms = 2000): Friend[] {
@@ -67,7 +69,7 @@ const FriendRow: FC<{ f: Friend; sub?: string; right?: ReactNode; onOpen: () => 
         <div style={{ fontSize: 14, fontWeight: f.unread ? 700 : 600, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{f.name}</div>
         <div style={{ ...small, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", color: f.appid ? "#a8d672" : COLORS.muted }}>{sub ?? statusText(f)}</div>
       </div>
-      {f.voice && <Icon d={PHONE} size={16} color="#7be0a0" />}
+      {f.voice && <Icon d={PHONE} size={16} color={COLORS.okSoft} />}
       <Badge n={f.unread} />
       {right}
     </Focusable>
@@ -77,8 +79,8 @@ const FriendRow: FC<{ f: Friend; sub?: string; right?: ReactNode; onOpen: () => 
 const PHONE = "M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2";
 // Mi estado: punto de color + icono + texto (antes una ficha que cambiaba de texto al tocarla, sin pista de qué era).
 export const STATES: Array<{ s: Persona; label: string; note: string; color: string; icon: string }> = [
-  { s: Persona.Online, label: "En línea", note: "tus amigos te ven conectado", color: "#57cbde", icon: "M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10z" },
-  { s: Persona.Away, label: "Ausente", note: "conectado, pero no estás", color: "#e8b04b", icon: "M20 14A8 8 0 1 1 10 4a6.5 6.5 0 0 0 10 10z" },
+  { s: Persona.Online, label: "En línea", note: "tus amigos te ven conectado", color: COLORS.info, icon: "M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10z" },
+  { s: Persona.Away, label: "Ausente", note: "conectado, pero no estás", color: COLORS.warn, icon: "M20 14A8 8 0 1 1 10 4a6.5 6.5 0 0 0 10 10z" },
   { s: Persona.Invisible, label: "Invisible", note: "te ven desconectado; tú lo ves todo", color: "#8b929a", icon: "M3 3l18 18M10.6 6.1A9.8 9.8 0 0 1 12 6c5 0 8.5 4 9.5 6a12 12 0 0 1-3 3.6M6.6 6.6C4.6 7.9 3.2 9.8 2.5 12c1 2 4.5 6 9.5 6 1.6 0 3-.4 4.3-1" },
 ];
 export const stateInfo = (p: Persona) => STATES.find((x) => x.s === p) ?? STATES[0];
@@ -118,7 +120,7 @@ const StatusPicker: FC<{ value: Persona; open: boolean; onToggle: () => void }> 
   return (
     <Focusable data-qr="item" noFocusRing onActivate={tap} onClick={tap} onGamepadFocus={() => setF(true)} onGamepadBlur={() => setF(false)}
       onOKActionDescription={open ? "Cerrar" : "Cambiar estado"}
-      style={{ display: "flex", alignItems: "center", gap: 6, padding: "5px 10px", borderRadius: 16, background: COLORS.track, flexShrink: 0, ...focusRing(f) }}>
+      style={{ display: "flex", alignItems: "center", gap: 6, padding: "5px 10px", minHeight: 40, boxSizing: "border-box", margin: "-7px 0", borderRadius: 16, background: COLORS.track, flexShrink: 0, ...focusRing(f) }}>
       <StatusDot color={cur.color} />
       <span style={{ fontSize: 12, fontWeight: 700 }}>{cur.label}</span>
       <Icon d={open ? "M6 15l6-6 6 6" : "M6 9l6 6 6-6"} size={14} color={COLORS.muted} />
@@ -234,7 +236,7 @@ const GroupRow: FC<{ g: Group; onOpen: () => void }> = ({ g, onOpen }) => {
           {[g.online ? `${g.online} en línea` : null, g.rooms.length ? `${g.rooms.length} salas` : null, g.voiceChannels.length ? `${g.voiceChannels.length} de voz` : null].filter(Boolean).join(" · ") || "Grupo"}
         </div>
       </div>
-      {inVoice && <Icon d={PHONE} size={16} color="#7be0a0" />}
+      {inVoice && <Icon d={PHONE} size={16} color={COLORS.okSoft} />}
       <Badge n={g.unread} />
     </Focusable>
   );
@@ -303,17 +305,27 @@ const fmtTime = (at: number) => { try { return new Date(at * 1000).toLocaleTimeS
 type ChatMsg = { key: string; mine: boolean; text: string; at: number; author_name?: string; raw?: string };
 
 /** Burbujas del chat. Memo: escribir en el compositor no vuelve a pintar (ni a interpretar BBCode de) los 40 mensajes. */
-const MessageList = memo<{ msgs: ChatMsg[]; showAuthors?: boolean; empty: string }>(({ msgs, showAuthors, empty }) => (
+const MessageList = memo<{ msgs: ChatMsg[]; showAuthors?: boolean; empty: string; onReplay?: (type: string) => void }>(({ msgs, showAuthors, empty, onReplay }) => (
   <>
     {msgs.length === 0 && <div style={{ ...small, textAlign: "center", marginTop: 20 }}>{empty}</div>}
     {msgs.map((m, i) => {
       const showName = showAuthors && !m.mine && (i === 0 || msgs[i - 1].author_name !== m.author_name || msgs[i - 1].mine);
+      const fx = effectOf(m.raw ?? "");
+      if (fx) {
+        // Como Steam: una línea que dice qué pasó y un botón para volver a verlo.
+        return (
+          <div key={m.key} style={{ alignSelf: "center", display: "flex", alignItems: "center", gap: 8, fontSize: 12, fontStyle: "italic", color: COLORS.muted }}>
+            <span>{m.mine ? "Tú" : m.author_name ?? ""} {EFFECT_TEXT[fx] ?? "usó un efecto"}</span>
+            {onReplay && <DialogButton data-qr="item" onClick={() => onReplay(fx)} style={{ minWidth: 0, width: "auto", height: 30, padding: "0 12px", borderRadius: 10, fontSize: 12, fontWeight: 600 }}>Repetir</DialogButton>}
+          </div>
+        );
+      }
       return (
         <div key={m.key} style={{ alignSelf: m.mine ? "flex-end" : "flex-start", maxWidth: "84%", display: "flex", flexDirection: "column", gap: 2 }}>
           {showName && <div style={{ fontSize: 11, color: colorFor(m.author_name ?? ""), fontWeight: 700, marginLeft: 6 }}>{m.author_name}</div>}
-          <div style={isOnlyMedia(m.raw ?? "") ? { padding: 2 } : { padding: "7px 11px", borderRadius: 16, borderBottomRightRadius: m.mine ? 4 : 16, borderBottomLeftRadius: m.mine ? 16 : 4,
+          <div style={isOnlyMedia(asSent(m.raw ?? "")) ? { padding: 2 } : { padding: "7px 11px", borderRadius: 16, borderBottomRightRadius: m.mine ? 4 : 16, borderBottomLeftRadius: m.mine ? 16 : 4,
             background: m.mine ? COLORS.accent : COLORS.card, color: m.mine ? COLORS.onAccent : COLORS.text, fontSize: 13, lineHeight: "18px", wordBreak: "break-word" }}>
-            {m.raw ? renderBB(m.raw, m.key) : m.text}
+            {m.raw ? renderBB(asSent(m.raw), m.key) : m.text}
             <div style={{ fontSize: 10, opacity: 0.7, textAlign: "right", marginTop: 2 }}>{fmtTime(m.at)}</div>
           </div>
         </div>
@@ -328,8 +340,9 @@ const MessageList = memo<{ msgs: ChatMsg[]; showAuthors?: boolean; empty: string
  */
 const ChatView: FC<{
   msgs: ChatMsg[]; typingName?: string | null; showAuthors?: boolean; onSend: (t: string) => Promise<boolean>; onTyping?: () => void;
-  placeholder: string; empty: string;
-}> = ({ msgs, typingName, showAuthors, onSend, onTyping, placeholder, empty }) => {
+  placeholder: string; empty: string; effects?: () => unknown;
+}> = ({ msgs, typingName, showAuthors, onSend, onTyping, placeholder, empty, effects }) => {
+  const onReplay = useCallback((type: string) => { replayEffect(effects?.(), type); }, [effects]);
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
   // Mensajes propios recién enviados: se ven al momento («enviando…») hasta que Steam los devuelve en el historial.
@@ -358,24 +371,23 @@ const ChatView: FC<{
     setPending((l) => [...l, mine]);
     setText("");
     window.setTimeout(() => setPending((l) => l.filter((x) => x.key !== mine.key)), 12000);
-    void onSend(t).then((ok) => { if (!ok) { setPending((l) => l.filter((x) => x.key !== mine.key)); setText(t); } }).finally(() => setSending(false));
+    void onSend(t).then((ok) => {
+      if (ok) window.setTimeout(() => { playSent(effects?.(), t); }, 600);   // si Steam no lo animó solo
+      if (!ok) { setPending((l) => l.filter((x) => x.key !== mine.key)); setText(t); } }).finally(() => setSending(false));
   };
   return (
     <>
+      <div style={{ position: "relative", flexGrow: 1, minHeight: 0, display: "flex", flexDirection: "column" }}>
+      {effects && <EffectLayer get={effects} />}
       <div ref={list} style={{ flexGrow: 1, minHeight: 0, overflowY: "auto", padding: "4px 14px", display: "flex", flexDirection: "column", gap: 6 }}
         onScroll={(e) => { const el = e.currentTarget; stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 48; }}>
-        <MessageList msgs={shown.length ? [...msgs, ...shown] : msgs} showAuthors={showAuthors} empty={empty} />
+        <MessageList msgs={shown.length ? [...msgs, ...shown] : msgs} showAuthors={showAuthors} empty={empty} onReplay={effects ? onReplay : undefined} />
         {typingName && <div style={{ ...small, fontStyle: "italic" }}>{typingName} está escribiendo…</div>}
       </div>
+      </div>
       <div style={{ padding: "8px 12px 12px", display: "flex", flexDirection: "column", gap: 6, flexShrink: 0, borderTop: `1px solid ${COLORS.track}` }}>
-        <Focusable style={{ display: "flex", gap: 6, overflowX: "auto" }} flow-children="row">
-          {QUICK_REPLIES.map((q, i) => (
-            <DialogButton key={q} data-qr="item" {...(i === 0 ? { "data-qr-first": "1" } : {})} onClick={() => doSend(q)}
-              style={{ minWidth: 0, width: "auto", flexShrink: 0, height: 30, padding: "0 12px", borderRadius: 15, fontSize: 12, fontWeight: 600 }}>{q}</DialogButton>
-          ))}
-        </Focusable>
-        <Focusable style={{ display: "flex", gap: 6, alignItems: "center", background: COLORS.card, borderRadius: 22, padding: "2px 4px 2px 12px" }} flow-children="row">
-          <div style={{ flexGrow: 1, minWidth: 0 }}
+        <Focusable style={{ display: "flex", gap: 8, alignItems: "center" }} flow-children="row">
+          <div style={{ flexGrow: 1, minWidth: 0, border: `2px solid ${text.trim() ? COLORS.accent : COLORS.track}`, borderRadius: 12, background: COLORS.card, padding: "0 4px" }}
             // El Enter del teclado no debe subir al modal (lo cerraria): se envia aqui y se para.
             onKeyDownCapture={(e) => { if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); doSend(text); } }}>
             <TextField value={text} placeholder={placeholder} onChange={(e) => {
@@ -386,11 +398,7 @@ const ChatView: FC<{
               setText(e.target.value); onTyping?.();
             }} />
           </div>
-          <DialogButton data-qr="item" onClick={() => doSend(text)} disabled={!text.trim() || sending}
-            style={{ minWidth: 0, width: 38, height: 38, padding: 0, borderRadius: 19, display: "flex", alignItems: "center", justifyContent: "center",
-              background: text.trim() ? COLORS.accent : COLORS.track }}>
-            <Icon d="M4 12l16-8-6 16-2-7z" size={18} color={text.trim() ? COLORS.onAccent : COLORS.muted} />
-          </DialogButton>
+          <SendButton ready={!!text.trim()} disabled={!text.trim() || sending} onClick={() => doSend(text)} />
         </Focusable>
       </div>
     </>
@@ -408,6 +416,7 @@ export const FriendColumn: FC<{
   const mSig = useRef(msgsSig(msgs));
   const setMsgs = (l: ReturnType<typeof messages>) => { const s2 = msgsSig(l); if (s2 !== mSig.current) { mSig.current = s2; setMsgsRaw(l); } };
   const [typing, setTyping] = useState(() => isTyping(accountId));
+  const getEffects = useCallback(() => roomEffects(accountId), [accountId]);
   useEffect(() => {
     const id = tickEvery(() => {
       const nf = readFriendById(accountId);
@@ -427,17 +436,25 @@ export const FriendColumn: FC<{
   if (!f) return <SideColumn title="Amigo" onClose={onClose} focusKey={`friend:${accountId}`}><div style={{ padding: 14, ...small }}>No se encontró a este amigo.</div></SideColumn>;
   const canCall = voice.canCall(accountId);
   return (
-    <SideColumn title={<span style={{ display: "flex", alignItems: "center", gap: 8 }}><Avatar f={f} status={f} size={26} />{f.name}</span>}
-      subtitle={statusText(f)} onClose={onClose} focusKey={`friend:${accountId}`} focusSelector="[data-qr-first]"
-      bodyStyle={{ display: "flex", flexDirection: "column", overflow: "hidden" }}>
-      <Focusable style={{ display: "flex", gap: 6, padding: "0 14px 8px" }} flow-children="row">
-        {canCall && <Chip grow={false} active={f.voice} icon={PHONE} onClick={() => { if (!voice.toggleCall(accountId)) notify("No se pudo iniciar la llamada"); }}>{f.voice ? "Colgar" : "Llamar"}</Chip>}
+    <SideColumn onClose={onClose} focusKey={`friend:${accountId}`} focusSelector="[data-qr-send]" bodyStyle={{ display: "flex", flexDirection: "column", overflow: "hidden" }}
+      // Cabecera como la de Steam: foto, nombre y estado a la izquierda; las acciones a la derecha, junto a cerrar.
+      title={<span style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
+        <Avatar f={f} status={f} size={36} />
+        <span style={{ display: "flex", flexDirection: "column", minWidth: 0, lineHeight: "17px" }}>
+          <span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>{f.name}</span>
+          <span style={{ fontSize: 12, fontWeight: 500, color: COLORS.muted, overflow: "hidden", textOverflow: "ellipsis" }}>{statusText(f)}</span>
+        </span>
+      </span>}
+      actions={<Focusable style={{ display: "flex", gap: 6, flexShrink: 0, marginRight: 6 }} flow-children="row">
+        {canCall && <ActionButton icon={f.voice ? CHAT_ICON.hangUp : CHAT_ICON.voice} tone={f.voice ? "danger" : "plain"} label={f.voice ? "Colgar" : "Llamar"}
+          onClick={() => { if (!voice.toggleCall(accountId)) notify("No se pudo iniciar la llamada"); }} />}
         {game && together.available() && f.state !== Persona.Offline && (
-          <Chip grow={false} icon={ICONS2.play} onClick={() => { void together.invite(f.steam64, String(game.liveAppid)).then((ok) => notify(ok ? `Invitación a ${game.name} enviada` : "No se pudo invitar")); }}>Invitar</Chip>
+          <ActionButton icon={CHAT_ICON.invite} label={`Invitar a ${game.name}`} onClick={() => { void together.invite(f.steam64, String(game.liveAppid)).then((ok) => notify(ok ? `Invitación a ${game.name} enviada` : "No se pudo invitar")); }} />
         )}
-        <Chip grow={false} icon={ICONS2.users} onClick={() => onProfile(f.steam64)}>Perfil</Chip>
-      </Focusable>
-      <ChatView msgs={msgs} typingName={typing ? f.name : null} placeholder={`Mensaje para ${f.name}`} empty="Todavía no hay mensajes. Saluda 👋"
+        <ActionButton icon={CHAT_ICON.more} label="Perfil" onClick={() => onProfile(f.steam64)} />
+      </Focusable>}>
+      <div style={{ height: 1, background: COLORS.track, flexShrink: 0 }} />
+      <ChatView effects={getEffects} msgs={msgs} typingName={typing ? f.name : null} placeholder={`Mensaje para ${f.name}`} empty="Todavía no hay mensajes. Saluda 👋"
         onTyping={() => sendTyping(accountId)}
         onSend={async (t) => {
           const ok = await send(accountId, t);
@@ -546,7 +563,7 @@ export const VoiceBar: FC<{ notify: (t: string) => void }> = ({ notify }) => {
   return (
     <>
       {v.incoming.map((c) => (
-        <div key={c.accountId} style={{ ...cardStyle, flexDirection: "row", alignItems: "center", gap: 8, padding: "6px 10px", background: "#2b3a1f", flexShrink: 0 }}>
+        <div key={c.accountId} style={{ ...cardStyle, flexDirection: "row", alignItems: "center", gap: 8, padding: "6px 10px", background: "#2b3a1f", color: "#f2f5ee", flexShrink: 0 }}>
           <Icon d={PHONE} size={18} color="#a8d672" />
           <div style={{ flexGrow: 1, minWidth: 0, fontSize: 13, fontWeight: 600, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{c.name} te llama</div>
           <Focusable style={{ display: "flex", gap: 6 }} flow-children="row">
@@ -556,8 +573,8 @@ export const VoiceBar: FC<{ notify: (t: string) => void }> = ({ notify }) => {
         </div>
       ))}
       {v.active && (
-        <div style={{ ...cardStyle, flexDirection: "row", alignItems: "center", gap: 8, padding: "6px 10px", background: "#1f3b2c", flexShrink: 0 }}>
-          <Icon d={PHONE} size={18} color="#7be0a0" />
+        <div style={{ ...cardStyle, flexDirection: "row", alignItems: "center", gap: 8, padding: "6px 10px", background: "#1f3b2c", color: "#eef6f0", flexShrink: 0 }}>
+          <Icon d={PHONE} size={18} color={COLORS.okSoft} />
           <div style={{ flexGrow: 1, minWidth: 0, fontSize: 13, fontWeight: 600, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
             {v.connecting ? "Conectando…" : v.withName ? `En llamada con ${v.withName}` : v.group ? "En una sala de voz" : "En llamada"}
           </div>

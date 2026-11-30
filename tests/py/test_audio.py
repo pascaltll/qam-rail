@@ -1,6 +1,6 @@
 import sys, os
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", "py_modules"))
-from qam_audio import parse_status, kind_of, choices, inspect_id, sink_names, eq_target
+from qam_audio import parse_status, choices, inspect_id, sink_names, eq_target
 
 # Como en el ROG Ally con Bazzite: la tarjeta en crudo + filtro de altavoces + un loopback de rol que no se ofrece.
 ALLY = """Audio
@@ -126,6 +126,79 @@ Sink #67519
     assert qam_audio.eq_target(links, names) == 149
 
 
+def test_clamp_vol():
+    import qam_audio as a
+    assert a.clamp_vol(0.5) == 0.5
+    assert a.clamp_vol(1.5) == 1.5
+    assert a.clamp_vol(3) == 2.0
+    assert a.clamp_vol(-1) == 0.0
+    assert a.clamp_vol("x") == 1.0
+    assert a.clamp_vol(float("nan")) == 1.0
+
+
+_SI = """Sink Input #77
+\tMute: no
+\tVolume: front-left: 65536 / 100% / 0.00 dB,   front-right: 65536 / 100% / 0.00 dB
+\tCorked: no
+\tProperties:
+\t\tmedia.name = "Video"
+\t\tapplication.name = "Firefox"
+\t\tapplication.process.binary = "firefox"
+\t\tmedia.role = "Video"
+Sink Input #78
+\tMute: no
+\tVolume: front-left: 65536 / 100% / 0.00 dB
+\tCorked: yes
+\tProperties:
+\t\tapplication.name = "Steam"
+\t\tmedia.role = "event"
+Sink Input #79
+\tMute: no
+\tVolume: front-left: 52000 / 79% / -6.00 dB
+\tCorked: no
+\tProperties:
+\t\tapplication.name = "MiJuego.exe"
+\t\tmedia.role = "Game"
+Sink Input #80
+\tMute: no
+\tVolume: front-left: 78643 / 120% / 4.00 dB
+\tCorked: no
+\tProperties:
+\t\tmedia.name = "Game output"
+Sink Input #81
+\tMute: no
+\tVolume: front-left: 65536 / 100% / 0.00 dB
+\tCorked: no
+\tProperties:
+\t\tapplication.name = "Chromium"
+\t\tapplication.process.binary = "steamwebhelper"
+\t\tmedia.name = "Playback"
+"""
+
+
+def test_refuerzo_por_fuente():
+    import qam_audio as a
+    ss = a.parse_sink_inputs(_SI)
+    assert [s["id"] for s in ss] == [77, 78, 79, 80, 81]
+    assert ss[0]["app"] == "Firefox" and ss[0]["rol"] == "video" and ss[0]["vol"] == 100 and not ss[0]["pausado"]
+    assert ss[1]["pausado"] and ss[2]["vol"] == 79
+    assert [a.is_system_stream(s) for s in ss] == [False, True, False, True, True]
+    assert a.is_anonymous(ss[3]) and not a.is_anonymous(ss[4])
+    applied = {}
+    # 150 %: suben el vídeo y el juego, no el aviso de Steam
+    assert a.plan_boost(ss, 150, {}, applied) == [(77, 150), (79, 150)]
+    assert a.plan_boost(ss, 150, {}, applied) == []  # ya puesto: no se pelea con la app
+    # el usuario quita el juego: vuelve a 100; y marca Steam como sí
+    assert sorted(a.plan_boost(ss, 150, {"MiJuego.exe": False, "Steam": True}, applied)) == [(78, 150), (79, 100)]
+    # se vuelve a 100 %: solo se devuelve lo que se reforzó
+    assert sorted(a.plan_boost(ss, 100, {"MiJuego.exe": False, "Steam": True}, applied)) == [(77, 100), (78, 100)]
+    assert a.plan_boost(ss, 100, {}, {}) == []  # sin refuerzo y flujos nuevos: nada
+    assert a.plan_boost(ss[:1], 120, {}, applied) == [(77, 120)] and 78 not in applied  # los flujos que mueren se olvidan
+    assert a.clamp_pct(95) == 100 and a.clamp_pct(154) == 150 and a.clamp_pct(999) == 200 and a.clamp_pct("x") == 100
+
+
 if __name__ == "__main__" and True:
+    test_refuerzo_por_fuente()
+    test_clamp_vol()
     test_destino_eq_hdmi_con_ids_de_wpctl()
     print("ok hdmi")

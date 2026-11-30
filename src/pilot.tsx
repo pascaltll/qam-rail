@@ -14,6 +14,9 @@ import { dockRight } from "./ui";
 import { BYPASS_MS, decide } from "./pilotLogic";
 import { guardNavigation } from "./navGuard";
 import { markClosed, markCloseReason, markOpenStart } from "./perfLog";
+import { desktopOverlay, qamEvent } from "./qamDesktop";
+import { yieldToPanel } from "./bigKeyboard";
+import { watchErrors } from "./errorWatch";
 import { dismissKeyboard, inputFocused } from "./keyboard";
 
 export interface PilotHooks {
@@ -30,6 +33,17 @@ interface PanelProps {
 }
 
 const PilotPanel: FC<PanelProps> = ({ closeModal, onClosed, onNative, hooks }) => {
+  useEffect(() => {
+    // Con el teclado grande puesto, el panel quedaba oculto tras él: se cierra el teclado y se vuelve a abrir el panel.
+    // El panel es un modal propio: se cierra con su closeModal; al reabrir, OpenQuickAccessMenu está interceptado y vuelve a abrir el nuestro.
+    const close = () => { markCloseReason("teclado grande puesto: se cierra antes"); closeModal?.(); };
+    if (yieldToPanel({ close, open: () => (Navigation.OpenQuickAccessMenu as () => void)() })) return undefined;
+    // Con una app de escritorio abierta, la interfaz de Steam (el panel) se dibuja por encima de ella.
+    desktopOverlay(true, "panel").catch(() => undefined);
+    qamEvent("panel.abre").catch(() => undefined);
+    watchErrors((window as unknown as { __qamRailModalEl?: HTMLElement | null }).__qamRailModalEl?.ownerDocument?.defaultView);
+    return () => { desktopOverlay(false, "panel").catch(() => undefined); qamEvent("panel.cierra").catch(() => undefined); };
+  }, []);
   useEffect(() => () => {
     // Al cerrar: fuera el foco del campo de texto y el teclado de Steam (no debe quedarse activo detras).
     dismissKeyboard((window as unknown as { __qamRailModalEl?: HTMLElement | null }).__qamRailModalEl?.ownerDocument);
@@ -66,6 +80,8 @@ const PilotPanel: FC<PanelProps> = ({ closeModal, onClosed, onNative, hooks }) =
 export function startPilot(doc: Document, hooks: PilotHooks): () => void {
   // Misma fuente que usa Panel de Control para saber que juego esta en marcha.
   setRunningAppReader(() => (Router as unknown as { MainRunningApp?: unknown } | undefined)?.MainRunningApp);
+  watchErrors(window);
+  watchErrors(doc.defaultView);
   let modal: { Close(): void } | null = null;
   let openedAt = 0;
   let bypassUntil = 0;
@@ -214,9 +230,42 @@ export function startPilot(doc: Document, hooks: PilotHooks): () => void {
     }, 180);
   };
 
+  // Vigilante del panel fantasma (dev.99): el registro del 24-nov mostró «panel abre» sin «panel cierra» y la pantalla de Steam
+  // desenfocada sin panel visible (Steam+A con el menú izquierdo ya abierto). Mientras el panel figura abierto se comprueba cada
+  // segundo que su elemento existe, está conectado y tiene tamaño dentro de la ventana; tras 4 fallos seguidos se cierra todo
+  // (panel, menús de Steam y overlay del backend) para no dejar al usuario en un limbo sin respuesta.
+  let badTicks = 0;
+  const ghostWatch = window.setInterval(() => {
+    if (modal === null || Date.now() - openedAt < 2500) { badTicks = 0; return; }
+    const el = (window as unknown as { __qamRailModalEl?: HTMLElement | null }).__qamRailModalEl;
+    let why = "";
+    if (!el) why = "sin elemento";
+    else if (!el.isConnected) why = "desconectado";
+    else {
+      const r = el.getBoundingClientRect();
+      const win = el.ownerDocument?.defaultView;
+      const vw = win?.innerWidth ?? 0, vh = win?.innerHeight ?? 0;
+      if (r.width < 40 || r.height < 40) why = `tamaño ${Math.round(r.width)}x${Math.round(r.height)}`;
+      else if (vw && (r.right < 0 || r.left > vw || r.bottom < 0 || r.top > vh)) why = `fuera de la ventana (${Math.round(r.left)},${Math.round(r.top)} en ${vw}x${vh})`;
+    }
+    badTicks = why ? badTicks + 1 : 0;
+    if (badTicks === 1) hooks.log(`vigilante: el panel no se ve (${why})`);
+    if (badTicks >= 4) {
+      badTicks = 0;
+      hooks.log(`vigilante: panel fantasma (${why}); se cierra todo`);
+      markCloseReason("panel fantasma (vigilante)");
+      closeOwn();
+      hideNative(false);
+      try { Navigation.CloseSideMenus(); } catch { /* nada */ }
+      desktopOverlay(false, "panel").catch(() => undefined);
+      qamEvent("panel.cierra").catch(() => undefined);
+    }
+  }, 1000);
+
   doc.addEventListener("visibilitychange", onVis);
   hooks.log("piloto de QAM propio activo");
   return () => {
+    window.clearInterval(ghostWatch);
     doc.removeEventListener("visibilitychange", onVis);
     patch?.dispose();
     hideNative(false);
