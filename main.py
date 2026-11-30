@@ -93,6 +93,9 @@ def _me() -> str:
     return qam_channel.kind_of(getattr(decky, "DECKY_PLUGIN_DIR", "") or "") if qam_channel else "stable"
 
 
+NO_GUARD = "Cambio hecho, pero no puedo reiniciar Decky: ejecuta scripts/guardia.sh instalar (una vez) o ./canal.sh"
+
+
 def _chan_dir() -> str:
     return qam_channel.state_dir(decky.DECKY_PLUGIN_SETTINGS_DIR)
 
@@ -876,8 +879,10 @@ class Plugin:
             return {"ok": False, "error": "no disponible"}
         r = qam_channel.switch(_chan_dir(), _plugins_dir(), str(target))
         if r.get("ok"):
-            self._restart_decky_later(3)
-            r["restarting"] = True
+            if self._restart_decky_later(3):
+                r["restarting"] = True
+            else:
+                r = {"ok": False, "error": NO_GUARD}
         return r
 
     async def channel_ok(self) -> bool:
@@ -940,24 +945,21 @@ class Plugin:
         return res
 
     @staticmethod
-    def _restart_decky_later(seconds: int = 3) -> None:
-        """Reinicia plugin_loader sin esperar (este proceso muere con él), desde una unidad aparte de systemd.
-
-        El servicio usa KillMode=process: un `restart` a secas puede dejar vivos los plugins anteriores y cargar
-        una segunda copia de todos (visto el 30-nov: memoria llena y Game Mode caído). Por eso: parar, matar lo
-        que quede en su cgroup y arrancar. La orden no puede correr dentro de ese cgroup, o moriría con él.
-        """
+    def _restart_decky_later(seconds: int = 3) -> bool:
+        """Pide reiniciar Decky. El plugin no tiene permisos: lo hace el vigilante (scripts/guardia.sh instalar), que
+        para, vacía el cgroup y arranca. Devuelve False si no está: así se dice en vez de fallar en silencio.
+        `seconds` queda por compatibilidad: el vigilante ya espera antes de actuar."""
         import subprocess
-        kill = "/sys/fs/cgroup/system.slice/plugin_loader.service/cgroup.kill"
-        script = (f"sleep {int(seconds)}; systemctl stop plugin_loader; "
-                  f"[ -e {kill} ] && echo 1 > {kill}; sleep 1; systemctl start plugin_loader")
         env = {k: v for k, v in os.environ.items() if k != "LD_LIBRARY_PATH"}  # el de PyInstaller rompe binarios del sistema
-        opts = {"env": env, "stdin": subprocess.DEVNULL, "stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL}
         try:
-            subprocess.run(["systemd-run", "--collect", "--quiet", "/bin/sh", "-c", script], check=True, timeout=10, **opts)
+            if subprocess.run(["systemctl", "is-active", "--quiet", "qam-decky-guard.service"], env=env, timeout=5).returncode != 0:
+                return False
+            os.makedirs(_chan_dir(), exist_ok=True)
+            with open(os.path.join(_chan_dir(), "reiniciar"), "w", encoding="utf-8") as fh:
+                fh.write("qam-rail")
+            return True
         except (OSError, subprocess.SubprocessError):
-            subprocess.Popen(["/bin/sh", "-c", f"sleep {int(seconds)}; systemctl restart plugin_loader"],
-                             start_new_session=True, **opts)
+            return False
 
     async def self_update(self) -> dict:
         """Descarga la release, la verifica (SHA-256 obligatorio), guarda copia, cambia la carpeta y reinicia Decky."""
@@ -991,7 +993,8 @@ class Plugin:
                 raise ValueError(v.get("error") or "la descarga no coincide con su SHA-256")
             root = await asyncio.to_thread(qam_self.stage, dest, os.path.join(work, "x"), res.get("latest"))
             r = await asyncio.to_thread(qam_self.swap, plugin_dir, root, _path("backups"), 3)
-            self._restart_decky_later(3)
+            if not self._restart_decky_later(3):
+                return {"ok": False, "error": "actualizado. " + NO_GUARD}
             return {"ok": True, "restarting": True, **r}
         except Exception as e:  # noqa: BLE001
             return {"ok": False, "error": str(e)[:200]}
@@ -1010,7 +1013,8 @@ class Plugin:
             r = await asyncio.to_thread(qam_self.restore, plugin_dir, _path("backups"))
         except Exception as e:  # noqa: BLE001
             return {"ok": False, "error": str(e)[:200]}
-        self._restart_decky_later(3)
+        if not self._restart_decky_later(3):
+            return {"ok": False, "error": "copia restaurada. " + NO_GUARD}
         return {"ok": True, "restarting": True, **r}
 
     # ---- Apps de escritorio (pestaña «Steam» de Apps, 0.52 a; py_modules/qam_desktop.py) ----

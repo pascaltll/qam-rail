@@ -288,3 +288,47 @@ export function probeMusicDeep(): Record<string, unknown> {
   out.metodosImagen = (() => { try { const st = (w.appStore ?? {}) as object; const n: string[] = []; for (let p: object | null = st, k = 0; p && p !== Object.prototype && k < 3; p = Object.getPrototypeOf(p), k++) n.push(...Object.getOwnPropertyNames(p)); return [...new Set(n)].filter((x) => /image|capsule|icon|art|logo|hero/i.test(x)).slice(0, 40); } catch { return []; } })();
   return out;
 }
+
+// ---------------- Pistas de un álbum (SteamClient.Apps.GetSoundtrackDetails, leído en la Ally el 30-nov) ----------------
+export interface Track { n: number; disc: number; name: string; seconds: number }
+export interface AlbumDetails { artist: string; tracks: Track[] }
+
+/** Puro (probado): la respuesta de Steam en orden de disco y pista. El índice en la lista es el de `MusicState.track`. */
+export function toDetails(raw: unknown): AlbumDetails {
+  const o = (raw ?? {}) as { tracks?: unknown; metadata?: { artist?: unknown } };
+  const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : 0);
+  const tracks = (Array.isArray(o.tracks) ? o.tracks : []).map((x) => {
+    const t = (x ?? {}) as Record<string, unknown>;
+    return { n: num(t.trackNumber), disc: num(t.discNumber), name: String(t.trackDisplayName ?? "").trim() || "Pista", seconds: num(t.durationSeconds) };
+  }).sort((a, b) => a.disc - b.disc || a.n - b.n);
+  return { artist: typeof o.metadata?.artist === "string" ? o.metadata.artist : "", tracks };
+}
+
+const detailCache = new Map<number, AlbumDetails>();
+export async function albumDetails(appid: number): Promise<AlbumDetails> {
+  const hit = detailCache.get(appid);
+  if (hit) return hit;
+  const apps = (window as unknown as { SteamClient?: { Apps?: { GetSoundtrackDetails?: (id: number) => Promise<unknown> } } }).SteamClient?.Apps;
+  const d = toDetails(await apps?.GetSoundtrackDetails?.(appid));
+  if (d.tracks.length) detailCache.set(appid, d);
+  return d;
+}
+
+/**
+ * Ir a una pista del álbum que suena. Steam solo ofrece «siguiente» y «anterior»: se pulsa hasta llegar, mirando dónde está.
+ * Para si deja de avanzar («anterior» puede reiniciar primero la pista en curso, por eso se toleran un par de repeticiones).
+ */
+export async function jumpToTrack(target: number, step: (dir: 1 | -1) => void, current: () => number | null,
+  wait: () => Promise<void> = () => new Promise((r) => window.setTimeout(r, 350))): Promise<boolean> {
+  let stuck = 0;
+  for (let tries = 0; tries < 400; tries++) {
+    const at = current();
+    if (at === null) return false;
+    if (at === target) return true;
+    step(target > at ? 1 : -1);
+    await wait();
+    stuck = current() === at ? stuck + 1 : 0;
+    if (stuck >= 3) return false;
+  }
+  return false;
+}

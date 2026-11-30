@@ -1,34 +1,35 @@
-"""El reinicio de Decky no puede dejar plugins vivos ni morir a la mitad."""
+"""El plugin no puede reiniciar Decky: se lo pide al vigilante y, si no está, lo reconoce."""
 import ast
 import os
 import subprocess
+import tempfile
 from unittest import mock
 
 SRC = open(os.path.join(os.path.dirname(__file__), "..", "..", "main.py"), encoding="utf-8").read()
 FN = next(n for n in ast.walk(ast.parse(SRC)) if isinstance(n, ast.FunctionDef) and n.name == "_restart_decky_later")
 FN.decorator_list = []
-NS = {"os": os}
-exec(compile(ast.Module(body=[FN], type_ignores=[]), "main.py", "exec"), NS)
-restart = NS["_restart_decky_later"]
 
 
-def test_runs_outside_the_service_and_kills_leftovers():
-    with mock.patch.object(subprocess, "run") as run, mock.patch.object(subprocess, "Popen") as popen, \
-            mock.patch.dict(os.environ, {"LD_LIBRARY_PATH": "/tmp/_MEI"}):
-        restart(3)
-    argv = run.call_args.args[0]
-    assert argv[0] == "systemd-run"
-    script = argv[-1]
-    assert script.index("stop plugin_loader") < script.index("cgroup.kill") < script.index("start plugin_loader")
-    assert "LD_LIBRARY_PATH" not in run.call_args.kwargs["env"]
-    popen.assert_not_called()
+def load(chan_dir):
+    ns = {"os": os, "_chan_dir": lambda: chan_dir}
+    exec(compile(ast.Module(body=[FN], type_ignores=[]), "main.py", "exec"), ns)
+    return ns["_restart_decky_later"]
 
 
-def test_falls_back_if_systemd_run_fails():
-    with mock.patch.object(subprocess, "run", side_effect=subprocess.CalledProcessError(1, "x")), \
-            mock.patch.object(subprocess, "Popen") as popen:
-        restart(3)
-    assert "restart plugin_loader" in popen.call_args.args[0][-1]
+def done(code):
+    return mock.patch.object(subprocess, "run", return_value=subprocess.CompletedProcess([], code))
+
+
+def test_asks_the_guard():
+    with tempfile.TemporaryDirectory() as d, done(0) as run, mock.patch.dict(os.environ, {"LD_LIBRARY_PATH": "/tmp/_MEI"}):
+        assert load(d + "/canal")(3) is True
+        assert os.path.exists(d + "/canal/reiniciar")
+        assert "LD_LIBRARY_PATH" not in run.call_args.kwargs["env"]
+
+
+def test_without_guard_says_no():
+    with tempfile.TemporaryDirectory() as d, done(3):
+        assert load(d)(3) is False and not os.listdir(d)
 
 
 if __name__ == "__main__":

@@ -9,6 +9,7 @@ import { findPlugin, hostablePlugins } from "./decky";
 import { useConn } from "./hooks";
 import { useMode } from "./mode";
 import { BTN, itemOf, listTarget, neighbor, rowOf, takeFocus, visualRows } from "./nav";
+import { MusicColumn } from "./MusicColumn";
 import { PluginColumn } from "./PluginColumn";
 import { lowPower } from "./tdpControl";
 import { VisibleContext } from "./visible";
@@ -66,7 +67,7 @@ const GAME_ICON = "M6 12h4M8 10v4M15 11h.01M18 13h.01M7 6h10a4 4 0 0 1 4 4v4a4 4
 const TAB = { notifications: 0, remotePlay: 1, voice: 2, friends: 3, settings: 4, perf: 5, help: 6, soundtrack: 7, decky: 999, panel: 5260355 };
 const PANEL_PLUGIN = "Panel de Control";
 
-type Side = { kind: "plugin"; name: string } | { kind: "friend"; id: number } | { kind: "group"; id: string } | { kind: "store" };
+type Side = { kind: "plugin"; name: string } | { kind: "friend"; id: number } | { kind: "group"; id: string } | { kind: "store" } | { kind: "music"; appid?: number };
 
 const rect = (el: Element) => { const r = el.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, left: r.left, right: r.right }; };
 const items = (root: Element | null) => (root ? [...root.querySelectorAll<HTMLElement>('[data-qr="item"]')].filter((e) => e.getClientRects().length > 0) : []);
@@ -242,6 +243,8 @@ export const QamApp: FC<{ log: (m: string) => void; onNative: (tab?: number) => 
   const go = (path: string) => { try { Navigation.Navigate(path); } catch { notify("No se pudo abrir"); } };
   // Album de musica: su pagina en la biblioteca de Big Picture (lista de pistas y «Reproducir»). [H] ruta de Steam.
   const openAlbum = (appid: number) => { crumb(`abrir álbum ${appid}`); go(`/library/app/${appid}`); };
+  // La música se maneja en su columna; a la página de Steam solo se va para empezar un álbum que no está sonando.
+  const openMusic = (appid?: number) => { crumb(`columna de música ${appid ?? "lista"}`); opener.current = itemOf(document.activeElement, null); setSide({ kind: "music", appid }); };
   const unread = useUnread();
   const unseen = useUnviewed();
   const openPanel = () => (findPlugin(PANEL_PLUGIN) ? openPlugin(PANEL_PLUGIN) : onNative(TAB.panel));
@@ -460,14 +463,14 @@ export const QamApp: FC<{ log: (m: string) => void; onNative: (tab?: number) => 
               kind={(t) => <GameKindCard gameKey={game.key} name={game.name} t={t} notify={notify} compact />}
               display={<QuickDisplay gameKey={game.key} notify={notify} onMore={() => { setSection("display"); window.setTimeout(() => focusBody(), 90); }} />}
               plugins={freqRow("Plugins para jugar")}
-              music={<MusicCard dock onlyActive onOpen={() => onNative(TAB.soundtrack)} onAlbum={openAlbum} />} />
+              music={<MusicCard dock onlyActive onOpen={() => openMusic()} onAlbum={openMusic} />} />
           ) : (
             <HomeNormal log={log} bright={brightCard} vol={volCard}
               kind={inGame && game ? <GameKindAuto gameKey={game.key} name={game.name} log={log} notify={notify} /> : undefined}
               toggles={<QuickToggles c={conn} night={{ on: night.on, toggle: night.toggle }} />}
               plugins={freqRow("Plugins frecuentes")}
               apps={<AppRow apps={apps.pinned.length ? apps.pinned : apps.more} notify={notify} onAll={() => { setAppsTab("apps"); setSection("apps"); }} after={onClose} />}
-              music={<MusicCard dock onOpen={() => onNative(TAB.soundtrack)} onAlbum={openAlbum} />} />
+              music={<MusicCard dock onOpen={() => openMusic()} onAlbum={openMusic} />} />
           )}
           {mode === "game" && game && homeMode !== "pelicula" && <OpenAppsStrip notify={notify} after={onClose} />}
         </Fade>
@@ -613,6 +616,7 @@ export const QamApp: FC<{ log: (m: string) => void; onNative: (tab?: number) => 
         <FriendColumn accountId={side.id} game={game} notify={notify} onClose={closePlugin}
           onProfile={(s64) => { try { Navigation.NavigateToSteamWeb(`https://steamcommunity.com/profiles/${s64}`); } catch { notify("No se pudo abrir el perfil"); } }} />
       )}
+      {side?.kind === "music" && <MusicColumn appid={side.appid} onClose={closePlugin} onOpenInSteam={openAlbum} notify={notify} />}
       {side?.kind === "store" && <StoreColumn onClose={closePlugin} notify={notify} onOpenDeckyStore={() => go(DECKY_ROUTES.store)} />}
       {side?.kind === "group" && <GroupColumn groupId={side.id} notify={notify} onClose={closePlugin} onOpenInSteam={() => { try { Navigation.NavigateToChat(); } catch { onNative(TAB.friends); } }} />}
       {/* Con una columna abierta, el panel queda fuera del mando (childFocusDisabled + inert) y atenuado. */}

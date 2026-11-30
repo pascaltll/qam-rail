@@ -30,6 +30,8 @@ const CSS = `
 @keyframes qrSlide { 0% { transform: translateX(-100%); } 100% { transform: translateX(350%); } }
 .qr-spin { animation: qrSpin 900ms linear infinite; }
 .qr-slide { animation: qrSlide 1300ms ease-in-out infinite; }
+/* Columna de música: una sola marca de foco (los temas de Steam añaden un segundo borde con su sombra). */
+.qrm-item.gpfocus, .qrm-item:focus { box-shadow: inset 0 0 0 1.5px var(--qrm-ring) !important; outline: none !important; }
 `;
 const injected = new WeakSet<Document>();
 export function ensureCss(doc: Document): void {

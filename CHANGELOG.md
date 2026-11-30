@@ -1,5 +1,33 @@
 # Cambios
 
+## 0.54.4 (30-nov): estable
+Trae dev.171 a dev.176: vigilante de Decky (`scripts/guardia.sh instalar`), columna de música con pistas, álbumes y favoritas.
+Confirmado en la Ally: columna, cruceta y diseño. Sin confirmar: el salto entre favoritas y la recuperación de Decky al volver del escritorio.
+
+## dev.176
+- Doble borde en la columna de música: el segundo era la sombra de foco del tema de Steam. Queda solo la marca de acento.
+
+## dev.175
+- **Favoritas (`src/favorites.ts`, `src/MusicColumn.tsx`).** X sobre una pista (o su corazón) la marca; pestaña «Favoritas» agrupada por álbum; «solo favoritas» para el álbum que suena salta las demás (respeta si vas hacia atrás y se apaga al cambiar de álbum). Steam no permite encadenar álbumes: la reproducción es por álbum. Se guardan en este equipo. Sin confirmar en la Ally.
+
+## dev.174
+- **En las pistas, arriba y abajo no movían el foco (`src/MusicColumn.tsx`).** Medido con la cruceta: al declarar izquierda/derecha, Steam dejaba de mover las otras dos. Ahora cada fila resuelve las cuatro.
+- **Diseño:** fuera la fila de bloques numéricos y los textos repetidos; las pistas «Zona - Tema» se agrupan por zona e izquierda/derecha cambian de zona; portada mayor y «Pista N de M»; controles centrados (detener queda en Inicio); portadas con marcador mientras cargan.
+- Sin confirmar en la Ally.
+
+## dev.173
+- **La columna de música era una lista larga y tosca (`src/MusicColumn.tsx`, `src/mediaIcons.tsx`).** Cabecera fija con portada, avance y controles; pestañas «Pistas» y «Álbumes» (en rejilla de portadas); se abre en la pista que suena; izquierda/derecha saltan de 10 en 10 y las listas largas tienen bloques; selección fina y pista actual marcada; iconos de reproducción rellenos (también en el reproductor de Inicio).
+- Sin confirmar en la Ally.
+
+## dev.172
+- **Columna de música (`src/MusicColumn.tsx`).** Al costado del panel: portada, artista, controles, lista de pistas y tus otras bandas sonoras. Se abre desde la portada del reproductor, una carátula o «Todas ›». Tocar una pista del álbum que suena salta a ella pulsando «siguiente/anterior» (Steam no ofrece otra cosa; apaga el aleatorio). Empezar otro álbum aún lleva a su página de Steam. Sin confirmar en la Ally.
+- **Informe (`scripts/informe.sh`).** Incluye además Forgeinator, el vigilante, avisos de Decky, audio y arranques.
+
+## dev.171
+- **Al volver del escritorio, Decky no se cargaba y salía el QAM de Steam (`scripts/decky_guard.py`, `scripts/guardia.sh`).** Un servicio del sistema mira si en Modo Juego falta Decky dentro de Steam; si falta 45 s seguidos, lo reinicia sin dejar plugins duplicados. No actúa si no está seguro, si paraste Decky, ni más de 3 veces en 10 minutos. Se instala una vez con `scripts/guardia.sh instalar`.
+- **Cambiar de canal y actualizar desde el panel no reiniciaban Decky (`main.py`).** El plugin no tiene permisos; ahora se lo pide al vigilante y, si no está instalado, lo dice.
+- Sin confirmar en la Ally.
+
 ## 0.54.3 (30-nov): estable
 Trae dev.170: añadir juegos a Steam sin lanzarlos (lo usa Forgeinator 3.27, «Añadir todos aquí»).
 Sin confirmar en la Ally. Conocido: el cambio de canal y la actualización desde el panel no pueden reiniciar Decky; usa `./install.sh --latest` o `./canal.sh`.

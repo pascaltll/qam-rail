@@ -23,6 +23,8 @@ jobs:
       - run: python3 tests/py/test_restart.py
       - run: python3 tests/py/test_link.py
       - run: python3 tests/py/test_zips.py
+      - run: python3 tests/py/test_guard.py
+      - run: python3 -m py_compile scripts/decky_guard.py
       - run: for f in scripts/*.sh; do bash -n "$f"; done
       - run: pnpm build
       - run: bash scripts/package.sh --dev 1  # el bundle dev debe llevar su propio nombre
