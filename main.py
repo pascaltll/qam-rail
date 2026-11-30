@@ -69,6 +69,10 @@ try:
     import qam_channel
 except ImportError:
     qam_channel = None
+try:
+    import qam_display
+except ImportError:
+    qam_display = None
 
 
 def _home() -> str:
@@ -3029,6 +3033,18 @@ class Plugin:
             return 127, "", f"{prog} no está instalado"
         except asyncio.TimeoutError:
             return 124, "", "tiempo agotado"
+
+    async def display_state(self) -> dict:
+        """Pantalla en uso (propia o externa) y, con una externa, si admite VRR."""
+        if qam_display is None:
+            return {"ok": False}
+        res = {"ok": True, "vrr_capable": None, **qam_display.summarize(qam_display.connectors())}
+        if res["external"]:
+            prefix, seen = await self._user_session()
+            self._xauth = seen.get("XAUTHORITY") or None
+            rc, out, _err = await self._x_run(prefix, seen.get("DISPLAY") or ":0", "xprop", "-root", "GAMESCOPE_VRR_CAPABLE")
+            res["vrr_capable"] = qam_display.parse_vrr_capable(out) if rc == 0 else None
+        return res
 
     async def audio_state(self, raw: bool = False) -> dict:
         """Salidas y micrófonos que se pueden elegir (con el filtro de altavoces en vez de la tarjeta en crudo)."""

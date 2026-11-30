@@ -9,6 +9,7 @@ import { featureOn, featuresOff, onFeaturesChange } from "./calm";
 import { coloresInstalled } from "./colores";
 import { buildView } from "./tdpModel";
 import { perfStore, readPerf } from "./steamPerf";
+import { startDisplayState } from "./display";
 import { hostablePlugins } from "./decky";
 import { startDisplayWatcher } from "./displayWatch";
 import { probeSocial } from "./socialProbe";
@@ -91,6 +92,7 @@ export default definePlugin(() => {
   });
   // Lo que pide el escritorio para ir fluido (umbrales de ahorro/fluido): tema Cristal y pantalla externa/4K.
   setTickerSlow(() => lowPower());
+  const stopScreen = startDisplayState(); // pantalla propia o TV (para límites, brillo y modo TV)
   setTierContext(() => {
     const sit = situation();
     const game = sit.key.startsWith("juego");
@@ -222,6 +224,7 @@ export default definePlugin(() => {
       if (transListening) { try { removeEventListener("qam_trans", onTrans); } catch { /* nada */ } }
       if (routeOn) { try { routerHook.removeRoute(BIG_KEYBOARD_ROUTE); } catch { /* nada */ } }
       try { unhookKb(); } catch { /* nada */ }
+      stopScreen();
       cancelBoot();
       window.clearTimeout(confirmTimer);
       if (active) {

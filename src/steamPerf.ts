@@ -3,6 +3,7 @@
 // directamente, igual que hace la pestaña nativa; nada de protobuf a mano. [H] estructura confirmada por tipos
 // de @decky/ui y por como lo usa Panel de Control; sin probar aun en la consola de Carlos.
 import { findModuleExport } from "@decky/ui";
+import { display } from "./display";
 
 export interface PerfStore {
   msgSettingsPerApp?: Record<string, unknown>;
@@ -59,7 +60,7 @@ const num = (v: unknown): v is number => typeof v === "number" && Number.isFinit
 const nums = (v: unknown): number[] => (Array.isArray(v) ? [...new Set(v.filter((x) => num(x) && Number.isInteger(x) && x >= 0))] as number[] : []);
 const labeled = (vals: number[], names: Record<number, string>): Opt[] => vals.filter((v) => names[v]).map((v) => ({ value: v, label: names[v] }));
 
-/** Vista pura del almacen (pantalla interna). Lo que Steam no ofrece en este equipo queda en null y no se dibuja. */
+/** Vista pura del almacen (de la pantalla en uso: la del equipo o la externa). Lo que Steam no ofrece en este equipo queda en null y no se dibuja. */
 // ---- Límite de FPS por la vía moderna de Steam ----
 // Medido en el Ally el 12‑11 (zip 01:42): `disable_refresh_rate_management: true`. En ese modo Steam ya no usa
 // SetFPSLimit ni el refresco manual: el límite son dos ajustes de cliente, `gamescope_disable_framelimit` (sin
@@ -81,11 +82,12 @@ const cset = (n: string, v: number | boolean): boolean => {
   try { const f = client()?.GetClientSetting?.(n)?.[1]; if (typeof f !== "function") return false; f(v); return true; } catch { return false; }
 };
 /** Puro salvo por la lectura: el límite de FPS moderno (null si este Steam no lo tiene). */
-export function modernFps(maxHz: number | undefined): PerfView["fps"] {
+export function modernFps(maxHz: number | undefined, offered: number[] = []): PerfView["fps"] {
   const off = cget("gamescope_disable_framelimit"), target = cget("gamescope_app_target_framerate");
   if (typeof off !== "boolean" || typeof target !== "number" || !Number.isFinite(target)) return null;
   const top = typeof maxHz === "number" && maxHz > 0 ? maxHz : 60;
-  const list = MODERN_FPS.filter((x) => x <= top);
+  // `offered`: la lista propia de Steam para esa pantalla (en la TV, 15/30/60); si no la da, la de siempre hasta su máximo.
+  const list = offered.length ? offered.filter((x) => x > 0) : MODERN_FPS.filter((x) => x <= top);
   if (target > 0 && !list.includes(target)) list.push(target);
   list.sort((a, b) => a - b);
   return { value: off ? 0 : target, options: [...list.map((v) => ({ value: v, label: String(v) })), { value: 0, label: "Sin límite" }] };
@@ -96,25 +98,30 @@ export function readPerf(store: PerfStore | null): PerfView | null {
   const s = store.msgSettingsPerApp ?? {};
   const l = store.msgLimits;
   const managed = l.disable_refresh_rate_management !== true;
+  const { external, vrrCapable } = display();
 
-  const vrr = l.is_vrr_supported === true && typeof s.is_vrr_enabled === "boolean" && store.SetVRREnabled ? { on: s.is_vrr_enabled } : null;
+  // En la TV manda lo que diga gamescope: Steam sigue diciendo «admite VRR» (por la pantalla del equipo).
+  const vrr = l.is_vrr_supported === true && !(external && vrrCapable === false) && typeof s.is_vrr_enabled === "boolean" && store.SetVRREnabled ? { on: s.is_vrr_enabled } : null;
 
   let refresh: PerfView["refresh"] = null;
-  const lo = l.display_refresh_manual_hz_min, hi = l.display_refresh_manual_hz_max;
-  if (managed && l.is_manual_display_refresh_rate_available === true && store.SetDisplayRefreshRateManualHz && num(lo) && num(hi) && hi >= lo && hi - lo < 300 && num(s.display_refresh_manual_hz)) {
+  const lo = external ? l.display_external_refresh_manual_hz_min : l.display_refresh_manual_hz_min;
+  const hi = external ? l.display_external_refresh_manual_hz_max : l.display_refresh_manual_hz_max;
+  const hzNow = external ? s.display_external_refresh_manual_hz : s.display_refresh_manual_hz;
+  if (managed && l.is_manual_display_refresh_rate_available === true && store.SetDisplayRefreshRateManualHz && num(lo) && num(hi) && hi >= lo && hi - lo < 300 && num(hzNow)) {
     const opts = Array.from({ length: hi - lo + 1 }, (_, i) => lo + i);
-    refresh = { value: s.display_refresh_manual_hz, options: opts };
+    refresh = { value: hzNow, options: opts };
   }
 
   let fps: PerfView["fps"] = null;
-  const fo = nums(l.fps_limit_options);
+  const fo = nums(external ? l.fps_limit_options_external : l.fps_limit_options);
+  const fpsNow = external ? s.fps_limit_external : s.fps_limit;
   // El valor actual puede no estar entre las opciones (p. ej. límite 60 con la pantalla a 80 Hz, que ofrece 20/40/80):
   // antes en ese caso el control desaparecía (zip 01:13: «fps: null» al aplicar un preset).
-  if (managed && store.SetFPSLimit && fo.length && num(s.fps_limit)) {
-    fps = { value: s.fps_limit, options: fo.map((v) => ({ value: v, label: v === 0 ? "Sin límite" : String(v) })) };
+  if (managed && store.SetFPSLimit && fo.length && num(fpsNow)) {
+    fps = { value: fpsNow, options: fo.map((v) => ({ value: v, label: v === 0 ? "Sin límite" : String(v) })) };
   }
 
-  if (!managed && !fps) fps = modernFps(num(hi) ? hi : undefined);
+  if (!managed && !fps) fps = modernFps(num(hi) ? hi : external ? 60 : undefined, external ? fo : []);
 
   const split = l.is_split_scaling_and_filtering_supported !== false;
   const scOpts = labeled(nums(l.split_scaling_scalers_available), SCALERS);
@@ -131,10 +138,10 @@ export function readPerf(store: PerfStore | null): PerfView | null {
   return { vrr, refresh, fps, scaler, filter, sharp };
 }
 
-/** Escrituras. Devuelven false si Steam no expone el setter. Siempre pantalla interna (external=false). */
+/** Escrituras. Devuelven false si Steam no expone el setter. FPS y refresco van a la pantalla en uso. */
 export const perfWrite = {
   vrr: (on: boolean) => call((s) => s.SetVRREnabled?.(on)),
-  refresh: (hz: number) => call((s) => s.SetDisplayRefreshRateManualHz?.(false, hz)),
+  refresh: (hz: number) => call((s) => s.SetDisplayRefreshRateManualHz?.(display().external, hz)),
   fps: (v: number) => {
     const st = perfStore();
     if (st?.msgLimits?.disable_refresh_rate_management === true) { // vía moderna (ajustes de cliente)
@@ -142,7 +149,7 @@ export const perfWrite = {
       const a = cset("gamescope_app_target_framerate", v), b = cset("gamescope_disable_framelimit", false);
       return a && b;
     }
-    return call((s) => s.SetFPSLimit?.(false, v));
+    return call((s) => s.SetFPSLimit?.(display().external, v));
   },
   scaler: (v: number) => call((s) => s.SetSplitScalingScaler?.(v)),
   filter: (v: number) => call((s) => s.SetSplitScalingFilter?.(v)),

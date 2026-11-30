@@ -1,5 +1,12 @@
 # Cambios
 
+## dev.159
+- **QAM no sabía que estabas en la TV (`src/display.ts`, `py_modules/qam_display.py`).** Se deducía del ancho, y la TV recibe 1920×1080, igual que la Ally. Ahora se pregunta al sistema qué salida está encendida.
+- **FPS, refresco y VRR de la TV (`src/steamPerf.ts`).** Con la imagen fuera se usan los límites de la pantalla externa (15/30/60 en la tele medida, no 90 ni 120) y VRR se oculta si gamescope dice que no lo admite.
+- **La TV guarda sus propios perfiles de pantalla** y un valor que no admite ya no se le escribe.
+- **Brillo oculto** con la imagen solo en la TV, y **«Sonido» arriba y abierto** en Imagen y sonido.
+- Sin confirmar en pantalla.
+
 ## dev.158
 - **Al enviar un sticker o efecto se veía el texto de la orden (`src/chatEffects.tsx`).** Steam guarda «/sticker X» / «/roomeffect X» y lo convierte después; ahora se muestra ya convertido, y si Steam no anima tu propio efecto lo pone QAM (sin duplicar). Solo las cuentas que tienen esos artículos pueden enviarlos (Carlos, 29-nov). Sin confirmar en la Ally.
 

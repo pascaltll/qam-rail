@@ -31,6 +31,7 @@ import { bump, loadUsage, rank } from "./pluginUsage";
 import { activeHomeMode, homePlugins, loadHomeModes, modeDef, onHomeModesChange, saveHomeModes, togglePin, type HomeModeId } from "./homeModes";
 import { HomeModeBar, PinEditor } from "./QamHomeModes";
 import { situation } from "./situation";
+import { display, onDisplayChange, refreshDisplay } from "./display";
 import { crumb } from "./crumbs";
 import { DIR, ctrlRef, focusBegin, focusFlush, focusMove, focusSection, focusTap } from "./focusLog";
 import { checkTvAudio } from "./audioTv";
@@ -248,6 +249,9 @@ export const QamApp: FC<{ log: (m: string) => void; onNative: (tab?: number) => 
   // El tipo de juego se elige en su tarjeta (misma elección): Inicio se entera para cambiar el kit de plugins.
   useEffect(() => onHomeModesChange(() => { queueMicrotask(() => setHm(loadHomeModes())); }), []);
   const [editPins, setEditPins] = useState(false);
+  // Al abrir se vuelve a mirar la pantalla, y si cambia con el panel abierto se redibuja.
+  const [screen, setScreen] = useState(display);
+  useEffect(() => { const off = onDisplayChange(() => setScreen(display())); void refreshDisplay(); return off; }, []);
   const inGame = mode === "game" && !!game;
   const homeMode = activeHomeMode(hm, inGame && game ? { key: game.key, name: game.name } : null, situation().tv);
   const pluginNames = plugins.map((p) => p.name);
@@ -412,7 +416,8 @@ export const QamApp: FC<{ log: (m: string) => void; onNative: (tab?: number) => 
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const brightCard = (
+  // Con la imagen solo en la TV, el brillo (de la pantalla del equipo, apagada) no hace nada: no se dibuja.
+  const brightCard = screen.external && !screen.internal ? null : (
     <XSlider label="Brillo" icon={ICONS.sun} value={bright * 100} min={0} max={100} step={5} suffix="%"
       onChange={(v) => { echoUntil.current = Date.now() + 400; setBright(v / 100); sendBright(v / 100); }} />
   );

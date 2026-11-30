@@ -26,6 +26,7 @@ import { AudioControls } from "./QamAudio";
 import { perfStore, readExtras, readPerf, setExtra, step, type PerfView } from "./steamPerf";
 import { useTap } from "./tap";
 import { DeskMenu } from "./QamDeskMenu";
+import { display } from "./display";
 import { loadPins, loadRunning, openDesktopApp, pinsCached, runningAppsCached, runningCached, type Pin } from "./qamDesktop";
 import { tickEvery } from "./ticker";
 import { CardDepth, COLORS, Chip, ICONS, ICONS2, Icon, Keep, Row, Segments, ToggleRow, XSlider, cardStyle, nestedRadius, labelCase, colorFor, focusRing, ctrlRadius } from "./ui";
@@ -234,6 +235,7 @@ export const DisplaySection: FC<{ gameKey: string | null; notify: (t: string) =>
   const hdr = usePanel<HdrState>("hdr", panel.hdr);
   const ls = looks(color.data);
   const inGame = !!gameKey;
+  const tv = display().external;
   if (part === "perf") return (
     <>
       <SteamPerfCard view={view} write={write} onNative={onNativePerf} notify={notify}
@@ -262,6 +264,8 @@ export const DisplaySection: FC<{ gameKey: string | null; notify: (t: string) =>
   );
   return (
     <>
+      {/* En la TV lo primero que hace falta es elegir por dónde suena: arriba y abierto. */}
+      {tv && <SoundCard notify={notify} onPanel={onPanel} />}
       <Fold label="Color y pantalla" hint="looks, modo noche, HDR" icon={ICONS2.moon} help="color">
       <Card title="Color" right={inGame ? <ScopeBadge /> : undefined} help="color">
         {ls.length ? <Options opts={ls.map((l) => ({ value: l.key, label: l.label }))} value={ls.find((l) => l.active)?.key ?? lastLook.get(lookKey(color.data)) ?? null} onPick={(k: string) => applyLook(k, color.data, color.set, notify)} />
@@ -284,9 +288,11 @@ export const DisplaySection: FC<{ gameKey: string | null; notify: (t: string) =>
         )}
       </Card>
       </Fold>
-      <Fold label="Sonido" hint="salida, mezcla, efectos" icon={ICONS2.speaker}>
-        <SoundCard notify={notify} onPanel={onPanel} />
-      </Fold>
+      {!tv && (
+        <Fold label="Sonido" hint="salida, mezcla, efectos" icon={ICONS2.speaker}>
+          <SoundCard notify={notify} onPanel={onPanel} />
+        </Fold>
+      )}
     </>
   );
 };
