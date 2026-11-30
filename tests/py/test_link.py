@@ -34,10 +34,11 @@ def test_check_game():
 
 def test_socket_roundtrip():
     async def run(home):
-        seen = []
+        seen, ran = [], []
 
         async def launch(game):
             seen.append(game["name"])
+            ran.append(game["run"])
             return {"ok": True, "appid": 7, "created": True, "launched": True}
 
         path = os.path.join(home, "s.sock")
@@ -55,6 +56,8 @@ def test_socket_roundtrip():
         assert pong["ok"] and pong["request_id"] == "a" and "steam.run_shortcut" in pong["ops"]
         res = await ask({"v": 1, "op": "steam.run_shortcut", "request_id": "b", "game": make(home)})
         assert res["appid"] == 7 and seen == ["Juego"]
+        added = await ask({"v": 1, "op": "steam.add_shortcut", "request_id": "c", "game": make(home)})
+        assert added["ok"] and ran == [True, False]
         assert (await ask({"v": 1, "op": "borrar"}))["error"] == "sin_op"
         assert (await ask({"v": 2, "op": "ping"}))["error"] == "version"
         server.close()

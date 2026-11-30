@@ -25,6 +25,13 @@ describe("enlace con apps", () => {
     expect(s.RunGame).toHaveBeenCalledWith(shortcutGameId(3000000000), "", -1, 100);
     expect(later.mock.calls[0]).toHaveLength(2);
   });
+  it("«añadir» no lanza y refresca el arte de uno que ya existe", async () => {
+    const s = steam();
+    const r = await runShortcut({ ...game, run: false }, { SteamClient: { Apps: s }, list: [{ appid: 9, name: "Juego", isShortcut: true }] }, (fn) => fn());
+    expect(r).toEqual({ ok: true, appid: 9, created: false, launched: false });
+    expect(s.RunGame).not.toHaveBeenCalled();
+    expect(s.SetCustomArtworkForApp).toHaveBeenCalledWith(9, "AA", "png", 0);
+  });
   it("si ya existe no crea otro; sin Steam lo dice", async () => {
     const s = steam();
     const r = await runShortcut(game, { SteamClient: { Apps: s }, list: [{ appid: 9, name: "Juego", isShortcut: true }] }, (fn) => fn());
