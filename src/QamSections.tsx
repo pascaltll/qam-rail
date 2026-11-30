@@ -948,13 +948,15 @@ export const MusicCard: FC<{ onOpen: () => void; onAlbum?: (appid: number) => vo
   const dur = st.lengthMs / 1000;
   const mmss = (x: number) => `${Math.floor(x / 60)}:${String(Math.floor(x % 60)).padStart(2, "0")}`;
   const al = albumById(st.appid);
+  const openNow = () => (onAlbum ? onAlbum(st.appid) : onOpen());
   const lost = musicOutputLost() && !playing;
   // El reproductor es UNA fila de botones (facil con la cruceta: izquierda/derecha dentro, arriba/abajo fuera).
   // Los otros álbumes van aparte, en el contenido normal (fila de portadas), no dentro del reproductor anclado.
   const player = (
     <div ref={dock ? dockRef : undefined} {...(dock ? { "data-qr-dock": "1" } : {})} style={{ ...cardStyle, gap: 8, padding: "10px 12px",
       ...(dock ? { position: "sticky", bottom: 0, zIndex: 4, ...dockSurface(lowPower()), boxShadow: `0 -8px 18px rgba(0,0,0,0.45)${cardStyle.boxShadow ? `, ${cardStyle.boxShadow}` : ""}` } : {}) }}>
-      <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+      <Focusable data-qr="item" noFocusRing aria-label="Abrir música" onActivate={openNow} onClick={openNow} onGamepadFocus={() => setF(true)} onGamepadBlur={() => setF(false)}
+        style={{ display: "flex", alignItems: "center", gap: 10, borderRadius: 10, ...focusRing(f) }}>
         <AlbumArt srcs={al ? albumArt(al) : []} size={44} />
         <div style={{ minWidth: 0, flexGrow: 1 }}>
           <div style={{ fontSize: 13, fontWeight: 700, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{soundtrackName(st.appid)}</div>
@@ -962,7 +964,7 @@ export const MusicCard: FC<{ onOpen: () => void; onAlbum?: (appid: number) => vo
             {lost ? "Pausada: cambió la salida de audio · ▶ para seguir" : `Pista ${st.track + 1}${dur ? ` · ${mmss(st.positionS)} / ${mmss(dur)}` : ""}`}
           </div>
         </div>
-      </div>
+      </Focusable>
       {dur > 0 && (
         <div style={{ height: 4, borderRadius: 2, background: COLORS.track }}>
           <div style={{ height: 4, borderRadius: 2, background: COLORS.accent, width: `${Math.min(100, (st.positionS / dur) * 100)}%` }} />
@@ -997,14 +999,14 @@ const ChainImg: FC<{ srcs: string[]; fallback: ReactNode; style?: CSSProperties 
 };
 
 /** Carátula del álbum (o la nota musical si no hay imagen). */
-const AlbumArt: FC<{ srcs: string[]; size: number }> = ({ srcs, size }) => (
+export const AlbumArt: FC<{ srcs: string[]; size: number }> = ({ srcs, size }) => (
   <div style={{ width: size, height: size, borderRadius: 10, overflow: "hidden", flexShrink: 0, background: COLORS.track, display: "flex", alignItems: "center", justifyContent: "center" }}>
     <ChainImg srcs={srcs} fallback={<Icon d={ICONS2.music} size={Math.round(size * 0.5)} color={COLORS.muted} />} />
   </div>
 );
 
 /** Boton redondo del reproductor: icono dibujado, foco como anillo interior. */
-const PlayerBtn: FC<{ icon: string; label: string; onTap: () => void; on?: boolean; big?: boolean }> = ({ icon, label, onTap, on, big }) => {
+export const PlayerBtn: FC<{ icon: string; label: string; onTap: () => void; on?: boolean; big?: boolean }> = ({ icon, label, onTap, on, big }) => {
   const [f, setF] = useState(false);
   const tap = useTap(onTap);
   const size = big ? 44 : 36;

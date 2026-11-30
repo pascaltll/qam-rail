@@ -33,4 +33,11 @@ grep -h "ui.js" "$D/timeline.log" 2>/dev/null | tail -n 40 >> "$OUT"
 sec "procesos que más CPU gastan ahora"
 ps -eo pid,pcpu,pmem,etimes,comm --sort=-pcpu 2>/dev/null | head -n 12 >> "$OUT"
 sec "selftest.json"; head -c 7000 "$D/selftest.json" 2>/dev/null >> "$OUT"
+# ---- lo de fuera del plugin: Forgeinator, vigilante, Decky, audio y arranques ----
+for ch in stable dev; do F="$HOME/.local/state/forgeinator/$ch/hub.log"; [ -f "$F" ] && { sec "Forgeinator $ch: hub.log (sin ruido de rendimiento, últimas 120)"; grep -v '\[rendimiento\]' "$F" | tail -n 120 >> "$OUT"; }; done
+sec "vigilante de Decky"; timeout 10 journalctl -u qam-decky-guard.service -n 40 --no-pager >> "$OUT" 2>&1
+sec "Decky: avisos y errores (últimas 40)"; timeout 20 journalctl -u plugin_loader --since '-6h' --no-pager 2>/dev/null | grep -E 'ERROR|WARNING|Traceback|remains running' | tail -n 40 >> "$OUT"
+sec "audio: salida y flujos"; { timeout 5 pactl get-default-sink; timeout 5 pactl list short sinks; timeout 5 pactl list short sink-inputs; } >> "$OUT" 2>&1
+sec "arranques y falta de memoria"; { timeout 10 journalctl --list-boots --no-pager | tail -n 5; timeout 10 journalctl -k --since '-24h' --no-pager | grep -E 'Out of memory|segfault' | tail -n 10; } >> "$OUT" 2>&1
+sed -i -E 's/(token|password|secret|authorization)([=: ]+)[^ ]+/\1\2***/Ig' "$OUT"
 echo "Listo: $OUT ($(wc -c < "$OUT") bytes). Súbelo al chat."

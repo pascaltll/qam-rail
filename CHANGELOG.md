@@ -1,5 +1,9 @@
 # Cambios
 
+## dev.172
+- **Columna de música (`src/MusicColumn.tsx`).** Al costado del panel: portada, artista, controles, lista de pistas y tus otras bandas sonoras. Se abre desde la portada del reproductor, una carátula o «Todas ›». Tocar una pista del álbum que suena salta a ella pulsando «siguiente/anterior» (Steam no ofrece otra cosa; apaga el aleatorio). Empezar otro álbum aún lleva a su página de Steam. Sin confirmar en la Ally.
+- **Informe (`scripts/informe.sh`).** Incluye además Forgeinator, el vigilante, avisos de Decky, audio y arranques.
+
 ## dev.171
 - **Al volver del escritorio, Decky no se cargaba y salía el QAM de Steam (`scripts/decky_guard.py`, `scripts/guardia.sh`).** Un servicio del sistema mira si en Modo Juego falta Decky dentro de Steam; si falta 45 s seguidos, lo reinicia sin dejar plugins duplicados. No actúa si no está seguro, si paraste Decky, ni más de 3 veces en 10 minutos. Se instala una vez con `scripts/guardia.sh instalar`.
 - **Cambiar de canal y actualizar desde el panel no reiniciaban Decky (`main.py`).** El plugin no tiene permisos; ahora se lo pide al vigilante y, si no está instalado, lo dice.
