@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("@decky/api", () => ({ callable: () => vi.fn(async () => ({})) }));
 vi.mock("@decky/ui", () => ({ Focusable: () => null, DialogButton: () => null, Navigation: {}, Router: {}, findModuleExport: () => undefined }));
 import { jumpToTrack, toDetails } from "../src/music";
-import { blocks, hop } from "../src/MusicColumn";
+import { hop, toRows } from "../src/MusicColumn";
 
 const wait = async () => {};
 
@@ -28,12 +28,18 @@ describe("pistas", () => {
   });
 });
 
-describe("listas largas", () => {
-  it("salta de 10 en 10 sin salirse", () => {
-    expect([hop(3, 10, 50), hop(3, -10, 50), hop(45, 10, 50)]).toEqual([13, 0, 49]);
+describe("secciones", () => {
+  const names = ["Lumière - A", "Lumière - B", "Prado - C", "Prado - D", "Final"];
+  it("agrupa por la zona cuando es lo habitual", () => {
+    const r = toRows(names);
+    expect(r.map((x) => x.section)).toEqual(["Lumière", "Lumière", "Prado", "Prado", null]);
+    expect(r[0].title).toBe("A");
+    expect(toRows(["Intro", "Tema - x", "Otra"]).every((x) => x.section === null)).toBe(true);
   });
-  it("ofrece bloques solo si hace falta", () => {
-    expect(blocks(25)).toEqual([]);
-    expect(blocks(60).map((b) => b.label)).toEqual(["1–25", "26–50", "51–60"]);
+  it("izquierda y derecha cambian de sección; sin secciones, de 10 en 10", () => {
+    const r = toRows(names);
+    expect([hop(r, 0, 1), hop(r, 3, -1), hop(r, 3, 1), hop(r, 0, -1)]).toEqual([2, 2, 4, 0]);
+    const flat = toRows(Array.from({ length: 50 }, (_, i) => `p${i}`));
+    expect([hop(flat, 3, 1), hop(flat, 3, -1), hop(flat, 45, 1)]).toEqual([13, 0, 49]);
   });
 });

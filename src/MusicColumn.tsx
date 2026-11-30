@@ -1,7 +1,7 @@
 // Columna de música: lo que suena arriba (fijo) y, debajo, las pistas o tus bandas sonoras.
-// Mando: arriba/abajo recorren; en las pistas, izquierda/derecha saltan de 10 en 10.
+// Mando: arriba/abajo recorren; en las pistas, izquierda/derecha cambian de sección (o saltan 10).
 import { Focusable } from "@decky/ui";
-import { useEffect, useRef, useState, type FC, type ReactNode } from "react";
+import { Fragment, useEffect, useRef, useState, type FC, type ReactNode } from "react";
 
 import { crumb } from "./crumbs";
 import {
@@ -16,31 +16,49 @@ import { COLORS, ICONS2, withAlpha } from "./ui";
 
 const mmss = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 const STEP = 10;           // salto con izquierda/derecha
-export const BLOCK = 25;   // atajos «1–25 · 26–50…» en listas largas
 
-/** Puro (probado): a qué fila saltar, sin salirse. */
-export const hop = (i: number, delta: number, n: number): number => Math.max(0, Math.min(n - 1, i + delta));
-/** Puro (probado): inicio y rótulo de cada bloque (solo si la lista es larga). */
-export const blocks = (n: number, size = BLOCK): Array<{ from: number; label: string }> =>
-  n <= size ? [] : Array.from({ length: Math.ceil(n / size) }, (_, k) => ({ from: k * size, label: `${k * size + 1}–${Math.min(n, (k + 1) * size)}` }));
+export interface Row { i: number; title: string; section: string | null }
+/**
+ * Puro (probado): muchas bandas sonoras nombran «Zona - Tema». Si la mayoría de las pistas comparten zona con su vecina,
+ * la zona pasa a ser un encabezado y la fila solo dice el tema.
+ */
+export function toRows(names: string[]): Row[] {
+  const parts = names.map((n) => { const k = n.indexOf(" - "); return k > 0 ? [n.slice(0, k), n.slice(k + 3)] : [null, n]; });
+  const shared = parts.map((p, i) => p[0] !== null && (parts[i - 1]?.[0] === p[0] || parts[i + 1]?.[0] === p[0]));
+  const use = shared.filter(Boolean).length * 2 > names.length;
+  return names.map((n, i) => (use && shared[i] ? { i, title: parts[i][1] as string, section: parts[i][0] } : { i, title: n, section: null }));
+}
+/** Puro (probado): izquierda/derecha van al comienzo de la sección anterior o siguiente; sin secciones, de 10 en 10. */
+export function hop(rows: Row[], i: number, dir: 1 | -1): number {
+  const last = rows.length - 1;
+  const starts = rows.filter((r, k) => r.section !== null && rows[k - 1]?.section !== r.section).map((r) => r.i);
+  if (starts.length < 2) return Math.max(0, Math.min(last, i + dir * STEP));
+  const next = dir > 0 ? starts.find((x) => x > i) : [...starts].reverse().find((x) => x < i);
+  return next ?? (dir > 0 ? last : 0);
+}
 
 // Selección fina: relleno suave y un filo de acento, en vez del recuadro grueso.
 const focusStyle = (f: boolean) => (f ? { background: withAlpha(COLORS.accent, 0.16), boxShadow: `inset 0 0 0 1.5px ${withAlpha(COLORS.accent, 0.9)}` } : {});
 
-const Item: FC<{ onTap: () => void; onSide?: (dir: 1 | -1, el: HTMLElement) => void; index?: number; label: string; style?: React.CSSProperties; children: (focused: boolean) => ReactNode }> = ({ onTap, onSide, index, label, style, children }) => {
+// Botones de dirección de Steam (GamepadButton).
+const UP = 9, DOWN = 10, LEFT = 11, RIGHT = 12;
+export type Move = "up" | "down" | "left" | "right";
+const MOVES: Record<number, Move> = { [UP]: "up", [DOWN]: "down", [LEFT]: "left", [RIGHT]: "right" };
+
+/** `onMove` se queda con las CUATRO direcciones: si un control declara el manejador, Steam ya no mueve el foco solo. */
+const Item: FC<{ onTap: () => void; onMove?: (m: Move) => void; index?: number; label: string; style?: React.CSSProperties; children: (focused: boolean) => ReactNode }> = ({ onTap, onMove, index, label, style, children }) => {
   const [f, setF] = useState(false);
   const tap = useTap(onTap);
-  const el = useRef<HTMLDivElement | null>(null);
-  const side = onSide && {
+  const nav = onMove && {
     onGamepadDirection: (e: { detail?: { button?: number }; stopPropagation?: () => void }) => {
-      const b = e.detail?.button; // 11 izquierda · 12 derecha (GamepadButton de Steam)
-      if ((b === 11 || b === 12) && el.current) { e.stopPropagation?.(); onSide(b === 12 ? 1 : -1, el.current); }
+      const m = MOVES[e.detail?.button ?? -1];
+      if (m) { e.stopPropagation?.(); onMove(m); }
     },
   };
   return (
-    <Focusable ref={el} data-qr="item" data-i={index} noFocusRing aria-label={label} onActivate={tap} onClick={tap}
-      onGamepadFocus={() => setF(true)} onGamepadBlur={() => setF(false)} {...(side ?? {})}
-      style={{ borderRadius: 10, flexShrink: 0, minWidth: 0, ...style, ...focusStyle(f) }}>
+    <Focusable data-qr="item" data-i={index} noFocusRing aria-label={label} onActivate={tap} onClick={tap}
+      onGamepadFocus={() => setF(true)} onGamepadBlur={() => setF(false)} {...(nav ?? {})}
+      style={{ borderRadius: 10, flexShrink: 0, minWidth: 0, outline: "none", ...style, ...focusStyle(f) }}>
       {children(f)}
     </Focusable>
   );
@@ -105,7 +123,7 @@ export const MusicColumn: FC<{ appid?: number; onClose: () => void; onOpenInStea
   const reveal = (i: number, focus = false) => {
     const box = list.current, el = row(i);
     if (!box || !el) return;
-    box.scrollTop = Math.max(0, el.offsetTop - box.offsetTop - box.clientHeight / 3);
+    box.scrollTop += el.getBoundingClientRect().top - box.getBoundingClientRect().top - box.clientHeight / 3;
     if (focus) takeFocus(el);
   };
   // Al abrir (o al llegar las pistas) se ve la que suena, sin tener que bajar.
@@ -124,17 +142,27 @@ export const MusicColumn: FC<{ appid?: number; onClose: () => void; onOpenInStea
       .finally(() => { busy.current = false; setGoing(null); });
   };
   const dur = isPlaying ? active.lengthMs / 1000 : 0;
+  const rows = tracks ? toRows(tracks.map((t) => t.name)) : [];
+  const tabs = useRef<HTMLDivElement | null>(null);
+  const goRow = (i: number) => { takeFocus(row(i)); reveal(i); };
+  const move = (i: number, m: Move) => {
+    if (m === "left" || m === "right") goRow(hop(rows, i, m === "right" ? 1 : -1));
+    else if (m === "down") { if (i < rows.length - 1) goRow(i + 1); }
+    else if (i > 0) goRow(i - 1);
+    else takeFocus(tabs.current?.querySelector<HTMLElement>('[data-qr="item"]') ?? null);
+  };
 
   return (
-    <SideColumn title="Música" subtitle={going !== null ? `yendo a la pista ${going + 1}…` : isPlaying ? "sonando" : "tus bandas sonoras"} onClose={onClose}
+    <SideColumn title="Música" subtitle={going !== null ? `yendo a la pista ${going + 1}…` : undefined} onClose={onClose}
       focusKey={`music:${shown ?? "lista"}:${view}`} bodyStyle={{ display: "flex", flexDirection: "column", overflow: "hidden", padding: 0 }}>
       {shown !== undefined && (
         <div style={{ flexShrink: 0, padding: "4px 14px 8px", display: "flex", flexDirection: "column", gap: 8 }}>
           <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
-            <AlbumArt srcs={album ? albumArt(album) : []} size={76} />
+            <AlbumArt srcs={album ? albumArt(album) : []} size={96} />
             <div style={{ minWidth: 0, flexGrow: 1 }}>
-              <div style={{ fontSize: 14, fontWeight: 700, lineHeight: 1.2, maxHeight: 50, overflow: "hidden" }}>{soundtrackName(shown)}</div>
-              <div style={{ ...small, marginTop: 2, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{details?.artist || ""}</div>
+              <div style={{ fontSize: 16, fontWeight: 800, lineHeight: 1.2, maxHeight: 58, overflow: "hidden" }}>{album?.name ?? soundtrackName(shown)}</div>
+              <div style={{ ...small, marginTop: 4, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{details?.artist || ""}</div>
+              {isPlaying && tracks?.length ? <div style={{ ...small, fontSize: 11, marginTop: 2 }}>Pista {active.track + 1} de {tracks.length}</div> : null}
             </div>
           </div>
           {dur > 0 && (
@@ -146,13 +174,12 @@ export const MusicColumn: FC<{ appid?: number; onClose: () => void; onOpenInStea
             </div>
           )}
           {isPlaying ? (
-            <Focusable style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }} flow-children="row">
+            <Focusable style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: 22 }} flow-children="row">
               <PlayerBtn icon={ICONS2.shuffle} on={active.shuffle} label="Aleatorio" onTap={() => music.shuffle(!active.shuffle)} />
               <PlayerBtn icon={ICONS2.prev} label="Anterior" onTap={() => music.prev()} />
               <PlayerBtn icon={active.status === PLAYING ? ICONS2.pause : ICONS2.play} big label={active.status === PLAYING ? "Pausa" : "Reproducir"} onTap={() => music.toggle()} />
               <PlayerBtn icon={ICONS2.next} label="Siguiente" onTap={() => music.next()} />
               <PlayerBtn icon={active.repeat === 2 ? ICONS2.repeatOne : ICONS2.repeat} on={active.repeat !== 0} label="Repetir" onTap={() => music.repeat(active.repeat === 0 ? 1 : active.repeat === 1 ? 2 : 0)} />
-              <PlayerBtn icon={ICONS2.stop} label="Detener" onTap={() => { crumb("música: detener"); music.stop(); }} />
             </Focusable>
           ) : (
             <Item label="Reproducir en Steam" onTap={() => onOpenInSteam(shown)} style={{ background: COLORS.card }}>
@@ -161,36 +188,33 @@ export const MusicColumn: FC<{ appid?: number; onClose: () => void; onOpenInStea
           )}
         </div>
       )}
-      <Focusable style={{ display: "flex", flexShrink: 0, padding: "0 10px", borderBottom: `1px solid ${COLORS.track}` }} flow-children="row">
-        <Tab on={view === "tracks"} label={`Pistas${tracks?.length ? ` · ${tracks.length}` : ""}`} onTap={() => setView("tracks")} />
-        <Tab on={view === "albums"} label={`Álbumes · ${albums.length}`} onTap={() => setView("albums")} />
-      </Focusable>
-      {view === "tracks" && tracks && blocks(tracks.length).length > 0 && (
-        <Focusable style={{ display: "flex", gap: 4, padding: "6px 10px 0", flexShrink: 0, overflowX: "auto" }} flow-children="row">
-          {isPlaying && <Item label="Ir a la que suena" onTap={() => reveal(active.track, true)} style={{ background: COLORS.card }}>{() => <div style={{ padding: "4px 10px" }}><Playing moving /></div>}</Item>}
-          {blocks(tracks.length).map((b) => (
-            <Item key={b.from} label={b.label} onTap={() => reveal(b.from, true)} style={{ background: COLORS.card }}>
-              {() => <div style={{ padding: "4px 9px", fontSize: 11, whiteSpace: "nowrap" }}>{b.label}</div>}
-            </Item>
-          ))}
+      <div ref={tabs} style={{ flexShrink: 0, borderBottom: `1px solid ${COLORS.track}` }}>
+        <Focusable style={{ display: "flex", padding: "0 10px" }} flow-children="row">
+          <Tab on={view === "tracks"} label="Pistas" onTap={() => setView("tracks")} />
+          <Tab on={view === "albums"} label="Álbumes" onTap={() => setView("albums")} />
         </Focusable>
-      )}
+      </div>
       <div ref={list} style={{ flexGrow: 1, minHeight: 0, overflowY: "auto", padding: "6px 10px 12px", display: "flex", flexDirection: "column", gap: 2 }}>
         {view === "tracks" && shown === undefined && <div style={small}>Elige un álbum en «Álbumes».</div>}
         {view === "tracks" && shown !== undefined && tracks === null && <div style={small}>Leyendo las pistas…</div>}
         {view === "tracks" && tracks?.map((t, i) => {
           const on = isPlaying && active.track === i;
+          const r = rows[i];
           return (
-            <Item key={`${shown}-${i}`} index={i} label={t.name} onTap={() => play(i)} onSide={(d) => takeFocus(row(hop(i, d * STEP, tracks.length)))}
-              style={{ background: on ? withAlpha(COLORS.accent, 0.12) : "transparent" }}>
-              {(f) => (
-                <div style={{ display: "flex", alignItems: "center", gap: 10, minHeight: 38, padding: "0 10px 0 6px", borderLeft: `3px solid ${on ? COLORS.accent : "transparent"}`, borderRadius: 10 }}>
-                  <span style={{ width: 26, textAlign: "right", fontSize: 11, color: COLORS.muted, fontVariantNumeric: "tabular-nums" }}>{on ? <Playing moving={active.status === PLAYING} /> : i + 1}</span>
-                  <span style={{ flexGrow: 1, minWidth: 0, fontSize: 13, fontWeight: on || f ? 700 : 500, color: on ? COLORS.accent : COLORS.text, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{t.name}</span>
-                  <span style={{ fontSize: 11, color: COLORS.muted, fontVariantNumeric: "tabular-nums" }}>{t.seconds ? mmss(t.seconds) : ""}</span>
-                </div>
+            <Fragment key={`${shown}-${i}`}>
+              {r.section !== null && rows[i - 1]?.section !== r.section && (
+                <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: "0.06em", textTransform: "uppercase", color: COLORS.muted, padding: "10px 10px 3px 9px", flexShrink: 0 }}>{r.section}</div>
               )}
-            </Item>
+              <Item index={i} label={t.name} onTap={() => play(i)} onMove={(m) => move(i, m)} style={{ background: on ? withAlpha(COLORS.accent, 0.12) : "transparent" }}>
+                {(f) => (
+                  <div style={{ display: "flex", alignItems: "center", gap: 10, minHeight: 36, padding: "0 10px 0 6px" }}>
+                    <span style={{ width: 24, textAlign: "right", fontSize: 11, color: COLORS.muted, fontVariantNumeric: "tabular-nums" }}>{on ? <Playing moving={active.status === PLAYING} /> : i + 1}</span>
+                    <span style={{ flexGrow: 1, minWidth: 0, fontSize: 13, fontWeight: on || f ? 700 : 500, color: on ? COLORS.accent : COLORS.text, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{r.title}</span>
+                    <span style={{ fontSize: 11, color: COLORS.muted, fontVariantNumeric: "tabular-nums" }}>{t.seconds ? mmss(t.seconds) : ""}</span>
+                  </div>
+                )}
+              </Item>
+            </Fragment>
           );
         })}
         {view === "albums" && (

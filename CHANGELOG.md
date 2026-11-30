@@ -1,5 +1,10 @@
 # Cambios
 
+## dev.174
+- **En las pistas, arriba y abajo no movían el foco (`src/MusicColumn.tsx`).** Medido con la cruceta: al declarar izquierda/derecha, Steam dejaba de mover las otras dos. Ahora cada fila resuelve las cuatro.
+- **Diseño:** fuera la fila de bloques numéricos y los textos repetidos; las pistas «Zona - Tema» se agrupan por zona e izquierda/derecha cambian de zona; portada mayor y «Pista N de M»; controles centrados (detener queda en Inicio); portadas con marcador mientras cargan.
+- Sin confirmar en la Ally.
+
 ## dev.173
 - **La columna de música era una lista larga y tosca (`src/MusicColumn.tsx`, `src/mediaIcons.tsx`).** Cabecera fija con portada, avance y controles; pestañas «Pistas» y «Álbumes» (en rejilla de portadas); se abre en la pista que suena; izquierda/derecha saltan de 10 en 10 y las listas largas tienen bloques; selección fina y pista actual marcada; iconos de reproducción rellenos (también en el reproductor de Inicio).
 - Sin confirmar en la Ally.

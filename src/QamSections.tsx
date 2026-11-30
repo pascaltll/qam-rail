@@ -1001,8 +1001,9 @@ const ChainImg: FC<{ srcs: string[]; fallback: ReactNode; style?: CSSProperties 
 
 /** Carátula del álbum (o la nota musical si no hay imagen). */
 export const AlbumArt: FC<{ srcs: string[]; size: number }> = ({ srcs, size }) => (
-  <div style={{ width: size, height: size, borderRadius: 10, overflow: "hidden", flexShrink: 0, background: COLORS.track, display: "flex", alignItems: "center", justifyContent: "center" }}>
-    <ChainImg srcs={srcs} fallback={<Icon d={ICONS2.music} size={Math.round(size * 0.5)} color={COLORS.muted} />} />
+  <div style={{ position: "relative", width: size, height: size, borderRadius: 10, overflow: "hidden", flexShrink: 0, background: COLORS.track, display: "flex", alignItems: "center", justifyContent: "center" }}>
+    <span style={{ position: "absolute", display: "flex" }}><Icon d={ICONS2.music} size={Math.round(size * 0.4)} color={COLORS.muted} /></span>
+    <ChainImg srcs={srcs} fallback={null} style={{ position: "relative" }} />
   </div>
 );
 
