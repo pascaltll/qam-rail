@@ -7,7 +7,7 @@ vi.mock("../src/panelBridge", () => ({ callPanel: vi.fn(), rpc: { state: vi.fn()
 import { resetTiersForTest, setTierChoice, setTierContext, suggestTiers, tierOf, tiers } from "../src/powerTiers";
 import { LAUNCH_GUARD_MS, inLaunchWindow } from "../src/gameWatch";
 import { bzApply, type BzState } from "../src/network";
-import { albumsFrom, artCandidates } from "../src/music";
+import { albumsFrom, artCandidates, orderedArt, preferred, rememberArt } from "../src/music";
 
 describe("niveles de potencia", () => {
   beforeEach(() => { window.localStorage.clear(); resetTiersForTest(); });
@@ -63,6 +63,17 @@ describe("carátulas de álbumes", () => {
     const l = artCandidates(3405480, null, null);
     expect(l[0]).toContain("store_item_assets/steam/apps/3405480/library_600x900.jpg");
     expect(l.indexOf(l.find((x) => x.includes("store_item_assets") && x.endsWith("header.jpg"))!)).toBeLessThan(l.findIndex((x) => x.startsWith("https://cdn.cloudflare") && x.endsWith("header.jpg")));
+  });
+  it("el servidor antiguo (lento) va al final", () => {
+    const l = artCandidates(3405480, null, null);
+    expect(l.slice(-2).every((x) => x.startsWith("https://cdn.cloudflare"))).toBe(true);
+    expect(l.slice(0, -2).some((x) => x.startsWith("https://cdn.cloudflare"))).toBe(false);
+  });
+  it("recuerda la que cargó y la prueba primero", () => {
+    expect(preferred(["a", "b", "c"], "c")).toEqual(["c", "a", "b"]);
+    expect(preferred(["a"], "z")).toEqual(["a"]);
+    rememberArt(["x", "y"], "y");
+    expect(orderedArt(["x", "y"])).toEqual(["y", "x"]);
   });
   it("usa la carátula local y el nombre de cabecera si existen", () => {
     const [a] = albumsFrom([{ appid: 9, app_type: 8192, display_name: "X OST", library_capsule_filename: "c.jpg", header_filename: "header_abc.jpg" }]);

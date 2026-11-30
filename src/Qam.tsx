@@ -31,6 +31,7 @@ import { bump, loadUsage, rank } from "./pluginUsage";
 import { activeHomeMode, homePlugins, loadHomeModes, modeDef, onHomeModesChange, saveHomeModes, togglePin, type HomeModeId } from "./homeModes";
 import { HomeModeBar, PinEditor } from "./QamHomeModes";
 import { situation } from "./situation";
+import { PANEL_H, panelHeight } from "./panelSize";
 import { display, onDisplayChange, refreshDisplay } from "./display";
 import { crumb } from "./crumbs";
 import { DIR, ctrlRef, focusBegin, focusFlush, focusMove, focusSection, focusTap } from "./focusLog";
@@ -367,6 +368,9 @@ export const QamApp: FC<{ log: (m: string) => void; onNative: (tab?: number) => 
   };
   // Respaldo: el evento de botones de Steam llega al DOM como «vgp_onbuttondown» aunque el prop no exista.
   const rootEl = useRef<HTMLDivElement | null>(null);
+  // En la TV el panel ocupa todo el alto; la página donde se dibuja solo se conoce una vez montado.
+  const [panelH, setPanelH] = useState(PANEL_H);
+  useEffect(() => { setPanelH(panelHeight(situation().tv, rootEl.current?.ownerDocument?.defaultView?.innerHeight)); }, []);
   const win = () => rootEl.current?.ownerDocument?.defaultView ?? window;
   // Apertura (boton → primer fotograma) y tareas largas mientras el panel esta abierto.
   useEffect(() => {
@@ -603,7 +607,7 @@ export const QamApp: FC<{ log: (m: string) => void; onNative: (tab?: number) => 
       onFocusCapture={(e: { target: EventTarget | null }) => { const t = e.target as HTMLElement | null; if (t && /^(INPUT|TEXTAREA)$/.test(t.tagName)) noteInputFocus(); }}
       // B con una columna abierta (este donde este el foco): cierra la columna, no el panel.
       onCancel={(e: CustomEvent) => { if (helpRef.current) { e.stopPropagation(); setHelp(null); return; } if (hostedRef.current) { e.stopPropagation(); closePlugin(); } }}
-      style={{ position: "relative", width: 486, height: 404, fontFamily: themeFont() ? `${themeFont()}, ${FONT}` : FONT, color: COLORS.text }}>
+      style={{ position: "relative", width: 486, height: panelH, fontFamily: themeFont() ? `${themeFont()}, ${FONT}` : FONT, color: COLORS.text }}>
       {side?.kind === "plugin" && <PluginColumn name={side.name} onClose={closePlugin} onFallback={fallbackPlugin} />}
       {side?.kind === "friend" && (
         <FriendColumn accountId={side.id} game={game} notify={notify} onClose={closePlugin}
@@ -613,7 +617,7 @@ export const QamApp: FC<{ log: (m: string) => void; onNative: (tab?: number) => 
       {side?.kind === "group" && <GroupColumn groupId={side.id} notify={notify} onClose={closePlugin} onOpenInSteam={() => { try { Navigation.NavigateToChat(); } catch { onNative(TAB.friends); } }} />}
       {/* Con una columna abierta, el panel queda fuera del mando (childFocusDisabled + inert) y atenuado. */}
       <Focusable {...((hosted ? { inert: "", childFocusDisabled: true } : {}) as Record<string, unknown>)}
-        style={{ display: "flex", gap: 10, height: 404, width: 486, opacity: hosted ? 0.5 : 1, transition: lowPower() ? "none" : "opacity 120ms" }}>
+        style={{ display: "flex", gap: 10, height: panelH, width: 486, opacity: hosted ? 0.5 : 1, transition: lowPower() ? "none" : "opacity 120ms" }}>
         <Focusable
           ref={bodyEl}
           onFocusCapture={(e: { target: EventTarget | null }) => {
@@ -649,13 +653,13 @@ export const QamApp: FC<{ log: (m: string) => void; onNative: (tab?: number) => 
             </div>
           )}
           {toast && (
-            <div style={{ position: "sticky", bottom: 0, marginTop: "auto", alignSelf: "center", padding: "6px 14px", borderRadius: 16, background: "#fff", color: COLORS.onAccent, fontSize: 12, fontWeight: 600, textAlign: "center" }}>{toast}</div>
+            <div style={{ position: "sticky", bottom: 0, marginTop: "auto", alignSelf: "center", padding: "6px 14px", borderRadius: 16, background: "#111318", color: "#fff", boxShadow: `0 0 0 2px ${COLORS.accent}, 0 2px 10px rgba(0,0,0,0.4)`, fontSize: 12, fontWeight: 600, textAlign: "center" }}>{toast}</div>
           )}
         </Focusable>
         <Focusable
           // Izquierda = entrar en la seccion abierta.
           onGamepadDirection={(e: { detail?: { button?: number }; stopPropagation?: () => void }) => { if (e.detail?.button === BTN.LEFT) { e.stopPropagation?.(); focusBody(); } }}
-          style={{ width: 64, boxSizing: "border-box", padding: "6px 0", borderRadius: 28, ...surfaceStyle(lowPower()), boxShadow: outlineShadow(), display: "flex", flexDirection: "column", alignItems: "center", gap: 3 }}
+          style={{ width: 64, boxSizing: "border-box", padding: "6px 0", borderRadius: 28, ...surfaceStyle(lowPower()), boxShadow: outlineShadow(), display: "flex", flexDirection: "column", alignItems: "center", gap: 3, ...(panelH > PANEL_H ? { justifyContent: "center" } : {}) }}
           flow-children="column"
         >
           {rail.map((s) => (

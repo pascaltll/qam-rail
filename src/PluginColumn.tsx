@@ -56,7 +56,7 @@ export const SideColumn: FC<{
       onCancel={(e: CustomEvent) => { e.stopPropagation(); onClose(); }}
       onGamepadDirection={(e: { detail?: { button?: number }; stopPropagation?: () => void }) => { if (e.detail?.button === BTN.RIGHT) e.stopPropagation?.(); }}
       style={{
-        position: "absolute", top: 0, right: "100%", marginRight: 10, width: PLUGIN_COL_W, height: 404, boxSizing: "border-box",
+        position: "absolute", top: 0, right: "100%", marginRight: 10, width: PLUGIN_COL_W, height: "100%", boxSizing: "border-box",
         borderRadius: 28, ...surfaceStyle(lowPower()), overflow: "hidden", boxShadow: lowPower() ? "none" : "0 6px 24px rgba(0,0,0,0.45)", display: "flex", flexDirection: "column",
       }}
     >

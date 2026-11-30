@@ -1,5 +1,5 @@
 import { DialogButton, Focusable } from "@decky/ui";
-import { useContext, useEffect, useRef, useState, type CSSProperties, type FC, type ReactNode } from "react";
+import { useMemo, useContext, useEffect, useRef, useState, type CSSProperties, type FC, type ReactNode } from "react";
 
 import { runGame, steamApps } from "./steam";
 import { readApps, curate, type AppEntry } from "./apps";
@@ -21,7 +21,7 @@ import { KINDS, MODES, kindAuto, kindOf, modeOf, planFor, savingFor, setKind, se
 import { onHomeModesChange } from "./homeModes";
 import { saveSection } from "./diagStore";
 import type { UseTdp } from "./tdpControl";
-import { PAUSED, PLAYING, albumArt, albumById, music, musicState, musicOutputLost, musicStopped, musicSubscribe, readAlbums, soundtrackName, type Album } from "./music";
+import { PAUSED, PLAYING, albumArt, albumById, orderedArt, rememberArt, music, musicState, musicOutputLost, musicStopped, musicSubscribe, readAlbums, soundtrackName, type Album } from "./music";
 import { currentPalette, dockSurface } from "./appearance";
 import { AudioControls } from "./QamAudio";
 import { perfStore, readExtras, readPerf, setExtra, step, type PerfView } from "./steamPerf";
@@ -419,12 +419,11 @@ export const SoundCard: FC<{ notify: (t: string) => void; onPanel: () => void }>
     );
   }
   const t = colorTarget(d);
-  const route = d.route === "headphone" ? "Auriculares" : "Altavoz";
   const write = (fn: () => Promise<AudioState>, ok: string) =>
     ensureOwn(d.follows_global, t.appid, (x) => panel.audioFollow(false, x)).then(fn).then((st) => { a.set(st); notify(ok); }, () => { notify("No se pudo cambiar el sonido"); a.refresh(); });
   const presets = (d.presets ?? []).map((p) => p.id).filter((id) => id !== "custom");
   return (
-    <Card title="Sonido" right={<span style={small}>{route}{d.appid ? " · este juego" : ""}</span>} help="sonido">
+    <Card title="Sonido" right={d.appid ? <span style={small}>este juego</span> : undefined} help="sonido">
       {/* Orden: por dónde suena, volumen de apps, ecualizador y, al final, el micrófono (AudioControls lo pone en su sitio). */}
       <AudioControls notify={notify} middle={(
         <>
@@ -853,7 +852,7 @@ export const AppRow: FC<{ apps: AppEntry[]; notify: (t: string) => void; onAll: 
       {own.map((a) => <QamAppIcon key={`q:${a.id}`} a={a} icon={q.icons[a.id]} notify={notify} after={after} onMenu={dm.setMenu} running={dm.running.includes(`q:${a.id}`)} />)}
       {[...dp, ...tmp(dm.extra, dp)].slice(0, Math.max(0, limit - own.length)).map((p) => <DeskIcon key={`d:${p.key}`} p={p} notify={notify} after={after} onMenu={dm.setMenu} running={dm.running.includes(p.key)} />)}
       {steam.slice(0, Math.max(0, limit - own.length - dp.length - tmp(dm.extra, dp).length)).map((a) => <AppIcon key={a.appid} name={a.name} capsule={a.capsule} onTap={() => launchApp(a, notify, after)} />)}
-      <AppIcon name={apps.length || own.length ? "Más apps" : "Apps"} icon={<Icon d={ICONS.grid} size={26} color="#fff" />} bg={COLORS.track} onTap={onAll} />
+      <AppIcon name={apps.length || own.length ? "Más apps" : "Apps"} icon={<Icon d={ICONS.grid} size={26} color={COLORS.text} />} bg={COLORS.track} onTap={onAll} />
     </GridNav>
     </>
   );
@@ -871,10 +870,10 @@ export const AppGrid: FC<{ apps: AppEntry[]; notify: (t: string) => void; after:
       {q.apps.map((a) => <QamAppIcon key={`q:${a.id}`} a={a} icon={q.icons[a.id]} notify={notify} after={after} onMenu={dm.setMenu} running={dm.running.includes(`q:${a.id}`)} />)}
       {[...dp, ...tmp(dm.extra, dp)].map((p) => <DeskIcon key={`d:${p.key}`} p={p} notify={notify} after={after} onMenu={dm.setMenu} running={dm.running.includes(p.key)} />)}
       {steam.map((a) => <AppIcon key={a.appid} name={a.name} capsule={a.capsule} onTap={() => launchApp(a, notify, after)} />)}
-      {onStore && <AppIcon name="Tienda" icon={<Icon d={ICONS2.plus} size={26} color="#fff" />} bg={COLORS.track} onTap={onStore} />}
+      {onStore && <AppIcon name="Tienda" icon={<Icon d={ICONS2.plus} size={26} color={COLORS.text} />} bg={COLORS.track} onTap={onStore} />}
     </GridNav>
     </>
-  ) : <div style={{ ...small, padding: 4 }}>Aún no hay apps. Abre la «Tienda» para instalar una o añade un atajo no‑Steam.{onStore && <div style={{ marginTop: 8 }}><GridNav row><AppIcon name="Tienda" icon={<Icon d={ICONS2.plus} size={26} color="#fff" />} bg={COLORS.track} onTap={onStore} /></GridNav></div>}</div>;
+  ) : <div style={{ ...small, padding: 4 }}>Aún no hay apps. Abre la «Tienda» para instalar una o añade un atajo no‑Steam.{onStore && <div style={{ marginTop: 8 }}><GridNav row><AppIcon name="Tienda" icon={<Icon d={ICONS2.plus} size={26} color={COLORS.text} />} bg={COLORS.track} onTap={onStore} /></GridNav></div>}</div>;
 };
 
 /** Plugins de Decky como iconos (con el icono del propio plugin). Se abren en la columna. */
@@ -884,7 +883,7 @@ export const PluginIcons: FC<{ plugins: HostedPlugin[]; onOpen: (name: string) =
     {plugins.map((p) => (
       <AppIcon key={p.name} fit name={p.name} bg={colorFor(p.name)} icon={p.icon ? <span style={{ fontSize: 24, display: "flex" }}>{p.icon}</span> : undefined} onTap={() => onOpen(p.name)} />
     ))}
-    {onAll && <AppIcon fit name="Plugins" icon={<Icon d={ICONS.grid} size={26} color="#fff" />} bg={COLORS.track} onTap={onAll} />}
+    {onAll && <AppIcon fit name="Plugins" icon={<Icon d={ICONS.grid} size={26} color={COLORS.text} />} bg={COLORS.track} onTap={onAll} />}
   </GridNav>
 );
 
@@ -992,8 +991,9 @@ export const MusicCard: FC<{ onOpen: () => void; onAlbum?: (appid: number) => vo
 const ChainImg: FC<{ srcs: string[]; fallback: ReactNode; style?: CSSProperties }> = ({ srcs, fallback, style }) => {
   const [i, setI] = useState(0);
   useEffect(() => setI(0), [srcs.join("|")]);
-  if (i >= srcs.length) return <>{fallback}</>;
-  return <img key={srcs[i]} src={srcs[i]} loading="lazy" onError={() => setI((x) => x + 1)} style={{ width: "100%", height: "100%", objectFit: "cover", ...style }} />;
+  const list = useMemo(() => orderedArt(srcs), [srcs.join("|")]);
+  if (i >= list.length) return <>{fallback}</>;
+  return <img key={list[i]} src={list[i]} loading="lazy" onLoad={() => rememberArt(srcs, list[i])} onError={() => setI((x) => x + 1)} style={{ width: "100%", height: "100%", objectFit: "cover", ...style }} />;
 };
 
 /** Carátula del álbum (o la nota musical si no hay imagen). */

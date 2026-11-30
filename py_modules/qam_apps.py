@@ -238,6 +238,8 @@ def peek_zip(path: str) -> dict | None:
             top = [n[len(pre):] for n in names if n.startswith(pre) and "/" not in n[len(pre):].rstrip("/")]
             if MANIFEST not in top and not any(t.endswith((".sh", ".AppImage")) for t in top):
                 return None
+            if MANIFEST not in top and "plugin.json" in top:
+                return None  # un plugin de Decky (p. ej. los zips de QAM Rail), no una app
             with tempfile.TemporaryDirectory() as tmp:
                 small = [n for n in names if n.startswith(pre) and (n.endswith((MANIFEST, "README.md", "README.es.md", "CHANGELOG.md", "__init__.py", "package.json")) or n.lower().endswith((".png", ".sh")))]
                 for n in small[:200]:

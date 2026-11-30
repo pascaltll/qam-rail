@@ -1,5 +1,33 @@
 # Cambios
 
+## 0.54.2 (30-nov): estable
+Reúne dev.164 a dev.169. Confirmado en la Ally: apariencia, avisos, panel a todo el alto en la TV, carátula de la música y recorrido del mando.
+Sin confirmar: barra de acento unificada (dev.169) y cambio estable/dev desde el panel.
+
+## dev.169
+- **Apariencia repetía colores en dos filas (`src/QamAppearance.tsx`).** Ahora hay una sola fila de acento: el del tema y doce tonos; un color elegido antes se conserva.
+
+## dev.168
+- **La Tienda de apps ofrecía «Instalar QAM Rail dev.N» (`py_modules/qam_apps.py`).** Los zips del propio plugin, por traer un `.sh`, parecían apps; instalarlos desde ahí los habría puesto en la carpeta de apps. Un zip con `plugin.json` y sin `qam-app.json` ya no se ofrece.
+- Revisión (30-nov): pestañas Plugins (22/22) y Steam (130/131), grupos plegados, Apariencia (47/47) y la columna de plugins (mismo alto que el panel).
+
+## dev.167
+- **«Sonido» decía «Auriculares» con la imagen y el sonido en la TV (`src/QamSections.tsx`).** Era la ruta que informa Panel de Control; la salida real ya la muestra «Suena por». Se quita el rótulo.
+- Revisión del panel el 30-nov (en la TV, solo moviendo el foco): las 7 secciones se recorren enteras; las 81 llamadas de la interfaz tienen su método en el backend. No se pulsaron botones.
+
+## dev.166
+- **La carátula de la música tardaba mucho (`src/music.ts`).** El servidor antiguo de imágenes de Steam tardaba 22 s en responder (medido) y se probaba antes que otras direcciones. Ahora va al final y se recuerda la dirección que ya cargó.
+- **En la TV la barra de iconos quedaba arriba (`src/Qam.tsx`).** Con el panel a todo el alto, los iconos van centrados. En la consola no cambia.
+- Sin confirmar en la Ally.
+
+## dev.165
+- **En la TV el panel quedaba pequeño en la esquina (`src/panelSize.ts`, `src/Qam.tsx`).** Era el de la consola, de 404 de alto, en una interfaz de 1500×844. Con la imagen en la TV ahora ocupa todo el alto a la derecha (748 en esa tele); las columnas laterales lo siguen. En la consola no cambia. Sin confirmar en pantalla.
+
+## dev.164
+- **En temas claros no se leían los avisos del panel (`src/Qam.tsx`).** El aviso tenía fondo blanco fijo y texto blanco. Ahora es oscuro con texto blanco y borde del color de acento. Los iconos de «Más apps», «Tienda» y «Plugins» eran blancos sobre fondo claro; ahora usan el color del texto.
+- **Instalar y actualizar no daban señal de avance (`src/Busy.tsx`).** Rueda y barra sin porcentaje mientras dura; quietas en ahorro o con «Sin animación».
+- Sin confirmar en la Ally. Pendiente: en «Cristal» el texto sobre el acento contrasta poco (2,4:1) en fichas elegidas.
+
 ## 0.54.1 (30-nov): primera estable publicada de la serie 0.54
 Reúne lo hecho en las `dev.N` de abajo. Lo más reciente:
 - Reiniciar Decky ya no deja plugins duplicados ni agota la memoria (dev.160, confirmado en la Ally).

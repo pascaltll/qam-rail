@@ -3,7 +3,8 @@
 import { useEffect, useState, type FC } from "react";
 
 import { Card, small } from "./QamSections";
-import { COLORS, Chip, ICONS2, Row } from "./ui";
+import { Chip, ICONS2, Row } from "./ui";
+import { Busy } from "./Busy";
 import { selfCheck, selfInfo, selfMessage, selfRollback, selfSetChannel, selfStatus, selfUpdate, type SelfInfo } from "./qamSelf";
 import type { GhUpdate } from "./qamApps";
 
@@ -31,7 +32,7 @@ export const QamSelfUpdateCard: FC<{ notify: (t: string) => void }> = ({ notify 
   if (info?.kind === "dev") return null; // la versión de desarrollo no se actualiza desde GitHub (install.sh --dev); la tarjeta «Versión instalada» explica el resto
   return (
     <Card title="Actualizaciones" help="actualizar">
-      <div style={{ ...small, color: busy ? COLORS.text : undefined }}>{busy ?? selfStatus(info, upd, false)}</div>
+      {busy ? <Busy text={busy} /> : <div style={small}>{selfStatus(info, upd, false)}</div>}
       {available && upd?.notes && <div style={{ ...small, fontSize: 11 }}>{upd.notes.slice(0, 160)}</div>}
       {upd?.state === "error" && upd.error && <div style={{ ...small, fontSize: 11 }}>{upd.error}</div>}
       {ask && (

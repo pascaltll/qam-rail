@@ -25,6 +25,11 @@ const CSS = `
 .qr-press-rebote { animation: qrPressBounce 320ms cubic-bezier(.34,1.56,.64,1), qrHalo 420ms ease-out; }
 .qr-press-suave { animation: qrPressSoft 220ms ease-out, qrHalo 360ms ease-out; }
 .qr-press-rebote svg { animation: qrIconPop 340ms cubic-bezier(.34,1.56,.64,1); transform-origin: center; }
+/* Trabajo en curso (instalar, actualizar): rueda que gira y barra que avanza. */
+@keyframes qrSpin { to { transform: rotate(360deg); } }
+@keyframes qrSlide { 0% { transform: translateX(-100%); } 100% { transform: translateX(350%); } }
+.qr-spin { animation: qrSpin 900ms linear infinite; }
+.qr-slide { animation: qrSlide 1300ms ease-in-out infinite; }
 `;
 const injected = new WeakSet<Document>();
 export function ensureCss(doc: Document): void {
