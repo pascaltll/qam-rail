@@ -114,8 +114,38 @@ export const OWN_THEMES: Array<{ id: string; name: string; note: string; p: Pale
   { id: "papel", name: "Papel (claro)", note: "experimento claro", p: { panel: "#f3f1ec", card: "#ffffff", track: "#dcd8cf", text: "#1d1b18", muted: "#5d5850", accent: "#d9480f", onAccent: "#ffffff", focus: "#1d1b18", outline: "rgba(0,0,0,0.08)", cardRadius: 20 } },
 ];
 
-export function buildPalette(mode: AppearanceMode, src: AppearanceSource): Palette {
+// ---------------- Mi tema: tono, intensidad y claro/oscuro; el resto se calcula cuidando el contraste ----------------
+export interface MyTheme { hue: number; sat: number; light: boolean }
+export const MY_DEFAULT: MyTheme = { hue: 220, sat: 35, light: false };
+
+export function hslToHex(h: number, s: number, l: number): string {
+  const a = (s / 100) * Math.min(l / 100, 1 - l / 100);
+  const f = (n: number) => {
+    const k = (n + h / 30) % 12;
+    return Math.round(255 * (l / 100 - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)))).toString(16).padStart(2, "0");
+  };
+  return `#${f(0)}${f(8)}${f(4)}`;
+}
+
+const luminance = (c: string): number => {
+  const [r, g, b] = (rgbOf(c) ?? [0, 0, 0]).map((x) => { const s = x / 255; return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+const contrastOf = (a: string, b: string): number => { const [x, y] = [luminance(a), luminance(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+
+export function myPalette(m: MyTheme): Palette {
+  const h = ((Math.round(m.hue) % 360) + 360) % 360, s = Math.max(0, Math.min(70, m.sat));
+  const c = (sat: number, l: number) => hslToHex(h, sat, l);
+  const accent = m.light ? hslToHex(h, 75, 30) : hslToHex(h, 85, 68);
+  const onAccent = contrastOf(accent, "#111318") >= contrastOf(accent, "#ffffff") ? "#111318" : "#ffffff";
+  return m.light
+    ? { panel: c(s * 0.6, 94), card: "#ffffff", track: c(s * 0.5, 86), text: c(s * 0.5, 10), muted: c(s * 0.35, 28), accent, onAccent, focus: c(s * 0.5, 10), outline: "rgba(0,0,0,0.08)", cardRadius: 20 }
+    : { panel: c(s, 7), card: c(s, 12), track: c(s, 20), text: c(s * 0.4, 96), muted: c(s * 0.3, 76), accent, onAccent, focus: "#ffffff", outline: "rgba(255,255,255,0.08)", cardRadius: 20 };
+}
+
+export function buildPalette(mode: AppearanceMode, src: AppearanceSource, mine: MyTheme = uiPrefs().mine ?? MY_DEFAULT): Palette {
   if (mode === "rail") return RAIL;
+  if (mode === "own:mio") return myPalette(mine);
   if (mode.startsWith("own:")) return OWN_THEMES.find((t) => `own:${t.id}` === mode)?.p ?? RAIL;
   // Con un tema que trae su propio color (adaptador, p. ej. el latón de Luminous Atlas), manda el del tema: antes las
   // tarjetas tomaban el tema pero el riel, las barras (potencia, brillo) y lo seleccionado seguían con el azul de Panel.
@@ -191,14 +221,16 @@ function loadCache(): AppearanceSource {
 
 const readMode = (): AppearanceMode => {
   const m = ls.get(LS_MODE);
-  if (m && m.startsWith("own:") && OWN_THEMES.some((t) => `own:${t.id}` === m)) return m as AppearanceMode;
+  if (m === "own:mio" || (m && m.startsWith("own:") && OWN_THEMES.some((t) => `own:${t.id}` === m))) return m as AppearanceMode;
   return m === "accent" || m === "rail" ? m : "panel";
 };
 
 // ---- Personalización propia (encima de cualquier tema): acento, esquinas y densidad ----
 export type Radius = "tema" | "rectas" | "redondas";
 export type Density = "compacta" | "normal" | "amplia";
-export interface UiPrefs { radius: Radius; density: Density; accent: string | null }
+export type Size = "pequena" | "normal" | "grande";
+export const SIZE_ZOOM: Record<Size, number> = { pequena: 0.92, normal: 1, grande: 1.1 };
+export interface UiPrefs { radius: Radius; density: Density; accent: string | null; size?: Size; mine?: MyTheme }
 export const ACCENT_CHOICES = ["#ff8a3d", "#1a9fff", "#4ade80", "#f472b6", "#a78bfa", "#facc15", "#ef4444"];
 export const DENSITY: Record<Density, { pad: string; gap: number; pane: number }> = {
   compacta: { pad: "9px 12px", gap: 7, pane: 8 },

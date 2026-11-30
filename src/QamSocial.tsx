@@ -563,7 +563,7 @@ export const VoiceBar: FC<{ notify: (t: string) => void }> = ({ notify }) => {
   return (
     <>
       {v.incoming.map((c) => (
-        <div key={c.accountId} style={{ ...cardStyle, flexDirection: "row", alignItems: "center", gap: 8, padding: "6px 10px", background: "#2b3a1f", flexShrink: 0 }}>
+        <div key={c.accountId} style={{ ...cardStyle, flexDirection: "row", alignItems: "center", gap: 8, padding: "6px 10px", background: "#2b3a1f", color: "#f2f5ee", flexShrink: 0 }}>
           <Icon d={PHONE} size={18} color="#a8d672" />
           <div style={{ flexGrow: 1, minWidth: 0, fontSize: 13, fontWeight: 600, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{c.name} te llama</div>
           <Focusable style={{ display: "flex", gap: 6 }} flow-children="row">
@@ -573,7 +573,7 @@ export const VoiceBar: FC<{ notify: (t: string) => void }> = ({ notify }) => {
         </div>
       ))}
       {v.active && (
-        <div style={{ ...cardStyle, flexDirection: "row", alignItems: "center", gap: 8, padding: "6px 10px", background: "#1f3b2c", flexShrink: 0 }}>
+        <div style={{ ...cardStyle, flexDirection: "row", alignItems: "center", gap: 8, padding: "6px 10px", background: "#1f3b2c", color: "#eef6f0", flexShrink: 0 }}>
           <Icon d={PHONE} size={18} color={COLORS.okSoft} />
           <div style={{ flexGrow: 1, minWidth: 0, fontSize: 13, fontWeight: 600, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
             {v.connecting ? "Conectando…" : v.withName ? `En llamada con ${v.withName}` : v.group ? "En una sala de voz" : "En llamada"}

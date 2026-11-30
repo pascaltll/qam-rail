@@ -28,7 +28,7 @@ import { useTap } from "./tap";
 import { DeskMenu } from "./QamDeskMenu";
 import { loadPins, loadRunning, openDesktopApp, pinsCached, runningAppsCached, runningCached, type Pin } from "./qamDesktop";
 import { tickEvery } from "./ticker";
-import { CardDepth, COLORS, Chip, ICONS, ICONS2, Icon, Keep, Row, Segments, ToggleRow, XSlider, cardStyle, nestedRadius, labelCase, colorFor, focusRing } from "./ui";
+import { CardDepth, COLORS, Chip, ICONS, ICONS2, Icon, Keep, Row, Segments, ToggleRow, XSlider, cardStyle, nestedRadius, labelCase, colorFor, focusRing, ctrlRadius } from "./ui";
 
 export const small = { fontSize: 12, get color() { return COLORS.muted; }, lineHeight: "16px" };
 
@@ -77,7 +77,7 @@ export const Tile: FC<{ icon: string; label: string; on: boolean; onTap: () => v
     <DialogButton data-qr="item" onClick={onTap} disabled={disabled}
       onGamepadFocus={() => setF(true)} onGamepadBlur={() => setF(false)}
       style={{
-        flex: 1, minWidth: 0, height: 62, padding: "6px 2px", borderRadius: 20, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 4,
+        flex: 1, minWidth: 0, height: 62, padding: "6px 2px", borderRadius: ctrlRadius(20), display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 4,
         background: on ? COLORS.accent : COLORS.card, color: on ? COLORS.onAccent : COLORS.text, opacity: disabled ? 0.45 : 1, ...focusRing(f),
       }}>
       <Icon d={icon} size={20} color={on ? COLORS.onAccent : COLORS.text} />
@@ -214,7 +214,7 @@ const SmallLink: FC<{ onOpen: () => void; children: ReactNode }> = ({ onOpen, ch
 const GreyOptions: FC<{ labels: string[]; active: string | null }> = ({ labels, active }) => (
   <div style={{ display: "flex", gap: 6, opacity: 0.4 }}>
     {labels.map((l) => (
-      <div key={l} style={{ flex: 1, height: 40, borderRadius: 20, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 12, fontWeight: 600, background: l === active ? COLORS.track : COLORS.card }}>{l}</div>
+      <div key={l} style={{ flex: 1, height: 40, borderRadius: ctrlRadius(20), display: "flex", alignItems: "center", justifyContent: "center", fontSize: 12, fontWeight: 600, background: l === active ? COLORS.track : COLORS.card }}>{l}</div>
     ))}
   </div>
 );

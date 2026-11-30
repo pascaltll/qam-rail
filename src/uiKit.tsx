@@ -3,7 +3,7 @@
 import { Focusable } from "@decky/ui";
 import { useState, type CSSProperties, type FC, type ReactNode } from "react";
 
-import { COLORS, FONT, Icon, focusRing, labelCase, withAlpha } from "./ui";
+import { COLORS, FONT, Icon, focusRing, labelCase, withAlpha, ctrlRadius } from "./ui";
 import { useTap } from "./tap";
 
 export type Tone = "primary" | "normal" | "danger" | "ghost";
@@ -31,7 +31,7 @@ export const Tile: FC<{ tone?: Tone; icon?: string; stack?: boolean; autoFocus?:
   const [p, setP] = useState(false);
   const t = toneStyle(tone, stack);
   const st: CSSProperties = {
-    flex: 1, minWidth: 0, height: t.h, borderRadius: t.r, boxSizing: "border-box", padding: stack ? "8px 4px" : "0 16px",
+    flex: 1, minWidth: 0, height: t.h, borderRadius: ctrlRadius(t.r), boxSizing: "border-box", padding: stack ? "8px 4px" : "0 16px",
     display: "flex", flexDirection: stack ? "column" : "row", alignItems: "center", justifyContent: "center", gap: stack ? 6 : 10,
     background: t.background, color: t.color, boxShadow: t.boxShadow, fontFamily: FONT, fontSize: tone === "primary" ? 16 : stack ? 12.5 : 14, fontWeight: t.weight,
     opacity: disabled ? 0.45 : 1, transform: p ? "scale(0.97)" : "scale(1)", transition: "transform 110ms ease, background 140ms ease", cursor: "pointer",

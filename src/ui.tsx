@@ -88,6 +88,12 @@ export function useCardStyle(): CSSProperties {
 /** Separación entre tarjetas de una sección (según la densidad elegida en Apariencia). */
 export const paneGap = () => DENSITY[uiPrefs().density].pane;
 
+/** Esquinas de fichas y botones según Apariencia (antes «rectas»/«redondas» solo cambiaban las tarjetas). */
+export const ctrlRadius = (def: number): number => {
+  const r = uiPrefs().radius;
+  return r === "rectas" ? 8 : r === "redondas" ? Math.max(def, 22) : def;
+};
+
 export const focusRing = (on: boolean): CSSProperties => ({
   outline: on ? `2px solid ${COLORS.focus}` : "2px solid transparent",
   outlineOffset: 2,
@@ -205,7 +211,7 @@ export const Chip: FC<{ children: ReactNode; active?: boolean; onClick: () => vo
         minWidth: 0,
         height: stack ? 52 : 40, // compact = 40 px como la normal (zona táctil; antes 32). Solo cambia el relleno.
         padding: stack ? "4px 2px" : compact ? "0 4px" : "0 8px",
-        borderRadius: stack ? 16 : compact ? 16 : 20,
+        borderRadius: ctrlRadius(stack || compact ? 16 : 20),
         fontSize: stack ? 11 : 12,
         fontFamily: FONT,
         display: "flex",
@@ -470,13 +476,13 @@ export const Segments: FC<{ opts: SegOpt[]; value: number | string | null; onPic
         const b = e.detail?.button;
         if (b === DIR_LEFT) move(-1); else if (b === DIR_RIGHT) move(1); else passVertical(e);
       }}
-      style={{ display: "grid", gridTemplateColumns: `repeat(${Math.max(1, cols)}, minmax(0, 1fr))`, gap: 2, padding: 3, borderRadius: tall ? 18 : 20, background: COLORS.track, ...focusRing(focused) }}>
+      style={{ display: "grid", gridTemplateColumns: `repeat(${Math.max(1, cols)}, minmax(0, 1fr))`, gap: 2, padding: 3, borderRadius: ctrlRadius(tall ? 18 : 20), background: COLORS.track, ...focusRing(focused) }}>
       {opts.map((o) => {
         const on = o.value === shown;
         const tap = (ev: { stopPropagation?: () => void }) => { ev.stopPropagation?.(); window.clearTimeout(timer.current); live.current.pend = null; setPend(o.value); if (o.value !== value) pick(o.value); };
         return (
           <div key={String(o.value)} role="button" aria-pressed={on} title={o.label} onClick={tap}
-            style={{ height: h - 6, minWidth: 0, borderRadius: tall ? 15 : 17, display: "flex", flexDirection: tall ? "column" : "row", alignItems: "center", justifyContent: "center", gap: tall ? 2 : 5,
+            style={{ height: h - 6, minWidth: 0, borderRadius: Math.max(5, ctrlRadius(tall ? 18 : 20) - 3), display: "flex", flexDirection: tall ? "column" : "row", alignItems: "center", justifyContent: "center", gap: tall ? 2 : 5,
               padding: "0 4px", fontFamily: FONT, fontSize: tall ? 11 : 12, fontWeight: on ? 800 : 600, cursor: "pointer",
               background: on ? COLORS.accent : "transparent", color: on ? COLORS.onAccent : COLORS.text,
               boxShadow: on ? "0 1px 4px rgba(0,0,0,0.35)" : "none", transition: "background 140ms ease, color 140ms ease" }}>
