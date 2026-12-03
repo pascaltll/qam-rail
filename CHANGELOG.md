@@ -1,6 +1,7 @@
 # Cambios
 
 ## dev.187
+- **«Añadir a Steam» creaba accesos duplicados.** Buscaba el acceso ya creado en la colección de juegos locales, que no incluye los accesos no-Steam: el botón no desaparecía y cada toque creaba otro (había 3 «MiniTube Dev» en «Otros»). Ahora pregunta a Steam por el appid guardado y busca por nombre entre todas las apps (`knownShortcuts`, probado). Abrir la app no cambia (sigue usando su lanzador). Los 3 duplicados se quitaron de la biblioteca a petición del usuario.
 - `qamctl.py plugins` marca los plugins ocultos en Decky con «(oculto)».
 
 ## dev.186
