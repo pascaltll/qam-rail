@@ -1,5 +1,9 @@
 # Cambios
 
+## dev.185
+- **Los plugins ocultos en Decky ya no salen en el cajón (`decky.ts`).** Lo que se marca como oculto en Ajustes de Decky › Plugins (`hiddenPlugins`) seguía en nuestra lista de plugins (Bazzite Buddy, Decky Sunshine). Ahora se quitan; si uno oculto está anclado al riel, se sigue pudiendo abrir.
+- **Tras desinstalar o instalar una app, el cajón se refresca al momento (`QamAppsCard.tsx`).** Guardaba la lista 60 s y la app quitada seguía ahí (visto con GameFix Dev).
+
 ## dev.184
 - **Instalar una app ya no parece colgado (`QamAppsCard.tsx`).** Con una app que trae su propio instalador, QAM pregunta «¿Instalar…?» antes de ejecutarlo, pero seguía mostrando «Instalando…» girando y el foco del mando se quedaba en «.zip»: parecía atascado (visto al instalar MiniTube Dev). Ahora la barra se oculta mientras espera y el foco va a «Instalar». Sin confirmar en la Ally.
 
