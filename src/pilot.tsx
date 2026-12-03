@@ -192,7 +192,7 @@ export function startPilot(doc: Document, hooks: PilotHooks): () => void {
   const onPress = (): boolean => {
     if (!featureOn("dobleQam")) return false;
     const p = presses.press(Date.now());
-    if (p.kind === "single" && Number.isFinite(p.gap) && p.gap < 1500) hooks.log(`QAM: pulsación a +${Math.round(p.gap)} ms de la anterior`);
+    if (p.kind === "single" && Number.isFinite(p.gap) && p.gap < 2500) crumb(`QAM: pulsación a +${Math.round(p.gap)} ms`);   // para afinar la ventana del doble
     if (p.kind !== "double") return false;
     goSteamHome(p.gap);
     return true;

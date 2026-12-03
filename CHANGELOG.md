@@ -1,5 +1,8 @@
 # Cambios
 
+## dev.179
+- **Doble QAM más fácil (`src/doublePress.ts`).** Ventana de 500 → 850 ms: en la Ally, con el panel abriéndose, la segunda pulsación llegaba a 0,5–1 s y solo 1 de 4 dobles entraba (migas del 3-dic, 22:15). Cada pulsación suelta deja una miga «QAM: pulsación a +N ms» para afinarlo. Sin confirmar en la Ally.
+
 ## dev.178
 - **Colección «Forgeinator» automática (`src/collection.ts`).** Cada juego que Forgeinator añade a Steam (o que ya estaba y vuelve a pedir) entra en la colección de Steam «Forgeinator», creada si falta. «Añadir todos» se guarda de una vez (cola de 1,2 s). Con TabMaster: pestaña con filtro *Colección: Forgeinator*. El enlace acepta `collection` (vacío = ninguna); sin el campo, «Forgeinator». Sin confirmar en la Ally.
 - **Doble pulsación del botón QAM → inicio de Steam (`src/doublePress.ts`, `pilot.tsx`).** Dos pulsos en menos de 0,5 s cierran el panel (el propio o el de Steam), apartan las apps de escritorio (como «Volver a Steam») y van a la biblioteca; las apps siguen abiertas. Los ecos de un mismo pulso (<120 ms) no cuentan. Se apaga en Más › Aislar funciones («Doble QAM: ir a Steam»). Se registra el intervalo entre pulsaciones para ajustar los tiempos. Sin confirmar en la Ally.

@@ -8,6 +8,14 @@ describe("doble QAM", () => {
     expect(d.press(1010).kind).toBe("repeat");      // OpenSideMenu + ToggleSideMenu del mismo pulso
     expect(d.press(1300).kind).toBe("double");
   });
+  it("por defecto entra un doble a 0,8 s (medido en la Ally) pero no a 0,9 s", () => {
+    const d = doublePress();
+    d.press(0);
+    expect(d.press(800).kind).toBe("double");
+    const e = doublePress();
+    e.press(0);
+    expect(e.press(900).kind).toBe("single");
+  });
   it("lentos son dos pulsos sueltos; tras un doble, el siguiente empieza de cero", () => {
     const d = doublePress(120, 500);
     expect(d.press(0).kind).toBe("single");

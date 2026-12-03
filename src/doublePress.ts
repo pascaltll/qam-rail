@@ -4,7 +4,9 @@
 export type PressKind = "repeat" | "single" | "double";
 
 /** Puro (probado). `press(now)` dice si es eco del mismo pulso, un pulso suelto o el segundo de una doble pulsación. */
-export function doublePress(dedupeMs = 120, windowMs = 500) {
+// dev.179: 500 → 850 ms. Medido en la Ally (3-dic): al abrirse el panel, la segunda pulsación llega a MenuStore 0,5–1 s después; solo 1 de 4 dobles entraba.
+export const DOUBLE_WINDOW_MS = 850;
+export function doublePress(dedupeMs = 120, windowMs = DOUBLE_WINDOW_MS) {
   let last = -Infinity;   // último pulso real
   let armed = false;      // el último pulso puede ser el primero de un doble
   return {
