@@ -157,7 +157,7 @@ export default definePlugin(() => {
       case "pestana": { const u = await open(); if (!u) return { ok: false, msg: "QAM sin abrir" }; u.appsTab(arg); return { ok: true, msg: `Apps › ${arg}` }; }
       case "plugin": { const u = await open(); if (!u) return { ok: false, msg: "QAM sin abrir" }; const ok = u.openPlugin(arg); return { ok, msg: ok ? `plugin ${arg} abierto` : `no encuentro el plugin «${arg}»` }; }
       case "cerrar-columna": { const u = ui(); u?.closeColumn(); return { ok: !!u, msg: u ? "columna cerrada" : "QAM sin abrir" }; }
-      case "plugins": return { ok: true, msg: hostablePlugins(true).map((p) => p.name).join(", ") };
+      case "plugins": { const shown = new Set(hostablePlugins().map((p) => p.name)); return { ok: true, msg: hostablePlugins(true).map((p) => shown.has(p.name) ? p.name : `${p.name} (oculto)`).join(", ") }; }
       case "estado": { const u = ui(); return { ok: true, msg: u ? `abierto · sección ${u.current()}` : "cerrado" }; }
       default: return { ok: verb === "ayuda", msg: "Órdenes: " + CMD_HELP.join(" · ") };
     }

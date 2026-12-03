@@ -1,5 +1,8 @@
 # Cambios
 
+## dev.187
+- `qamctl.py plugins` marca los plugins ocultos en Decky con «(oculto)».
+
 ## dev.186
 - **Órdenes directas para depurar y automatizar.** `await __qamRail.cmd("plugin GameFix")` (también `abrir`, `cerrar`, `seccion apps`, `pestana plugins`, `cerrar-columna`, `plugins`, `estado`, `ayuda`) y desde la terminal `scripts/qamctl.py plugin GameFix , captura` (va también en el zip del plugin). Abren el QAM si hace falta y esperan a que esté listo.
 
