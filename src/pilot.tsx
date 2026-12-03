@@ -4,6 +4,7 @@ import { calmLeft, calmReason, calmUsesSteamQam, featureOn, inCalm } from "./cal
 import { runningGame } from "./game";
 import { crumb } from "./crumbs";
 import { ModalRoot, Navigation, Router, showModal } from "@decky/ui";
+import { addEventListener, callable, removeEventListener } from "@decky/api";
 import { useCallback, useEffect, type FC } from "react";
 
 import type { Settings } from "./backend";
@@ -179,9 +180,24 @@ export function startPilot(doc: Document, hooks: PilotHooks): () => void {
   let patch: MenuPatch | null = null;
   // dev.178: doble pulsación → inicio de Steam. Cierra el panel (propio o de Steam), aparta las apps de escritorio y va a la biblioteca.
   const presses = doublePress();
-  const goSteamHome = (gap: number) => {
-    hooks.log(`doble QAM (+${Math.round(gap)} ms): al inicio de Steam`);
-    crumb(`doble QAM: inicio de Steam (+${Math.round(gap)} ms)`);
+  // dev.180: el backend lee el botón del mando (tiempos reales) y avisa con «qam_double». Steam manda después el QAM retrasado:
+  // durante SUPPRESS_MS esas pulsaciones se tragan (si no, el panel se abría encima del inicio).
+  const SUPPRESS_MS = 1800;
+  let suppressUntil = 0;
+  let padDouble = false;
+  const rumble = callable<[ms?: number], boolean>("qam_rumble");
+  void callable<[], { pads: number }>("qam_double_status")().then((s) => { padDouble = (s?.pads ?? 0) > 0; hooks.log(`doble QAM: ${padDouble ? `del mando (${s.pads})` : "por MenuStore"}`); }, () => undefined);
+  const onPadDouble = () => {
+    padDouble = true;
+    if (!featureOn("dobleQam")) return;
+    void rumble(120).catch(() => false);
+    suppressUntil = Date.now() + SUPPRESS_MS;
+    goSteamHome("mando");
+  };
+  addEventListener("qam_double", onPadDouble);
+  const goSteamHome = (how: string) => {
+    hooks.log(`doble QAM (${how}): al inicio de Steam`);
+    crumb(`doble QAM: inicio de Steam (${how})`);
     markCloseReason("doble QAM");
     if (modal !== null) closeOwn();
     hideNative(false);
@@ -190,11 +206,17 @@ export function startPilot(doc: Document, hooks: PilotHooks): () => void {
     window.setTimeout(() => { try { Navigation.Navigate("/library/home"); } catch (e) { hooks.log(`doble QAM: ${String(e)}`); } }, 120);
   };
   const onPress = (): boolean => {
-    if (!featureOn("dobleQam")) return false;
+    if (Date.now() < suppressUntil) {                       // QAM retrasado de la doble pulsación: no se abre nada
+      if (modal !== null) closeOwn();
+      return true;
+    }
+    if (!featureOn("dobleQam") || padDouble) return false;   // con el mando, la doble la detecta el backend
     const p = presses.press(Date.now());
     if (p.kind === "single" && Number.isFinite(p.gap) && p.gap < 2500) crumb(`QAM: pulsación a +${Math.round(p.gap)} ms`);   // para afinar la ventana del doble
     if (p.kind !== "double") return false;
-    goSteamHome(p.gap);
+    void rumble(120).catch(() => false);
+    suppressUntil = Date.now() + SUPPRESS_MS;
+    goSteamHome(`+${Math.round(p.gap)} ms`);
     return true;
   };
   try {
@@ -288,6 +310,7 @@ export function startPilot(doc: Document, hooks: PilotHooks): () => void {
   hooks.log("piloto de QAM propio activo");
   return () => {
     window.clearInterval(ghostWatch);
+    try { removeEventListener("qam_double", onPadDouble); } catch { /* ya no estaba */ }
     doc.removeEventListener("visibilitychange", onVis);
     patch?.dispose();
     hideNative(false);
