@@ -21,7 +21,7 @@ EVENT_SIZE = struct.calcsize(EVENT_FMT)
 
 
 class Detector:
-    """Puro (probado). feed(code, val, t) → "double" cuando se completa una doble pulsación, si no None."""
+    """Puro (probado). feed(code, val, t) → "press" en el primer pulso QAM, "double" cuando se completa una doble pulsación, si no None."""
 
     def __init__(self, window: float = 0.6, lone_a: float = 0.35):
         self.window = window          # s entre el inicio del primer pulso y el segundo
@@ -36,7 +36,7 @@ class Detector:
             self.last_press = self.last_release = None
             return "double"
         self.last_press, self.last_release = t, None
-        return None
+        return "press"
 
     def feed(self, code: int, val: int, t: float):
         if code == BTN_MODE:

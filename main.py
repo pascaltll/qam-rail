@@ -242,7 +242,10 @@ class Plugin:
                     pass
                 return
             for code, val, t in qam_dblqam.decode(data):
-                if det.feed(code, val, t) == "double" and time.time() - self._dbl_last > 1.0:
+                kind = det.feed(code, val, t)
+                if kind == "press":                          # dev.181: la interfaz bloquea la «A» suelta que puede venir detrás
+                    asyncio.ensure_future(decky.emit("qam_press"))
+                if kind == "double" and time.time() - self._dbl_last > 1.0:
                     self._dbl_last = time.time()
                     self._dbl_pad = path
                     decky.logger.info(f"doble QAM (mando {os.path.basename(path)})")

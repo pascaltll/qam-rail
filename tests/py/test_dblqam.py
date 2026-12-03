@@ -32,6 +32,11 @@ def test_la_a_normal_no_cuenta():
     assert run([(316, 1, 0.0), (316, 0, 0.1), (316, 1, 0.3), (304, 1, 0.35)]) == []   # botón Guía solo, no es QAM
 
 
+def test_primer_pulso_avisa():
+    d = q.Detector()
+    assert [d.feed(c, v, t) for c, v, t in REAL[:5]] == [None, "press", None, None, "double"]
+
+
 def test_find_pads():
     txt = ('I: Bus=0003\nN: Name="Microsoft X-Box One Elite 2 pad"\nH: Handlers=kbd event16 js1\nB: KEY=7cdb000000000000 0 0 0 0\n\n'
            'I: Bus=0011\nN: Name="AT Translated Set 2 keyboard"\nH: Handlers=sysrq kbd leds event2\nB: KEY=402000000 3803078f800d001 feffffdfffefffff fffffffffffffffe\n')

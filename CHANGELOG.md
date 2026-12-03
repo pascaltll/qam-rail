@@ -1,5 +1,8 @@
 # Cambios
 
+## dev.181
+- **La doble pulsación del QAM lanzaba el juego del inicio (`pilot.tsx`, `qam_dblqam.py`).** Causa: la segunda pulsación llega a Steam como una «A» suelta (InputPlumber: QAM = Guía + A); con el inicio de Steam delante, esa A abría el juego enfocado (3-dic 22:37:15, TMNT Cowabunga). Ahora el backend avisa de cada pulsación del QAM («qam_press») y la interfaz se traga la A (evento `vgp_onbuttondown` en captura sobre la ventana principal) durante 1 s, y 1,5 s tras la doble. Steam reparte los botones como eventos DOM que pasan por la ventana (comprobado en su código). Sin confirmar en la Ally.
+
 ## dev.180
 - **Doble QAM leído del mando, con vibración (`py_modules/qam_dblqam.py`).** Causa de que fallara: en la Ally, InputPlumber manda el botón QAM como Guía + A, y en una doble pulsación rápida (~300 ms) la segunda sale a menudo solo como «A»; además Steam retrasa el QAM (combinaciones) y desde MenuStore los pulsos se veían a 0,9–1,2 s. Ahora el backend lee el mando virtual (BTN_MODE+BTN_SOUTH) con sus tiempos reales: doble = segundo pulso en 0,6 s (o la «A» suelta hasta 0,35 s tras soltar). El mando vibra 120 ms (FF_RUMBLE, probado en la Ally) y se va al inicio de Steam; el QAM retrasado que Steam manda después se ignora 1,8 s para que el panel no se abra encima. Sin mando compatible, sigue la detección por MenuStore (también con vibración). Detector probado con la grabación real.
 

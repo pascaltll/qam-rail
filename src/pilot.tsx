@@ -190,11 +190,36 @@ export function startPilot(doc: Document, hooks: PilotHooks): () => void {
   const onPadDouble = () => {
     padDouble = true;
     if (!featureOn("dobleQam")) return;
+    blockA(1500);
     void rumble(120).catch(() => false);
     suppressUntil = Date.now() + SUPPRESS_MS;
     goSteamHome("mando");
   };
   addEventListener("qam_double", onPadDouble);
+  // dev.181: la segunda pulsación del QAM llega a Steam como una «A» suelta (InputPlumber: QAM = Guía + A). Con el inicio de Steam
+  // delante, esa A lanzaba el juego enfocado (3-dic, 22:37:15, TMNT). Tras cada pulsación del QAM se tragan las A de la interfaz un momento.
+  const mainWin = (): Window | null => {
+    try { return (Router as unknown as { WindowStore?: { GamepadUIMainWindowInstance?: { BrowserWindow?: Window } } }).WindowStore?.GamepadUIMainWindowInstance?.BrowserWindow ?? null; } catch { return null; }
+  };
+  const A_BUTTON = 1;      // GamepadButton.OK
+  let swallowUntil = 0;
+  let swallowWin: Window | null = null;
+  const swallowA = (e: Event) => {
+    if (Date.now() > swallowUntil) return;
+    if ((e as CustomEvent<{ button?: number }>).detail?.button !== A_BUTTON) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    crumb("doble QAM: «A» suelta bloqueada");
+  };
+  const blockA = (ms: number) => {
+    swallowUntil = Math.max(swallowUntil, Date.now() + ms);
+    const w = mainWin();
+    if (!w || w === swallowWin) return;
+    try { swallowWin?.removeEventListener("vgp_onbuttondown", swallowA, true); } catch { /* nada */ }
+    try { w.addEventListener("vgp_onbuttondown", swallowA, true); swallowWin = w; } catch { /* sin ventana: nada que bloquear */ }
+  };
+  const onPadPress = () => { if (featureOn("dobleQam")) blockA(1000); };
+  addEventListener("qam_press", onPadPress);
   const goSteamHome = (how: string) => {
     hooks.log(`doble QAM (${how}): al inicio de Steam`);
     crumb(`doble QAM: inicio de Steam (${how})`);
@@ -311,6 +336,8 @@ export function startPilot(doc: Document, hooks: PilotHooks): () => void {
   return () => {
     window.clearInterval(ghostWatch);
     try { removeEventListener("qam_double", onPadDouble); } catch { /* ya no estaba */ }
+    try { removeEventListener("qam_press", onPadPress); } catch { /* ya no estaba */ }
+    try { swallowWin?.removeEventListener("vgp_onbuttondown", swallowA, true); } catch { /* nada */ }
     doc.removeEventListener("visibilitychange", onVis);
     patch?.dispose();
     hideNative(false);
