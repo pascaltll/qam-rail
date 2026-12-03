@@ -2,6 +2,12 @@
 
 Estado al pasar el trabajo del chat de claude.ai a Claude Code en la propia Ally. Léelo junto con `CLAUDE.md`.
 
+## 3-dic: dev.178
+- Colección «Forgeinator» automática al añadir juegos (`src/collection.ts`); TabMaster 2.15.1 instalado para las pestañas.
+- Doble QAM → inicio de Steam (`src/doublePress.ts`): calibrar los tiempos con las líneas «QAM: pulsación a +N ms» del registro.
+- Buscador en la tienda de Decky de QAM (`searchStore`).
+- Incidente 21:30: el panel propio quedó abierto y atascado tras 29 «Añadir a Steam» seguidos; se cerró con `__qamRailCloseModal()`. Causa sin confirmar.
+
 ## Dónde estamos
 - Versión instalada y probada en el equipo: **0.54.0-dev.104** (rama `dev`, `acc9bcf` o posterior).
 - Autoprueba del navegador (dev.104): **52 de 54 pasos bien**. Ya no aparecen las «interferencias» de dev.96. El paso nuevo «suavidad del desplazamiento» da: 141 eventos en 1176 ms (120/s), salto máximo 6 px, parón máximo 16 ms → el scroll con el dedo es fino a nivel de eventos.
