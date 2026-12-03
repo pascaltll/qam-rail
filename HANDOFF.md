@@ -2,6 +2,9 @@
 
 Estado al pasar el trabajo del chat de claude.ai a Claude Code en la propia Ally. Léelo junto con `CLAUDE.md`.
 
+## 3-dic: estable 0.55.0 (dev.177–183)
+- Doble QAM confirmado en la Ally (dev.182): vibración al instante, A suelta bloqueada. dev.183 (confirmar con la Guía, medida «vibración a N ms») sin confirmar.
+
 ## 3-dic: dev.178
 - Colección «Forgeinator» automática al añadir juegos (`src/collection.ts`); TabMaster 2.15.1 instalado para las pestañas.
 - Doble QAM → inicio de Steam (`src/doublePress.ts`): calibrar los tiempos con las líneas «QAM: pulsación a +N ms» del registro.
