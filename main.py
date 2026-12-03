@@ -70,6 +70,10 @@ try:
 except Exception:  # noqa: BLE001
     qam_link = None
 try:
+    import qam_dblqam
+except Exception:  # noqa: BLE001
+    qam_dblqam = None
+try:
     import qam_channel
 except ImportError:
     qam_channel = None
@@ -168,6 +172,8 @@ class Plugin:
             if qam_cursor is not None and qam_pad is not None:
                 self._spawn(self._cursor_loop())
             self._spawn(self._boost_loop())
+            if qam_dblqam is not None and (qam_channel is None or _active() == _me()):
+                self._spawn(self._dblqam_loop())
         except Exception as exc:  # noqa: BLE001
             decky.logger.error(f"mando: {exc}")
         try:  # enlace con apps (Forgeinator): solo la copia activa abre el socket
@@ -211,6 +217,89 @@ class Plugin:
             return False
         fut.set_result({k: result[k] for k in ("ok", "appid", "created", "launched", "error", "detail") if k in result})
         return True
+
+    async def _dblqam_loop(self) -> None:
+        """dev.180: doble pulsación del QAM leída del mando (qam_dblqam). Avisa a la interfaz con «qam_double»; ella decide (función
+        «Doble QAM») y pide la vibración. Se revisan los mandos cada 30 s (InputPlumber puede recrearlos)."""
+        loop = asyncio.get_running_loop()
+        self._dbl_fds = {}
+        self._dbl_last = 0.0
+
+        def on_read(fd: int) -> None:
+            path, det = self._dbl_fds.get(fd, (None, None))
+            try:
+                data = os.read(fd, qam_dblqam.EVENT_SIZE * 64)
+            except BlockingIOError:
+                return
+            except OSError:
+                data = b""
+            if not data:                                     # el mando desapareció
+                loop.remove_reader(fd)
+                self._dbl_fds.pop(fd, None)
+                try:
+                    os.close(fd)
+                except OSError:
+                    pass
+                return
+            for code, val, t in qam_dblqam.decode(data):
+                kind = det.feed(code, val, t)
+                lag_ms = (time.time() - t) * 1000          # dev.183: de la pulsación (hora del núcleo) a ahora
+                if kind == "press":                          # dev.181: la interfaz bloquea la «A» suelta que puede venir detrás
+                    asyncio.ensure_future(decky.emit("qam_press"))
+                if kind == "double" and time.time() - self._dbl_last > 1.0:
+                    self._dbl_last = time.time()
+                    self._dbl_pad = path
+                    if getattr(self, "_dbl_on", True):           # dev.182: vibra aquí mismo, sin ir y volver a la interfaz (se notaba tarde)
+                        self._dbl_rumble(path, 120)
+                        decky.logger.info(f"doble QAM: vibración a {lag_ms + (time.time() - self._dbl_last) * 1000:.1f} ms de la pulsación")
+                    decky.logger.info(f"doble QAM (mando {os.path.basename(path)})")
+                    asyncio.ensure_future(decky.emit("qam_double"))
+
+        while True:
+            try:
+                with open("/proc/bus/input/devices", encoding="utf-8", errors="replace") as fh:
+                    pads = qam_dblqam.find_pads(fh.read())
+                have = {p for p, _d in self._dbl_fds.values()}
+                for p in pads:
+                    if p in have:
+                        continue
+                    try:
+                        fd = os.open(p, os.O_RDONLY | os.O_NONBLOCK)
+                    except OSError:
+                        continue
+                    self._dbl_fds[fd] = (p, qam_dblqam.Detector())
+                    loop.add_reader(fd, on_read, fd)
+                    decky.logger.info(f"doble QAM: escuchando {p}")
+            except Exception as exc:  # noqa: BLE001
+                decky.logger.error(f"doble QAM: {exc}")
+            await asyncio.sleep(30)
+
+    def _dbl_rumble(self, path, ms: int) -> bool:
+        fd = qam_dblqam.rumble_start(path, ms) if (qam_dblqam is not None and path) else None
+        if fd is None:
+            return False
+        asyncio.get_running_loop().call_later(ms / 1000 + 0.05, os.close, fd)
+        return True
+
+    async def qam_double_config(self, on: bool) -> bool:
+        """dev.182: la interfaz dice si la función «Doble QAM» está encendida (si no, no se vibra)."""
+        self._dbl_on = bool(on)
+        return self._dbl_on
+
+    async def qam_double_status(self) -> dict:
+        return {"pads": len(getattr(self, "_dbl_fds", {}) or {})}
+
+    async def qam_rumble(self, ms: int = 120) -> bool:
+        """Vibración corta en el mando donde se vio la doble pulsación (o en el primero que se escucha)."""
+        if qam_dblqam is None:
+            return False
+        path = getattr(self, "_dbl_pad", None) or next((p for p, _d in getattr(self, "_dbl_fds", {}).values()), None)
+        return self._dbl_rumble(path, max(40, min(400, int(ms))))
+
+    async def link_log(self, msg: str) -> None:
+        """dev.178: una línea del enlace en el registro (p. ej. «colección «Forgeinator»: 3 nuevo(s)»)."""
+        if isinstance(msg, str):
+            decky.logger.info(f"enlace: {msg[:300]}")
 
     async def _unload(self):
         if getattr(self, "_link_server", None):

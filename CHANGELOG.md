@@ -1,5 +1,33 @@
 # Cambios
 
+## 0.55.0 (3-dic): estable
+Trae dev.177 a dev.183: «Añadir a Steam» sin duplicados, colección «Forgeinator» automática (para TabMaster), doble pulsación del QAM → inicio de Steam con vibración (leída del mando; la «A» suelta se bloquea), buscador en la tienda de Decky.
+Confirmado en la Ally: sin duplicados, colección con 28 juegos, doble QAM con vibración al instante y sin lanzar juegos (dev.182). Sin confirmar: la confirmación adelantada con la Guía (dev.183).
+
+## dev.183
+- **Doble QAM ~80 ms antes (`qam_dblqam.py`).** Si el segundo pulso llega entero (Guía + A), se confirma al llegar la Guía, sin esperar a su A. Si llega solo como A, como antes.
+- **Medida de la vibración en el registro (`main.py`).** «doble QAM: vibración a N ms de la pulsación»: desde la hora que el núcleo pone al evento del mando hasta la orden de vibrar (no incluye el arranque físico del motor). Comprobado en la Ally (dev.182): vibra al instante, la A suelta se bloquea y no se lanza ningún juego.
+
+## dev.182
+- **Vibración al instante en la doble pulsación del QAM (`main.py`).** Antes el backend avisaba a la interfaz y esta pedía la vibración de vuelta: con el panel abriéndose se notaba tarde. Ahora vibra el backend en cuanto la detecta; la interfaz solo le dice si «Doble QAM» está encendida (`qam_double_config`). Comprobado en la Ally (dev.181): la «A» suelta se bloqueó en las 4 dobles y no se lanzó ningún juego.
+
+## dev.181
+- **La doble pulsación del QAM lanzaba el juego del inicio (`pilot.tsx`, `qam_dblqam.py`).** Causa: la segunda pulsación llega a Steam como una «A» suelta (InputPlumber: QAM = Guía + A); con el inicio de Steam delante, esa A abría el juego enfocado (3-dic 22:37:15, TMNT Cowabunga). Ahora el backend avisa de cada pulsación del QAM («qam_press») y la interfaz se traga la A (evento `vgp_onbuttondown` en captura sobre la ventana principal) durante 1 s, y 1,5 s tras la doble. Steam reparte los botones como eventos DOM que pasan por la ventana (comprobado en su código). Sin confirmar en la Ally.
+
+## dev.180
+- **Doble QAM leído del mando, con vibración (`py_modules/qam_dblqam.py`).** Causa de que fallara: en la Ally, InputPlumber manda el botón QAM como Guía + A, y en una doble pulsación rápida (~300 ms) la segunda sale a menudo solo como «A»; además Steam retrasa el QAM (combinaciones) y desde MenuStore los pulsos se veían a 0,9–1,2 s. Ahora el backend lee el mando virtual (BTN_MODE+BTN_SOUTH) con sus tiempos reales: doble = segundo pulso en 0,6 s (o la «A» suelta hasta 0,35 s tras soltar). El mando vibra 120 ms (FF_RUMBLE, probado en la Ally) y se va al inicio de Steam; el QAM retrasado que Steam manda después se ignora 1,8 s para que el panel no se abra encima. Sin mando compatible, sigue la detección por MenuStore (también con vibración). Detector probado con la grabación real.
+
+## dev.179
+- **Doble QAM más fácil (`src/doublePress.ts`).** Ventana de 500 → 850 ms: en la Ally, con el panel abriéndose, la segunda pulsación llegaba a 0,5–1 s y solo 1 de 4 dobles entraba (migas del 3-dic, 22:15). Cada pulsación suelta deja una miga «QAM: pulsación a +N ms» para afinarlo. Sin confirmar en la Ally.
+
+## dev.178
+- **Colección «Forgeinator» automática (`src/collection.ts`).** Cada juego que Forgeinator añade a Steam (o que ya estaba y vuelve a pedir) entra en la colección de Steam «Forgeinator», creada si falta. «Añadir todos» se guarda de una vez (cola de 1,2 s). Con TabMaster: pestaña con filtro *Colección: Forgeinator*. El enlace acepta `collection` (vacío = ninguna); sin el campo, «Forgeinator». Sin confirmar en la Ally.
+- **Doble pulsación del botón QAM → inicio de Steam (`src/doublePress.ts`, `pilot.tsx`).** Dos pulsos en menos de 0,5 s cierran el panel (el propio o el de Steam), apartan las apps de escritorio (como «Volver a Steam») y van a la biblioteca; las apps siguen abiertas. Los ecos de un mismo pulso (<120 ms) no cuentan. Se apaga en Más › Aislar funciones («Doble QAM: ir a Steam»). Se registra el intervalo entre pulsaciones para ajustar los tiempos. Sin confirmar en la Ally.
+- **Buscador en la tienda de Decky de QAM (`searchStore`).** Busca en nombre, autor, descripción y etiquetas, sin distinguir mayúsculas ni acentos; primero lo que coincide en el nombre.
+
+## dev.177
+- **«Añadir a Steam» de Forgeinator duplicaba los juegos (`src/link.ts`).** Para saber si el atajo ya existía se miraba la colección de juegos locales, que en la Ally no trae ningún atajo no-Steam (0 de 71): nunca se encontraba y se creaba otro. Ahora se buscan en `appStore.allApps`; el existente recibe la carátula nueva en vez de crear un duplicado. Sin confirmar en la Ally.
+
 ## 0.54.4 (30-nov): estable
 Trae dev.171 a dev.176: vigilante de Decky (`scripts/guardia.sh instalar`), columna de música con pistas, álbumes y favoritas.
 Confirmado en la Ally: columna, cruceta y diseño. Sin confirmar: el salto entre favoritas y la recuperación de Decky al volver del escritorio.

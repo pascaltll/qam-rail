@@ -4,7 +4,7 @@ vi.mock("@decky/api", () => ({ callable: () => vi.fn(async () => null) }));
 vi.mock("@decky/ui", () => ({ findModuleExport: () => undefined, getGamepadNavigationTrees: () => [] }));
 vi.mock("../src/panelBridge", () => ({ callPanel: vi.fn(), rpc: { state: vi.fn() } }));
 
-import { afterCalm, extendCalm, featureOn, featuresOff, inCalm, resetCalmForTest, setAllFeatures, setFeature, startCalm } from "../src/calm";
+import { FEATURES, afterCalm, extendCalm, featureOn, featuresOff, inCalm, resetCalmForTest, setAllFeatures, setFeature, startCalm } from "../src/calm";
 import { racing, raceAction, shouldAutoPause } from "../src/music";
 import { audioGone, type BzState } from "../src/network";
 
@@ -40,7 +40,7 @@ describe("aislar funciones", () => {
     setFeature("temaEco", false);
     expect(featureOn("temaEco")).toBe(false);
     setAllFeatures(false);
-    expect(featuresOff().length).toBe(6);
+    expect(featuresOff().length).toBe(FEATURES.length);
     setAllFeatures(true);
     expect(featuresOff()).toEqual(["salida"]);
   });

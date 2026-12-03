@@ -1,9 +1,10 @@
 import { bootInfo, bootReady, missingForReady } from "./boot";
 import { noteRunningGame } from "./gameWatch";
-import { calmLeft, calmReason, calmUsesSteamQam, featureOn, inCalm } from "./calm";
+import { calmLeft, calmReason, calmUsesSteamQam, featureOn, inCalm, onFeaturesChange } from "./calm";
 import { runningGame } from "./game";
 import { crumb } from "./crumbs";
 import { ModalRoot, Navigation, Router, showModal } from "@decky/ui";
+import { addEventListener, callable, removeEventListener } from "@decky/api";
 import { useCallback, useEffect, type FC } from "react";
 
 import type { Settings } from "./backend";
@@ -14,7 +15,8 @@ import { dockRight } from "./ui";
 import { BYPASS_MS, decide } from "./pilotLogic";
 import { guardNavigation } from "./navGuard";
 import { markClosed, markCloseReason, markOpenStart } from "./perfLog";
-import { desktopOverlay, qamEvent } from "./qamDesktop";
+import { backToSteam, desktopOverlay, qamEvent } from "./qamDesktop";
+import { doublePress } from "./doublePress";
 import { yieldToPanel } from "./bigKeyboard";
 import { watchErrors } from "./errorWatch";
 import { dismissKeyboard, inputFocused } from "./keyboard";
@@ -176,6 +178,75 @@ export function startPilot(doc: Document, hooks: PilotHooks): () => void {
   // Un fallo aqui nunca debe impedir que el piloto arranque: queda la via de respaldo por visibilidad.
   let lastHandled = 0;
   let patch: MenuPatch | null = null;
+  // dev.178: doble pulsación → inicio de Steam. Cierra el panel (propio o de Steam), aparta las apps de escritorio y va a la biblioteca.
+  const presses = doublePress();
+  // dev.180: el backend lee el botón del mando (tiempos reales) y avisa con «qam_double». Steam manda después el QAM retrasado:
+  // durante SUPPRESS_MS esas pulsaciones se tragan (si no, el panel se abría encima del inicio).
+  const SUPPRESS_MS = 1800;
+  let suppressUntil = 0;
+  let padDouble = false;
+  const rumble = callable<[ms?: number], boolean>("qam_rumble");
+  void callable<[], { pads: number }>("qam_double_status")().then((s) => { padDouble = (s?.pads ?? 0) > 0; hooks.log(`doble QAM: ${padDouble ? `del mando (${s.pads})` : "por MenuStore"}`); }, () => undefined);
+  const onPadDouble = () => {
+    padDouble = true;
+    if (!featureOn("dobleQam")) return;
+    blockA(1500);                                            // la vibración ya la hizo el backend al detectarla
+    suppressUntil = Date.now() + SUPPRESS_MS;
+    goSteamHome("mando");
+  };
+  addEventListener("qam_double", onPadDouble);
+  const dblConfig = callable<[on: boolean], boolean>("qam_double_config");
+  const sendDblConfig = () => { void dblConfig(featureOn("dobleQam")).catch(() => false); };
+  sendDblConfig();
+  const offFeat = onFeaturesChange(sendDblConfig);
+  // dev.181: la segunda pulsación del QAM llega a Steam como una «A» suelta (InputPlumber: QAM = Guía + A). Con el inicio de Steam
+  // delante, esa A lanzaba el juego enfocado (3-dic, 22:37:15, TMNT). Tras cada pulsación del QAM se tragan las A de la interfaz un momento.
+  const mainWin = (): Window | null => {
+    try { return (Router as unknown as { WindowStore?: { GamepadUIMainWindowInstance?: { BrowserWindow?: Window } } }).WindowStore?.GamepadUIMainWindowInstance?.BrowserWindow ?? null; } catch { return null; }
+  };
+  const A_BUTTON = 1;      // GamepadButton.OK
+  let swallowUntil = 0;
+  let swallowWin: Window | null = null;
+  const swallowA = (e: Event) => {
+    if (Date.now() > swallowUntil) return;
+    if ((e as CustomEvent<{ button?: number }>).detail?.button !== A_BUTTON) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    crumb("doble QAM: «A» suelta bloqueada");
+  };
+  const blockA = (ms: number) => {
+    swallowUntil = Math.max(swallowUntil, Date.now() + ms);
+    const w = mainWin();
+    if (!w || w === swallowWin) return;
+    try { swallowWin?.removeEventListener("vgp_onbuttondown", swallowA, true); } catch { /* nada */ }
+    try { w.addEventListener("vgp_onbuttondown", swallowA, true); swallowWin = w; } catch { /* sin ventana: nada que bloquear */ }
+  };
+  const onPadPress = () => { if (featureOn("dobleQam")) blockA(1000); };
+  addEventListener("qam_press", onPadPress);
+  const goSteamHome = (how: string) => {
+    hooks.log(`doble QAM (${how}): al inicio de Steam`);
+    crumb(`doble QAM: inicio de Steam (${how})`);
+    markCloseReason("doble QAM");
+    if (modal !== null) closeOwn();
+    hideNative(false);
+    try { Navigation.CloseSideMenus(); } catch { /* nada */ }
+    void backToSteam().catch(() => undefined);
+    window.setTimeout(() => { try { Navigation.Navigate("/library/home"); } catch (e) { hooks.log(`doble QAM: ${String(e)}`); } }, 120);
+  };
+  const onPress = (): boolean => {
+    if (Date.now() < suppressUntil) {                       // QAM retrasado de la doble pulsación: no se abre nada
+      if (modal !== null) closeOwn();
+      return true;
+    }
+    if (!featureOn("dobleQam") || padDouble) return false;   // con el mando, la doble la detecta el backend
+    const p = presses.press(Date.now());
+    if (p.kind === "single" && Number.isFinite(p.gap) && p.gap < 2500) crumb(`QAM: pulsación a +${Math.round(p.gap)} ms`);   // para afinar la ventana del doble
+    if (p.kind !== "double") return false;
+    void rumble(120).catch(() => false);
+    suppressUntil = Date.now() + SUPPRESS_MS;
+    goSteamHome(`+${Math.round(p.gap)} ms`);
+    return true;
+  };
   try {
     patch = patchMenus(
       () => {
@@ -199,6 +270,7 @@ export function startPilot(doc: Document, hooks: PilotHooks): () => void {
         return broken || Date.now() < bypassUntil || (modal === null && doc.visibilityState === "visible");
       },
       hooks.log,
+      onPress,
     );
   } catch (e) {
     hooks.log(`intercepcion de MenuStore fallo: ${String(e)}`);
@@ -266,6 +338,10 @@ export function startPilot(doc: Document, hooks: PilotHooks): () => void {
   hooks.log("piloto de QAM propio activo");
   return () => {
     window.clearInterval(ghostWatch);
+    try { removeEventListener("qam_double", onPadDouble); } catch { /* ya no estaba */ }
+    try { removeEventListener("qam_press", onPadPress); } catch { /* ya no estaba */ }
+    try { offFeat(); } catch { /* nada */ }
+    try { swallowWin?.removeEventListener("vgp_onbuttondown", swallowA, true); } catch { /* nada */ }
     doc.removeEventListener("visibilitychange", onVis);
     patch?.dispose();
     hideNative(false);

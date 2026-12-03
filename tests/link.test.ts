@@ -1,7 +1,7 @@
 // Enlace con apps: reutiliza el atajo que ya hay o crea uno, y lanza por su gameid.
 import { describe, expect, it, vi } from "vitest";
 vi.mock("@decky/api", () => ({ callable: () => vi.fn(async () => true), addEventListener: vi.fn(), removeEventListener: vi.fn() }));
-vi.mock("../src/apps", () => ({ readApps: (h: { list?: unknown[] }) => h.list ?? [] }));
+vi.mock("../src/apps", async (orig) => ({ ...(await orig<typeof import("../src/apps")>()), readApps: (h: { list?: unknown[] }) => h.list ?? [] }));
 import { existingShortcut, runShortcut, shortcutGameId, type LinkGame } from "../src/link";
 
 const game: LinkGame = { key: "forgeinator:x", name: "Juego", exe: "/h/j.sh", start_dir: "/h", launch_options: "", appid: null, run_delay_ms: 0, art: { portrait: { b64: "AA", type: "png", path: "/h/p.png" } } };
@@ -31,6 +31,14 @@ describe("enlace con apps", () => {
     expect(r).toEqual({ ok: true, appid: 9, created: false, launched: false });
     expect(s.RunGame).not.toHaveBeenCalled();
     expect(s.SetCustomArtworkForApp).toHaveBeenCalledWith(9, "AA", "png", 0);
+  });
+  it("encuentra el atajo en appStore aunque la colección de juegos locales no lo traiga (no duplica)", async () => {
+    const s = steam();
+    const host = { SteamClient: { Apps: s }, list: [{ appid: 7, name: "Otro", isShortcut: false }],
+      appStore: { allApps: [{ appid: 4088799596, app_type: 1073741824, display_name: "Juego" }] } };
+    const r = await runShortcut({ ...game, appid: 4088799596, run: false }, host, (fn) => fn());
+    expect(r).toMatchObject({ ok: true, appid: 4088799596, created: false });
+    expect(s.AddShortcut).not.toHaveBeenCalled();
   });
   it("si ya existe no crea otro; sin Steam lo dice", async () => {
     const s = steam();

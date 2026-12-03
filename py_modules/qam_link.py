@@ -53,6 +53,9 @@ def check_game(raw, home: str) -> dict:
     g["run_delay_ms"] = max(0, min(5000, delay)) if isinstance(delay, int) else 0
     art = raw.get("art") if isinstance(raw.get("art"), dict) else {}
     g["art"] = {k: v for k, v in art.items() if k in ART_KEYS and isinstance(v, str) and os.path.isfile(v) and _inside(v, home)}
+    # dev.178: colección de Steam para el atajo. Sin el campo (Forgeinator 3.35 o anterior): «Forgeinator», la única app que usa el enlace.
+    coll = raw.get("collection", "Forgeinator")
+    g["collection"] = _text(coll, 60).strip() if isinstance(coll, str) else ""
     return g
 
 
