@@ -48,7 +48,9 @@ function setFn(ms: MenuStoreLike, key: keyof MenuStoreLike, fn: unknown): void {
  * `handle` se llama en lugar de abrir el QAM de Steam; `pass()` devuelve true cuando el QAM de Steam debe abrirse de verdad
  * (peticion explicita del usuario o piloto roto).
  */
-export function patchMenus(handle: () => void, pass: () => boolean, log: (m: string) => void): MenuPatch {
+export function patchMenus(handle: () => void, pass: () => boolean, log: (m: string) => void, onPress: () => boolean = () => false): MenuPatch {
+  // dev.178: `onPress` ve CADA pulsación del QAM (pase o no al de Steam); si devuelve true, la pulsación ya se atendió (doble QAM).
+  const seen = (): boolean => { try { return onPress(); } catch { return false; } };
   const patched: string[] = [];
   const errors: string[] = [];
   const stores = findStores();
@@ -61,6 +63,7 @@ export function patchMenus(handle: () => void, pass: () => boolean, log: (m: str
     };
     if (typeof orig.open === "function") {
       attempt("OpenQuickAccessMenu", () => setFn(ms, "OpenQuickAccessMenu", function (this: unknown, ...a: unknown[]) {
+        if (seen()) return undefined;
         if (pass()) return (orig.open as (...x: unknown[]) => unknown).apply(this, a);
         handle();
         return undefined;
@@ -68,12 +71,14 @@ export function patchMenus(handle: () => void, pass: () => boolean, log: (m: str
     }
     if (typeof orig.side === "function") {
       attempt("OpenSideMenu", () => setFn(ms, "OpenSideMenu", function (this: unknown, menu: number, ...a: unknown[]) {
+        if (menu === SIDE_MENU_QAM && seen()) return undefined;
         if (menu === SIDE_MENU_QAM && !pass()) { handle(); return undefined; }
         return (orig.side as (...x: unknown[]) => unknown).apply(this, [menu, ...a]);
       }));
     }
     if (typeof orig.toggle === "function") {
       attempt("ToggleSideMenu", () => setFn(ms, "ToggleSideMenu", function (this: unknown, menu: number, ...a: unknown[]) {
+        if (menu === SIDE_MENU_QAM && seen()) return undefined;
         if (menu === SIDE_MENU_QAM && !pass()) { handle(); return undefined; }
         return (orig.toggle as (...x: unknown[]) => unknown).apply(this, [menu, ...a]);
       }));

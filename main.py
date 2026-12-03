@@ -212,6 +212,11 @@ class Plugin:
         fut.set_result({k: result[k] for k in ("ok", "appid", "created", "launched", "error", "detail") if k in result})
         return True
 
+    async def link_log(self, msg: str) -> None:
+        """dev.178: una línea del enlace en el registro (p. ej. «colección «Forgeinator»: 3 nuevo(s)»)."""
+        if isinstance(msg, str):
+            decky.logger.info(f"enlace: {msg[:300]}")
+
     async def _unload(self):
         if getattr(self, "_link_server", None):
             self._link_server.close()

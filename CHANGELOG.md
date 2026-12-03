@@ -1,5 +1,10 @@
 # Cambios
 
+## dev.178
+- **Colección «Forgeinator» automática (`src/collection.ts`).** Cada juego que Forgeinator añade a Steam (o que ya estaba y vuelve a pedir) entra en la colección de Steam «Forgeinator», creada si falta. «Añadir todos» se guarda de una vez (cola de 1,2 s). Con TabMaster: pestaña con filtro *Colección: Forgeinator*. El enlace acepta `collection` (vacío = ninguna); sin el campo, «Forgeinator». Sin confirmar en la Ally.
+- **Doble pulsación del botón QAM → inicio de Steam (`src/doublePress.ts`, `pilot.tsx`).** Dos pulsos en menos de 0,5 s cierran el panel (el propio o el de Steam), apartan las apps de escritorio (como «Volver a Steam») y van a la biblioteca; las apps siguen abiertas. Los ecos de un mismo pulso (<120 ms) no cuentan. Se apaga en Más › Aislar funciones («Doble QAM: ir a Steam»). Se registra el intervalo entre pulsaciones para ajustar los tiempos. Sin confirmar en la Ally.
+- **Buscador en la tienda de Decky de QAM (`searchStore`).** Busca en nombre, autor, descripción y etiquetas, sin distinguir mayúsculas ni acentos; primero lo que coincide en el nombre.
+
 ## dev.177
 - **«Añadir a Steam» de Forgeinator duplicaba los juegos (`src/link.ts`).** Para saber si el atajo ya existía se miraba la colección de juegos locales, que en la Ally no trae ningún atajo no-Steam (0 de 71): nunca se encontraba y se creaba otro. Ahora se buscan en `appStore.allApps`; el existente recibe la carátula nueva en vez de crear un duplicado. Sin confirmar en la Ally.
 

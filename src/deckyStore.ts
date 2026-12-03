@@ -68,6 +68,23 @@ export function deckyVersion(): { current: string | null; loaderUpdate: boolean 
   return { current: p?.versionInfo?.current ?? null, loaderUpdate: p?.hasLoaderUpdate === true };
 }
 
+const fold = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
+/** dev.178 · Puro (probado): buscar en la tienda. Todas las palabras deben aparecer (nombre, autor, descripción o etiquetas);
+ *  primero los que lo tienen en el nombre. Sin texto, la lista tal cual. */
+export function searchStore(list: StorePlugin[], query: string): StorePlugin[] {
+  const words = fold(query).split(/\s+/).filter(Boolean);
+  if (!words.length) return list;
+  const hits = list.map((p, i) => {
+    const name = fold(p.name);
+    const all = `${name} ${fold(p.author)} ${fold(p.description)} ${p.tags.map(fold).join(" ")}`;
+    if (!words.every((w) => all.includes(w))) return null;
+    const score = words.filter((w) => name.includes(w)).length * 10 + (name.startsWith(words[0]) ? 5 : 0);
+    return { p, i, score };
+  }).filter((x): x is { p: StorePlugin; i: number; score: number } => x !== null);
+  return hits.sort((a, b) => b.score - a.score || a.i - b.i).map((x) => x.p);
+}
+
 export type PluginState = "installed" | "update" | "available";
 export function stateOf(p: StorePlugin, installed: Map<string, string>, updates: Map<string, unknown>): PluginState {
   if (updates.has(p.name)) return "update";

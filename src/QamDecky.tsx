@@ -1,11 +1,11 @@
 // Decky dentro del panel: estado (version, actualizaciones) y tienda en la columna lateral.
-import { DialogButton, Focusable } from "@decky/ui";
+import { DialogButton, Focusable, TextField } from "@decky/ui";
 import { useEffect, useState, type FC } from "react";
 
 import { SideColumn } from "./PluginColumn";
 import { Card, small } from "./QamSections";
 import {
-  InstallType, deckyVersion, fetchStore, installedVersions, pendingUpdates, requestInstall, stateOf, type StorePlugin, type StoreVersion,
+  InstallType, deckyVersion, fetchStore, installedVersions, pendingUpdates, requestInstall, searchStore, stateOf, type StorePlugin, type StoreVersion,
 } from "./deckyStore";
 import { COLORS, Chip, Row, cardStyle, colorFor, focusRing } from "./ui";
 import { useTap } from "./tap";
@@ -68,11 +68,12 @@ export const StoreColumn: FC<{ onClose: () => void; notify: (t: string) => void;
   const [filter, setFilter] = useState<Filter>("all");
   const [tag, setTag] = useState<string | null>(null);
   const [limit, setLimit] = useState(25);
+  const [query, setQuery] = useState("");
   useEffect(() => { fetchStore().then(setList, (e) => setErr(String(e))); }, []);
   const installed = installedVersions();
   const updates = pendingUpdates();
   const tags = list ? [...new Set(list.flatMap((p) => p.tags))].slice(0, 8) : [];
-  const shown = (list ?? []).filter((p) => {
+  const shown = searchStore(list ?? [], query).filter((p) => {
     const st = stateOf(p, installed, updates);
     if (filter === "installed" && st === "available") return false;
     if (filter === "updates" && st !== "update") return false;
@@ -90,6 +91,8 @@ export const StoreColumn: FC<{ onClose: () => void; notify: (t: string) => void;
   return (
     <SideColumn title="Tienda de Decky" subtitle={list ? `${list.length} plugins · ${updates.size} actualizaciones` : "Cargando…"} onClose={onClose} focusKey="store">
       <div style={{ padding: "0 12px 12px", display: "flex", flexDirection: "column", gap: 8 }}>
+        <TextField value={query} placeholder="Buscar plugin (nombre, autor, para qué sirve)…" onChange={(e) => { setQuery(e.target.value); setLimit(25); }} />
+        {query && <div style={small}>{shown.length ? `${shown.length} resultado(s) para «${query}»` : `Nada para «${query}»`}</div>}
         <Focusable style={{ display: "flex", gap: 6 }} flow-children="row">
           {(["all", "installed", "updates"] as Filter[]).map((f) => (
             <Chip key={f} active={filter === f} onClick={() => setFilter(f)}>{f === "all" ? "Todos" : f === "installed" ? "Instalados" : `Actualizar${updates.size ? ` · ${updates.size}` : ""}`}</Chip>

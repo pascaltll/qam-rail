@@ -2,16 +2,24 @@
 import { addEventListener, callable, removeEventListener } from "@decky/api";
 
 import { readApps, toEntry } from "./apps";
+import { collectionName, collectionQueue } from "./collection";
 import { createShortcut, runGame, setShortcutArt, steamApps } from "./steam";
 
 export interface LinkArt { b64: string; type: "png" | "jpg"; path: string }
 export interface LinkGame {
   key: string; name: string; exe: string; start_dir: string; launch_options: string;
   appid: number | null; run_delay_ms: number; art: Record<string, LinkArt>; run?: boolean;
+  /** dev.178: colección de Steam donde se guarda el atajo («Forgeinator»); vacío = ninguna. */
+  collection?: string | null;
 }
 export interface LinkResult { ok: boolean; appid?: number; created?: boolean; launched?: boolean; error?: string; detail?: string }
 
 const reply = callable<[id: string, result: LinkResult], boolean>("link_reply");
+const linkLog = callable<[msg: string], void>("link_log");
+
+type Queue = { add(name: string, appid: number): void };
+let sharedQueue: Queue | null = null;
+const defaultQueue = (): Queue => (sharedQueue ??= collectionQueue(undefined, undefined, undefined, undefined, (m) => { void linkLog(m).catch(() => undefined); }));
 
 /** Puro (probado): el gameid de 64 bits de un acceso no-Steam, que es lo que pide RunGame. */
 export const shortcutGameId = (appid: number): string => ((BigInt(appid >>> 0) << 32n) | 0x02000000n).toString();
@@ -36,7 +44,7 @@ export function shortcutList(host: unknown): Array<{ appid: number; name: string
   return [...fromStore, ...readApps(host as never).filter((x) => x.isShortcut)];
 }
 
-export async function runShortcut(game: LinkGame, host: unknown = window, later: (fn: () => void, ms: number) => void = (fn, ms) => { window.setTimeout(fn, ms); }): Promise<LinkResult> {
+export async function runShortcut(game: LinkGame, host: unknown = window, later: (fn: () => void, ms: number) => void = (fn, ms) => { window.setTimeout(fn, ms); }, queue: Queue | null = null): Promise<LinkResult> {
   const s = steamApps(host);
   if (!s?.AddShortcut || !s.RunGame) return { ok: false, error: "steam", detail: "Steam no permite crear atajos desde aquí" };
   let appid = existingShortcut(game, shortcutList(host));
@@ -46,6 +54,8 @@ export async function runShortcut(game: LinkGame, host: unknown = window, later:
     if (!appid) return { ok: false, error: "crear", detail: "Steam no devolvió el atajo" };
   }
   const id = appid;
+  const coll = collectionName(game.collection);
+  if (coll) { try { (queue ?? defaultQueue()).add(coll, id); } catch { /* sin colección: el atajo sirve igual */ } }
   // El arte se pone al crear, al «añadir» y en el atajo que la app reconoce como suyo (así llegan las carátulas nuevas).
   if (created || game.run === false || game.appid === id) await setShortcutArt(s, id, game.art);
   if (game.run === false) return { ok: true, appid: id, created, launched: false };

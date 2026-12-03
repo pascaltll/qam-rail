@@ -14,7 +14,8 @@ import { dockRight } from "./ui";
 import { BYPASS_MS, decide } from "./pilotLogic";
 import { guardNavigation } from "./navGuard";
 import { markClosed, markCloseReason, markOpenStart } from "./perfLog";
-import { desktopOverlay, qamEvent } from "./qamDesktop";
+import { backToSteam, desktopOverlay, qamEvent } from "./qamDesktop";
+import { doublePress } from "./doublePress";
 import { yieldToPanel } from "./bigKeyboard";
 import { watchErrors } from "./errorWatch";
 import { dismissKeyboard, inputFocused } from "./keyboard";
@@ -176,6 +177,26 @@ export function startPilot(doc: Document, hooks: PilotHooks): () => void {
   // Un fallo aqui nunca debe impedir que el piloto arranque: queda la via de respaldo por visibilidad.
   let lastHandled = 0;
   let patch: MenuPatch | null = null;
+  // dev.178: doble pulsación → inicio de Steam. Cierra el panel (propio o de Steam), aparta las apps de escritorio y va a la biblioteca.
+  const presses = doublePress();
+  const goSteamHome = (gap: number) => {
+    hooks.log(`doble QAM (+${Math.round(gap)} ms): al inicio de Steam`);
+    crumb(`doble QAM: inicio de Steam (+${Math.round(gap)} ms)`);
+    markCloseReason("doble QAM");
+    if (modal !== null) closeOwn();
+    hideNative(false);
+    try { Navigation.CloseSideMenus(); } catch { /* nada */ }
+    void backToSteam().catch(() => undefined);
+    window.setTimeout(() => { try { Navigation.Navigate("/library/home"); } catch (e) { hooks.log(`doble QAM: ${String(e)}`); } }, 120);
+  };
+  const onPress = (): boolean => {
+    if (!featureOn("dobleQam")) return false;
+    const p = presses.press(Date.now());
+    if (p.kind === "single" && Number.isFinite(p.gap) && p.gap < 1500) hooks.log(`QAM: pulsación a +${Math.round(p.gap)} ms de la anterior`);
+    if (p.kind !== "double") return false;
+    goSteamHome(p.gap);
+    return true;
+  };
   try {
     patch = patchMenus(
       () => {
@@ -199,6 +220,7 @@ export function startPilot(doc: Document, hooks: PilotHooks): () => void {
         return broken || Date.now() < bypassUntil || (modal === null && doc.visibilityState === "visible");
       },
       hooks.log,
+      onPress,
     );
   } catch (e) {
     hooks.log(`intercepcion de MenuStore fallo: ${String(e)}`);

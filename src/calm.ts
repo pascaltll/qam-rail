@@ -9,9 +9,10 @@
 // cayendo con TODO apagado, no es el plugin. Las migas de cada sesion dicen que estaba apagado.
 import { crumb } from "./crumbs";
 
-export type BgFeature = "qamGame" | "pantalla" | "temaEco" | "musica" | "salida" | "registro";
+export type BgFeature = "qamGame" | "dobleQam" | "pantalla" | "temaEco" | "musica" | "salida" | "registro";
 export const FEATURES: Array<{ id: BgFeature; label: string; note: string; def: boolean }> = [
   { id: "qamGame", label: "Panel con juego abierto", note: "si se apaga, con un juego abierto el botón abre el QAM de Steam", def: true },
+  { id: "dobleQam", label: "Doble QAM: ir a Steam", note: "pulsar el botón QAM dos veces seguidas vuelve al inicio de Steam; las apps siguen abiertas", def: true },
   { id: "pantalla", label: "Perfiles de pantalla", note: "aplica la pantalla de cada juego al entrar y salir", def: true },
   { id: "temaEco", label: "Eficiencia del tema", note: "cambia opciones del tema según la potencia", def: true },
   { id: "musica", label: "Reproductor", note: "escucha la música de Steam", def: true },
