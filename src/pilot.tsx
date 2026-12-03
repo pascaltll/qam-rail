@@ -1,6 +1,6 @@
 import { bootInfo, bootReady, missingForReady } from "./boot";
 import { noteRunningGame } from "./gameWatch";
-import { calmLeft, calmReason, calmUsesSteamQam, featureOn, inCalm } from "./calm";
+import { calmLeft, calmReason, calmUsesSteamQam, featureOn, inCalm, onFeaturesChange } from "./calm";
 import { runningGame } from "./game";
 import { crumb } from "./crumbs";
 import { ModalRoot, Navigation, Router, showModal } from "@decky/ui";
@@ -190,12 +190,15 @@ export function startPilot(doc: Document, hooks: PilotHooks): () => void {
   const onPadDouble = () => {
     padDouble = true;
     if (!featureOn("dobleQam")) return;
-    blockA(1500);
-    void rumble(120).catch(() => false);
+    blockA(1500);                                            // la vibración ya la hizo el backend al detectarla
     suppressUntil = Date.now() + SUPPRESS_MS;
     goSteamHome("mando");
   };
   addEventListener("qam_double", onPadDouble);
+  const dblConfig = callable<[on: boolean], boolean>("qam_double_config");
+  const sendDblConfig = () => { void dblConfig(featureOn("dobleQam")).catch(() => false); };
+  sendDblConfig();
+  const offFeat = onFeaturesChange(sendDblConfig);
   // dev.181: la segunda pulsación del QAM llega a Steam como una «A» suelta (InputPlumber: QAM = Guía + A). Con el inicio de Steam
   // delante, esa A lanzaba el juego enfocado (3-dic, 22:37:15, TMNT). Tras cada pulsación del QAM se tragan las A de la interfaz un momento.
   const mainWin = (): Window | null => {
@@ -337,6 +340,7 @@ export function startPilot(doc: Document, hooks: PilotHooks): () => void {
     window.clearInterval(ghostWatch);
     try { removeEventListener("qam_double", onPadDouble); } catch { /* ya no estaba */ }
     try { removeEventListener("qam_press", onPadPress); } catch { /* ya no estaba */ }
+    try { offFeat(); } catch { /* nada */ }
     try { swallowWin?.removeEventListener("vgp_onbuttondown", swallowA, true); } catch { /* nada */ }
     doc.removeEventListener("visibilitychange", onVis);
     patch?.dispose();

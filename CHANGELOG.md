@@ -1,5 +1,8 @@
 # Cambios
 
+## dev.182
+- **Vibración al instante en la doble pulsación del QAM (`main.py`).** Antes el backend avisaba a la interfaz y esta pedía la vibración de vuelta: con el panel abriéndose se notaba tarde. Ahora vibra el backend en cuanto la detecta; la interfaz solo le dice si «Doble QAM» está encendida (`qam_double_config`). Comprobado en la Ally (dev.181): la «A» suelta se bloqueó en las 4 dobles y no se lanzó ningún juego.
+
 ## dev.181
 - **La doble pulsación del QAM lanzaba el juego del inicio (`pilot.tsx`, `qam_dblqam.py`).** Causa: la segunda pulsación llega a Steam como una «A» suelta (InputPlumber: QAM = Guía + A); con el inicio de Steam delante, esa A abría el juego enfocado (3-dic 22:37:15, TMNT Cowabunga). Ahora el backend avisa de cada pulsación del QAM («qam_press») y la interfaz se traga la A (evento `vgp_onbuttondown` en captura sobre la ventana principal) durante 1 s, y 1,5 s tras la doble. Steam reparte los botones como eventos DOM que pasan por la ventana (comprobado en su código). Sin confirmar en la Ally.
 

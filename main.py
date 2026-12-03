@@ -248,6 +248,8 @@ class Plugin:
                 if kind == "double" and time.time() - self._dbl_last > 1.0:
                     self._dbl_last = time.time()
                     self._dbl_pad = path
+                    if getattr(self, "_dbl_on", True):           # dev.182: vibra aquí mismo, sin ir y volver a la interfaz (se notaba tarde)
+                        self._dbl_rumble(path, 120)
                     decky.logger.info(f"doble QAM (mando {os.path.basename(path)})")
                     asyncio.ensure_future(decky.emit("qam_double"))
 
@@ -270,6 +272,18 @@ class Plugin:
                 decky.logger.error(f"doble QAM: {exc}")
             await asyncio.sleep(30)
 
+    def _dbl_rumble(self, path, ms: int) -> bool:
+        fd = qam_dblqam.rumble_start(path, ms) if (qam_dblqam is not None and path) else None
+        if fd is None:
+            return False
+        asyncio.get_running_loop().call_later(ms / 1000 + 0.05, os.close, fd)
+        return True
+
+    async def qam_double_config(self, on: bool) -> bool:
+        """dev.182: la interfaz dice si la función «Doble QAM» está encendida (si no, no se vibra)."""
+        self._dbl_on = bool(on)
+        return self._dbl_on
+
     async def qam_double_status(self) -> dict:
         return {"pads": len(getattr(self, "_dbl_fds", {}) or {})}
 
@@ -278,11 +292,7 @@ class Plugin:
         if qam_dblqam is None:
             return False
         path = getattr(self, "_dbl_pad", None) or next((p for p, _d in getattr(self, "_dbl_fds", {}).values()), None)
-        fd = qam_dblqam.rumble_start(path, max(40, min(400, int(ms)))) if path else None
-        if fd is None:
-            return False
-        asyncio.get_running_loop().call_later(max(40, min(400, int(ms))) / 1000 + 0.05, os.close, fd)
-        return True
+        return self._dbl_rumble(path, max(40, min(400, int(ms))))
 
     async def link_log(self, msg: str) -> None:
         """dev.178: una línea del enlace en el registro (p. ej. «colección «Forgeinator»: 3 nuevo(s)»)."""
