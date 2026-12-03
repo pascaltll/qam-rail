@@ -1,5 +1,8 @@
 # Cambios
 
+## dev.184
+- **Instalar una app ya no parece colgado (`QamAppsCard.tsx`).** Con una app que trae su propio instalador, QAM pregunta «¿Instalar…?» antes de ejecutarlo, pero seguía mostrando «Instalando…» girando y el foco del mando se quedaba en «.zip»: parecía atascado (visto al instalar MiniTube Dev). Ahora la barra se oculta mientras espera y el foco va a «Instalar». Sin confirmar en la Ally.
+
 ## 0.55.0 (3-dic): estable
 Trae dev.177 a dev.183: «Añadir a Steam» sin duplicados, colección «Forgeinator» automática (para TabMaster), doble pulsación del QAM → inicio de Steam con vibración (leída del mando; la «A» suelta se bloquea), buscador en la tienda de Decky.
 Confirmado en la Ally: sin duplicados, colección con 28 juegos, doble QAM con vibración al instante y sin lanzar juegos (dev.182). Sin confirmar: la confirmación adelantada con la Guía (dev.183).

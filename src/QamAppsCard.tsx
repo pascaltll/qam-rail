@@ -71,13 +71,14 @@ function useAppMgr(notify: (t: string) => void, onChanged?: () => void) {
 
 const Status: FC<{ m: ReturnType<typeof useAppMgr> }> = ({ m }) => (
   <>
-    {m.busy && <Busy text={m.busy} />}
+    {/* dev.184: mientras se espera la confirmación no se muestra «Instalando…» girando (parecía colgado). */}
+    {m.busy && !m.confirm && <Busy text={m.busy} />}
     {m.confirm && (
       <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
         <div style={{ fontSize: 13, fontWeight: 700 }}>¿Instalar {m.confirm.app.name}{m.confirm.app.version ? ` ${m.confirm.app.version}` : ""}?</div>
         <div style={{ ...small, fontSize: 11 }}>Esta app ejecuta su propio instalador ({m.confirm.app.install}). Instálala solo si confías en quien la publica.</div>
         <Row gap={6}>
-          <Chip compact active icon={ICONS2.download} onClick={() => m.confirm?.answer(true)}>Instalar</Chip>
+          <Chip compact active autoFocus icon={ICONS2.download} onClick={() => m.confirm?.answer(true)}>Instalar</Chip>
           <Chip compact onClick={() => m.confirm?.answer(false)}>Cancelar</Chip>
         </Row>
       </div>
