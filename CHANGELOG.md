@@ -1,5 +1,8 @@
 # Cambios
 
+## dev.177
+- **«Añadir a Steam» de Forgeinator duplicaba los juegos (`src/link.ts`).** Para saber si el atajo ya existía se miraba la colección de juegos locales, que en la Ally no trae ningún atajo no-Steam (0 de 71): nunca se encontraba y se creaba otro. Ahora se buscan en `appStore.allApps`; el existente recibe la carátula nueva en vez de crear un duplicado. Sin confirmar en la Ally.
+
 ## 0.54.4 (30-nov): estable
 Trae dev.171 a dev.176: vigilante de Decky (`scripts/guardia.sh instalar`), columna de música con pistas, álbumes y favoritas.
 Confirmado en la Ally: columna, cruceta y diseño. Sin confirmar: el salto entre favoritas y la recuperación de Decky al volver del escritorio.

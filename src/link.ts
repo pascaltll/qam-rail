@@ -1,7 +1,7 @@
 // Enlace con apps de QAM (py_modules/qam_link.py): crea (si falta) el atajo no-Steam de un juego y lo lanza.
 import { addEventListener, callable, removeEventListener } from "@decky/api";
 
-import { readApps } from "./apps";
+import { readApps, toEntry } from "./apps";
 import { createShortcut, runGame, setShortcutArt, steamApps } from "./steam";
 
 export interface LinkArt { b64: string; type: "png" | "jpg"; path: string }
@@ -24,10 +24,22 @@ export function existingShortcut(game: Pick<LinkGame, "appid" | "name">, list: A
   return own.find((a) => a.name.trim().toLowerCase() === n)?.appid ?? null;
 }
 
+/**
+ * Todos los atajos no-Steam. dev.177: `readApps` mira primero la colección «juegos locales», que en la Ally no trae NINGÚN atajo
+ * (0 de 71): no se encontraba el que ya existía y cada «Añadir a Steam» creaba un duplicado. Los atajos están en `appStore.allApps`.
+ */
+export function shortcutList(host: unknown): Array<{ appid: number; name: string; isShortcut: boolean }> {
+  const h = host as { appStore?: { allApps?: unknown } };
+  const fromStore = Array.isArray(h.appStore?.allApps)
+    ? (h.appStore!.allApps as unknown[]).map((x) => (x && typeof x === "object" ? toEntry(x as never) : null)).filter((x): x is NonNullable<typeof x> => !!x && x.isShortcut)
+    : [];
+  return [...fromStore, ...readApps(host as never).filter((x) => x.isShortcut)];
+}
+
 export async function runShortcut(game: LinkGame, host: unknown = window, later: (fn: () => void, ms: number) => void = (fn, ms) => { window.setTimeout(fn, ms); }): Promise<LinkResult> {
   const s = steamApps(host);
   if (!s?.AddShortcut || !s.RunGame) return { ok: false, error: "steam", detail: "Steam no permite crear atajos desde aquí" };
-  let appid = existingShortcut(game, readApps(host as never));
+  let appid = existingShortcut(game, shortcutList(host));
   const created = appid === null;
   if (appid === null) {
     try { appid = await createShortcut(s, { name: game.name, exe: game.exe, dir: game.start_dir, options: game.launch_options }); } catch (e) { return { ok: false, error: "crear", detail: String(e) }; }
