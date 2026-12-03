@@ -41,7 +41,8 @@ function useAppMgr(notify: (t: string) => void, onChanged?: () => void) {
     if (busy) return;
     setBusy(label);
     try { const m = await fn(); if (m) notify(m); } catch (e) { notify(`Error: ${String(e).slice(0, 80)}`); }
-    setBusy(null); reload(); onChanged?.();
+    // dev.185: el cajón guarda la lista 60 s; tras instalar o desinstalar se refresca ya (antes la app quitada seguía ahí).
+    setBusy(null); reload(); void loadDrawerApps(true).catch(() => null); onChanged?.();
   };
   const install = (source: string) => run("Instalando…", async () => {
     const r = await installAndWait(source, (st) => setBusy(`Instalando: ${st}`),
