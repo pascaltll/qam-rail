@@ -16,12 +16,12 @@ def run(seq, d=None):
 
 
 def test_grabacion_real():
-    assert run(REAL) == [1.295, 4.055]
+    assert run(REAL) == [1.295, 4.055]       # aquí la 2.ª llegó solo como A: se confirma con ella
 
 
 def test_dos_combinaciones_completas_y_lentas():
     one = [(316, 1, 0.0), (304, 1, 0.08), (304, 0, 0.15), (316, 0, 0.2)]
-    assert [round(t, 3) for t in run(one + [(c, v, t + 0.4) for c, v, t in one])] == [0.48]      # segundo pulso entero a 0,4 s
+    assert [round(t, 3) for t in run(one + [(c, v, t + 0.4) for c, v, t in one])] == [0.4]       # 2.º pulso entero: se confirma con la Guía
     assert run(one + [(c, v, t + 1.5) for c, v, t in one]) == []          # lento: dos pulsos sueltos
 
 
@@ -30,6 +30,10 @@ def test_la_a_normal_no_cuenta():
     one = [(316, 1, 0.0), (304, 1, 0.08), (304, 0, 0.15), (316, 0, 0.2)]
     assert run(one + [(304, 1, 0.9)]) == []                                 # A al elegir algo en el panel, más tarde
     assert run([(316, 1, 0.0), (316, 0, 0.1), (316, 1, 0.3), (304, 1, 0.35)]) == []   # botón Guía solo, no es QAM
+    one = [(316, 1, 0.0), (304, 1, 0.08), (304, 0, 0.15), (316, 0, 0.2)]
+    d = q.Detector()
+    assert [d.feed(c, v, t) for c, v, t in one + [(316, 1, 0.4), (304, 1, 0.48), (304, 0, 0.5), (316, 0, 0.55)]] == \
+        [None, "press", None, None, "double", None, None, None]                         # la A del 2.º pulso no cuenta otra vez
 
 
 def test_primer_pulso_avisa():

@@ -42,6 +42,10 @@ class Detector:
         if code == BTN_MODE:
             if val == 1:
                 self.mode_down, self.chord = t, False
+                if self.last_press is not None and t - self.last_press <= self.window:
+                    self.chord = True                     # dev.183: el 2.º pulso se confirma al llegar la Guía (~80 ms antes que su A)
+                    self.last_press = self.last_release = None
+                    return "double"
             elif val == 0 and self.mode_down is not None:
                 if self.chord:
                     self.last_release = t

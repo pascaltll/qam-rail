@@ -243,6 +243,7 @@ class Plugin:
                 return
             for code, val, t in qam_dblqam.decode(data):
                 kind = det.feed(code, val, t)
+                lag_ms = (time.time() - t) * 1000          # dev.183: de la pulsación (hora del núcleo) a ahora
                 if kind == "press":                          # dev.181: la interfaz bloquea la «A» suelta que puede venir detrás
                     asyncio.ensure_future(decky.emit("qam_press"))
                 if kind == "double" and time.time() - self._dbl_last > 1.0:
@@ -250,6 +251,7 @@ class Plugin:
                     self._dbl_pad = path
                     if getattr(self, "_dbl_on", True):           # dev.182: vibra aquí mismo, sin ir y volver a la interfaz (se notaba tarde)
                         self._dbl_rumble(path, 120)
+                        decky.logger.info(f"doble QAM: vibración a {lag_ms + (time.time() - self._dbl_last) * 1000:.1f} ms de la pulsación")
                     decky.logger.info(f"doble QAM (mando {os.path.basename(path)})")
                     asyncio.ensure_future(decky.emit("qam_double"))
 

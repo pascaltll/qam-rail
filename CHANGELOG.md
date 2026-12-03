@@ -1,5 +1,13 @@
 # Cambios
 
+## 0.55.0 (3-dic): estable
+Trae dev.177 a dev.183: «Añadir a Steam» sin duplicados, colección «Forgeinator» automática (para TabMaster), doble pulsación del QAM → inicio de Steam con vibración (leída del mando; la «A» suelta se bloquea), buscador en la tienda de Decky.
+Confirmado en la Ally: sin duplicados, colección con 28 juegos, doble QAM con vibración al instante y sin lanzar juegos (dev.182). Sin confirmar: la confirmación adelantada con la Guía (dev.183).
+
+## dev.183
+- **Doble QAM ~80 ms antes (`qam_dblqam.py`).** Si el segundo pulso llega entero (Guía + A), se confirma al llegar la Guía, sin esperar a su A. Si llega solo como A, como antes.
+- **Medida de la vibración en el registro (`main.py`).** «doble QAM: vibración a N ms de la pulsación»: desde la hora que el núcleo pone al evento del mando hasta la orden de vibrar (no incluye el arranque físico del motor). Comprobado en la Ally (dev.182): vibra al instante, la A suelta se bloquea y no se lanza ningún juego.
+
 ## dev.182
 - **Vibración al instante en la doble pulsación del QAM (`main.py`).** Antes el backend avisaba a la interfaz y esta pedía la vibración de vuelta: con el panel abriéndose se notaba tarde. Ahora vibra el backend en cuanto la detecta; la interfaz solo le dice si «Doble QAM» está encendida (`qam_double_config`). Comprobado en la Ally (dev.181): la «A» suelta se bloqueó en las 4 dobles y no se lanzó ningún juego.
 
