@@ -410,6 +410,14 @@ export const QamApp: FC<{ log: (m: string) => void; onNative: (tab?: number) => 
         return null;
       },
       closeColumn: () => setSide(null),
+      // dev.185: órdenes directas (depurar y automatizar; ver __qamRail.cmd y scripts/qamctl.py)
+      openPlugin: (name: string): boolean => {
+        const p = hostablePlugins(true).find((x) => x.name.toLowerCase() === String(name).toLowerCase());
+        if (!p) return false;
+        setSide({ kind: "plugin", name: p.name });
+        return true;
+      },
+      appsTab: (t: "apps" | "steam" | "plugins") => { setAppsTab(t); setSection("apps"); },
     };
     return () => { delete (window as unknown as Record<string, unknown>).__qamRailUI; };
   // eslint-disable-next-line react-hooks/exhaustive-deps

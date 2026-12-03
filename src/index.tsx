@@ -136,7 +136,34 @@ export default definePlugin(() => {
     }
   }
   // Para depurar desde la consola del CEF: window.__qamRail.diag()
+  // dev.185: órdenes directas para depurar y automatizar desde CDP o scripts/qamctl.py:
+  //   await __qamRail.cmd("abrir") · "cerrar" · "seccion apps" · "plugin GameFix" · "pestana plugins" · "ayuda"
+  type UI = { go(id: string): void; sections: string[]; current(): string; openPlugin(n: string): boolean; appsTab(t: string): void; closeColumn(): void };
+  const ui = (): UI | null => ((window as unknown as { __qamRailUI?: UI }).__qamRailUI ?? null);
+  const waitUi = async (ms = 2500): Promise<UI | null> => {
+    for (let t = 0; t < ms; t += 100) { const u = ui(); if (u) return u; await new Promise((r) => window.setTimeout(r, 100)); }
+    return null;
+  };
+  const CMD_HELP = ["abrir", "cerrar", "seccion <home|game|energy|display|connect|apps|social|notices|more>",
+    "plugin <nombre>", "pestana <apps|steam|plugins>", "cerrar-columna", "plugins", "estado", "ayuda"];
+  const cmd = async (line: string): Promise<{ ok: boolean; msg: string }> => {
+    const [verb, ...rest] = String(line || "").trim().split(/\s+/);
+    const arg = rest.join(" ");
+    const open = async () => { if (!ui()) (Navigation.OpenQuickAccessMenu as () => void)(); return waitUi(); };
+    switch ((verb || "").toLowerCase()) {
+      case "abrir": return { ok: !!(await open()), msg: ui() ? "QAM abierto" : "no se abrió" };
+      case "cerrar": Navigation.CloseSideMenus(); return { ok: true, msg: "QAM cerrado" };
+      case "seccion": { const u = await open(); if (!u || !u.sections.includes(arg)) return { ok: false, msg: `sección desconocida: ${arg} (${u?.sections.join(", ")})` }; u.go(arg); return { ok: true, msg: `sección ${arg}` }; }
+      case "pestana": { const u = await open(); if (!u) return { ok: false, msg: "QAM sin abrir" }; u.appsTab(arg); return { ok: true, msg: `Apps › ${arg}` }; }
+      case "plugin": { const u = await open(); if (!u) return { ok: false, msg: "QAM sin abrir" }; const ok = u.openPlugin(arg); return { ok, msg: ok ? `plugin ${arg} abierto` : `no encuentro el plugin «${arg}»` }; }
+      case "cerrar-columna": { const u = ui(); u?.closeColumn(); return { ok: !!u, msg: u ? "columna cerrada" : "QAM sin abrir" }; }
+      case "plugins": return { ok: true, msg: hostablePlugins(true).map((p) => p.name).join(", ") };
+      case "estado": { const u = ui(); return { ok: true, msg: u ? `abierto · sección ${u.current()}` : "cerrado" }; }
+      default: return { ok: verb === "ayuda", msg: "Órdenes: " + CMD_HELP.join(" · ") };
+    }
+  };
   const qamApi = {
+    cmd,
     diag: () => manager.diag(),
     // Rendimiento: abre/cierra el QAM varias veces y luego JSON.stringify(__qamRail.runs())
     runs: () => manager.probe()?.runs() ?? [],

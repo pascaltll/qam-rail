@@ -1,5 +1,8 @@
 # Cambios
 
+## dev.186
+- **Órdenes directas para depurar y automatizar.** `await __qamRail.cmd("plugin GameFix")` (también `abrir`, `cerrar`, `seccion apps`, `pestana plugins`, `cerrar-columna`, `plugins`, `estado`, `ayuda`) y desde la terminal `scripts/qamctl.py plugin GameFix , captura` (va también en el zip del plugin). Abren el QAM si hace falta y esperan a que esté listo.
+
 ## dev.185
 - **Los plugins ocultos en Decky ya no salen en el cajón (`decky.ts`).** Lo que se marca como oculto en Ajustes de Decky › Plugins (`hiddenPlugins`) seguía en nuestra lista de plugins (Bazzite Buddy, Decky Sunshine). Ahora se quitan; si uno oculto está anclado al riel, se sigue pudiendo abrir.
 - **Tras desinstalar o instalar una app, el cajón se refresca al momento (`QamAppsCard.tsx`).** Guardaba la lista 60 s y la app quitada seguía ahí (visto con GameFix Dev).
