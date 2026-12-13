@@ -1,5 +1,8 @@
 # Cambios
 
+## dev.189
+- Al volver de escritorio el panel QAM no abría (quedaba enganchado a la interfaz anterior). Ahora QAM Rail recarga solo su plugin tras cualquier vuelta. Sustituye a la nota «sin confirmar» de dev.188: la vuelta automática se probó en la Ally (15 s).
+
 ## dev.188
 - Si en Modo Juego Steam se queda en su interfaz de escritorio (pasó al abrir y cerrar páginas en el navegador interno; tapaba los juegos), QAM Rail la detecta a los 10 s y vuelve al Modo Juego sin reiniciar nada. Máximo 3 veces cada 10 min; se apaga creando `modo-off` en los ajustes. La vuelta automática real: sin confirmar en el equipo.
 

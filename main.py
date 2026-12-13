@@ -330,7 +330,17 @@ class Plugin:
         while True:
             await asyncio.sleep(qam_modo.EVERY)
             try:
-                if os.path.exists(off) or not guard.step(time.monotonic(), await asyncio.to_thread(qam_modo.state)):
+                if os.path.exists(off):
+                    continue
+                state = await asyncio.to_thread(qam_modo.state)
+                if guard.returned(state):
+                    await asyncio.sleep(5)          # que la interfaz nueva termine de cargar
+                    name = str(getattr(decky, "DECKY_PLUGIN_NAME", "") or "")
+                    decky.logger.warning(f"modo: de vuelta en Modo Juego; recargo {name} para que el panel abra")
+                    if not await asyncio.to_thread(qam_modo.reload_plugin, name):
+                        decky.logger.error("modo: no pude pedir la recarga")
+                    continue
+                if not guard.step(time.monotonic(), state):
                     continue
                 env = self._user_env()
                 env.pop("LD_LIBRARY_PATH", None)

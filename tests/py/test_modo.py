@@ -41,6 +41,19 @@ def test_estado():
     assert m.state([], True) == "unknown"
 
 
+def test_recarga_una_vez_al_volver():
+    g = m.Guard()
+    assert [g.returned(s) for s in ("game", "desktop", "unknown", "desktop", "game", "game")] == [False, False, False, False, True, False]
+
+
+def test_recarga_solo_este_plugin():
+    seen = []
+    pages = [{"title": "SharedJSContext", "webSocketDebuggerUrl": "ws://x"}]
+    assert m.reload_plugin("QAM Rail Dev", pages, lambda url, expr: seen.append(expr) or "ok")
+    assert "loader/reload_plugin', \"QAM Rail Dev\"" in seen[0]
+    assert not m.reload_plugin("x", [], None)
+
+
 if __name__ == "__main__":
     for n, f in list(globals().items()):
         if n.startswith("test_"):
