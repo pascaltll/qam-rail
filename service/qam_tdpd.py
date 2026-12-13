@@ -4,6 +4,7 @@ que declara el kernel. Sin colas: atiende una petición por conexión y siempre 
 
 Protocolo (socket Unix, una línea JSON de ida y otra de vuelta):
   {"op": "state", "game": k}     -> estado (el de ese juego; sin «game», el del activo)
+  (La general es un solo valor; cada juego guarda uno con cargador y otro en batería.)
   {"op": "set", "watts": 15}     -> potencia general: aplica y recuerda (si el juego activo tiene perfil, solo recuerda)
   {"op": "set", "watts": 20, "game": k} -> perfil propio de ese juego
   {"op": "game", "game": k|null} -> qué juego está en marcha: aplica su perfil o vuelve a la general
@@ -53,11 +54,14 @@ class Power:
             found = sorted(glob.glob(f"{sys_root}/class/firmware-attributes/*/attributes/{rail}"))
             if found:
                 self.dirs[rail] = found[0]
-        self.general, self.games = {}, {}       # hasta que alguien pida un valor, no se toca nada
+        self.general, self.games = None, {}     # hasta que alguien pida un valor, no se toca nada
         try:
             with open(state_file) as f:
                 data = json.load(f)
-            general = _slot(data.get("watts"))
+            general = data.get("watts")
+            if isinstance(general, dict):   # formato dev.194: había dos; vale el de la alimentación de ahora
+                general = self.pick(_slot(general))
+            general = None if general is None else int(general)
             games = {str(k): _slot(v) for k, v in data.get("games", {}).items()}
             self.general, self.games = general, {k: v for k, v in games.items() if v}
         except (OSError, ValueError, KeyError, TypeError, AttributeError):
@@ -107,7 +111,7 @@ class Power:
     @property
     def wanted(self):
         """La potencia que debe estar puesta ahora (None: no se toca nada)."""
-        return self.pick(self.games.get(self.active) or self.general)
+        return self.pick(self.games[self.active]) if self.active in self.games else self.general
 
     @staticmethod
     def game_key(game):
@@ -132,13 +136,13 @@ class Power:
         if game is not None and (self.game_key(game) is None or (game not in self.games and len(self.games) >= MAX_GAMES)):
             return {"ok": False, "detail": "bad-game"}
         watts = min(lim[1], max(lim[0], round(watts)))
-        if game is not None and not self.general and self.base is None:
+        if game is not None and self.general is None and self.base is None:
             self.base = self._num("ppt_pl1_spl", "current_value")
         # La general con un juego de perfil propio delante solo se recuerda: manda el perfil.
         if not (game is None and self.active in self.games) and not self._write(watts):
             return {"ok": False, "detail": "write-failed", "requested_w": watts, "applied_w": self._num("ppt_pl1_spl", "current_value")}
         if game is None:
-            self.general[self.source()], self.base = watts, None
+            self.general, self.base = watts, None
         else:
             self.games.setdefault(game, {})[self.source()], self.active = watts, game
         self._save()
@@ -152,7 +156,7 @@ class Power:
             return {"ok": True}
         had_profile = self.active in self.games
         self.active = game
-        if game in self.games and not self.general and self.base is None:
+        if game in self.games and self.general is None and self.base is None:
             self.base = self._num("ppt_pl1_spl", "current_value")
         target = self.wanted
         if target is None and had_profile:
@@ -165,15 +169,15 @@ class Power:
         if self.games.pop(game, None) is not None:
             self._save()
             if game == self.active:
-                target = self.pick(self.general) if self.general else self.base
+                target = self.general if self.general is not None else self.base
                 if target is not None:
                     self._write(target)
-                if not self.general:
+                if self.general is None:
                     self.base = None
         return {"ok": True}
 
     def release(self):
-        self.general, self.games, self.base, self.external = {}, {}, None, False
+        self.general, self.games, self.base, self.external = None, {}, None, False
         try:
             os.remove(self.state_file)
         except OSError:
@@ -223,10 +227,10 @@ class Power:
         clamp = lambda w: min(lim[1], max(lim[0], w))       # noqa: E731
         now = self._num("ppt_pl1_spl", "current_value")
         key = self.game_key(game) or self.active
-        general = next((w for w in (self.pick(self.general), self.base, now) if w is not None), None)
+        general = next((w for w in (self.general, self.base, now) if w is not None), None)
         return {"ok": True, "supported": True, "min": lim[0], "max": lim[1], "applied_w": now,
                 "profiles": True, "game": key, "follows_global": key not in self.games, "global_watts": general,
-                "watts": self.pick(self.games[key]) if key in self.games else general, "per_source": True, "on_ac": self.on_ac(), "draw_w": self.draw_w(),
+                "watts": self.pick(self.games[key]) if key in self.games else general, "per_source": key is not None, "on_ac": self.on_ac(), "draw_w": self.draw_w(),
                 "presets": {k: clamp(lim[1] if k == "turbo" and self.on_ac() else v) for k, v in PRESETS.items()}, "external_change": self.external, "error": self.error}
 
     def handle(self, line):

@@ -34,7 +34,7 @@ assert g.set(22, "123")["ok"] and cur("ppt_pl1_spl") == 22
 g.activate(None); assert cur("ppt_pl1_spl") == 15, "al salir vuelve la general"
 g.activate("999"); assert cur("ppt_pl1_spl") == 15, "juego sin perfil: la general"
 g.activate("123"); assert cur("ppt_pl1_spl") == 22
-g.set(12); assert cur("ppt_pl1_spl") == 22 and g.general["ac"] == 12, "la general no pisa al perfil delante"
+g.set(12); assert cur("ppt_pl1_spl") == 22 and g.general == 12, "la general no pisa al perfil delante"
 s = g.state("123"); assert (s["watts"], s["global_watts"], s["follows_global"]) == (22, 12, False)
 g.tick(True); assert cur("ppt_pl1_spl") == 22, "tras suspender, el perfil"
 g.forget("123"); assert cur("ppt_pl1_spl") == 12 and g.state("123")["follows_global"]
@@ -50,17 +50,19 @@ ac = lambda on: w(f"{T}/sys/class/power_supply/AC0/online", int(on))
 w(f"{base}/ppt_pl1_spl/max_value", 30)
 w(f"{T}/var/viejo.json", '{"watts": 29, "games": {"7": 15}}')
 v = d.Power(f"{T}/sys", f"{T}/var/viejo.json")
-assert v.general == {"bat": 29, "ac": 29} and v.games == {"7": {"bat": 15, "ac": 15}}, "el formato anterior vale para los dos"
+assert v.general == 29 and v.games == {"7": {"bat": 15, "ac": 15}}, "se lee el formato anterior"
 assert v.state()["presets"]["turbo"] == 30, "con cargador, Máx usa el máximo del equipo"
 v.tick(False); assert cur("ppt_pl1_spl") == 29, "al arrancar repone lo guardado"
-ac(False); v.set(12); assert v.general == {"bat": 12, "ac": 29} and cur("ppt_pl1_spl") == 12
-assert v.state()["presets"]["turbo"] == 25
-ac(True); v.tick(False); assert cur("ppt_pl1_spl") == 29 and not v.external, "al enchufar"
-w(f"{base}/ppt_pl1_spl/current_value", 7); v.tick(False); assert cur("ppt_pl1_spl") == 29, "insiste mientras el firmware se asienta"
-ac(False); v.tick(False); assert cur("ppt_pl1_spl") == 12, "al desenchufar"
-v.activate("7"); assert cur("ppt_pl1_spl") == 15
+ac(False); v.tick(False); assert cur("ppt_pl1_spl") == 29, "sin juego, al desenchufar no cambia"
+v.set(12); assert v.general == 12 and v.state()["presets"]["turbo"] == 25 and v.state()["per_source"] is False
+ac(True); v.tick(False); assert cur("ppt_pl1_spl") == 12 and not v.external, "ni al enchufar"
+w(f"{base}/ppt_pl1_spl/current_value", 7); v.tick(False); assert cur("ppt_pl1_spl") == 12, "insiste mientras el firmware se asienta"
+ac(False); v.activate("7"); v.tick(False); assert cur("ppt_pl1_spl") == 15
 v.set(10, "7"); ac(True); v.tick(False); assert cur("ppt_pl1_spl") == 15 and v.games["7"] == {"bat": 10, "ac": 15}
 ac(True); w(f"{base}/ppt_pl1_spl/max_value", 25)
+
+w(f"{T}/var/dos.json", '{"watts": {"bat": 15, "ac": 29}}')
+assert d.Power(f"{T}/sys", f"{T}/var/dos.json").general == 29, "dev.194 -> un valor"
 
 sock, stop = f"{T}/sock", threading.Event()
 t = threading.Thread(target=d.serve, args=(p, sock, os.getuid(), stop.is_set, 0.05), daemon=True); t.start()
