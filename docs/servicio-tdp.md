@@ -1,6 +1,6 @@
 # Servicio de potencia (TDP) propio
 
-Estado: dev.195. Permite a QAM Rail fijar la potencia sin depender de Panel de Control.
+Estado: dev.196. Permite a QAM Rail fijar la potencia sin depender de Panel de Control.
 
 ## Qué hace
 - **Sin juego abierto:** un solo valor (la «general»). No cambia al enchufar o desenchufar.
@@ -8,6 +8,10 @@ Estado: dev.195. Permite a QAM Rail fijar la potencia sin depender de Panel de C
 - **Juego sin perfil:** usa la general. «Como en Steam» borra el perfil.
 - **Al abrir o cerrar un juego:** aplica su perfil o vuelve a la general.
 - **Tras arrancar, suspender o cambiar el cargador:** vuelve a escribir el valor durante 4 ciclos de 2 s, porque el firmware mueve los límites.
+- **Si cambia el perfil del sistema** (`platform_profile`): vuelve a escribir el valor.
+- **Cada escritura se relee;** si un límite no se acepta, los tres quedan como estaban.
+- **Si la interfaz calla 120 s** con un juego abierto, lo da por cerrado y vuelve a la general.
+- **Historial:** `journalctl -u qam-tdp` anota pedidos, juego, motivos de reposición y fallos.
 - **Si otro programa cambia el valor:** no pelea; el panel avisa (`external_change`).
 - **Hasta que se pide un valor por primera vez, no toca nada.**
 - «Eco / Balance / Máx»: 10 / 15 / 25 W; con cargador, «Máx» usa el máximo del equipo. Los mínimos y máximos se leen del kernel cada vez.
@@ -50,21 +54,17 @@ No admite rutas ni órdenes. Máximo 512 bytes por petición y 500 juegos.
 - Que se reponga el valor cuando el equipo lo pierde (suspensión larga, reinicio).
 - «Como en Steam» en el equipo.
 - Que sin juego el valor quede fijo al desenchufar (dev.195).
+- Todo lo nuevo de dev.196: historial, caducidad del juego, deshacer una escritura y perfil del sistema (sin instalar).
 
 ## Limitaciones conocidas
-- **El juego lo detecta la interfaz de QAM Rail.** Si el plugin está apagado, en pausa (canal estable) o caído, el servicio se queda con el último juego conocido.
+- **El juego lo detecta la interfaz de QAM Rail.** Si el plugin está apagado, en pausa (canal estable) o caído, a los 120 s se da el juego por cerrado.
 - La estable 0.54 no conoce el servicio: con el control de Panel apagado, su barra no manda.
-- No hay registro de cambios: no se puede saber después qué pasó.
 
 ## Condiciones que Panel de Control tiene y este servicio no
 Comparado con Panel de Control 0.109.0 (GPL-3.0); aquí no se copia código.
 
 | Prioridad | Condición | Qué hace Panel | Aquí hoy |
 |---|---|---|---|
-| 1 | Historial de cambios | Anota cada transición con motivo y lo observado | Nada |
-| 1 | Perfil del sistema (silencioso/turbo) | Vigila `platform_profile` y el modo del firmware | No lo mira; un cambio puede mover los límites y solo se avisaría |
-| 1 | Escritura comprobada | Relee, y si falla restaura lo anterior | Escribe sin releer ni deshacer |
-| 1 | Juego sin vigilante | No aplica (vive en el plugin) | Hay que caducar el juego si la interfaz deja de avisar |
 | 2 | Otros gestores (HHD, SteamOS) | Los detecta y pide permiso para tomar el control | Solo detecta el cambio de valor |
 | 2 | Fallos repetidos | Bloqueo de seguridad: deja de escribir | Reintenta en cada evento |
 | 2 | Devolver al quitar | Restaura o entrega al firmware | Deja la potencia como esté |

@@ -64,6 +64,29 @@ ac(True); w(f"{base}/ppt_pl1_spl/max_value", 25)
 w(f"{T}/var/dos.json", '{"watts": {"bat": 15, "ac": 29}}')
 assert d.Power(f"{T}/sys", f"{T}/var/dos.json").general == 29, "dev.194 -> un valor"
 
+# historial, caducidad del juego, escritura comprobada y perfil del sistema
+import contextlib, io
+out, now = io.StringIO(), [0.0]
+with contextlib.redirect_stdout(out):
+    k = d.Power(f"{T}/sys", f"{T}/var/k.json", clock=lambda: now[0])
+    k.set(12); k.set(20, "55"); assert cur("ppt_pl1_spl") == 20
+    now[0] = 100; k.activate("55"); now[0] = 200; k.tick(False); assert k.active == "55", "con latido sigue"
+    now[0] = 300; k.tick(False); assert k.active is None and cur("ppt_pl1_spl") == 12, "sin latido caduca"
+    k.settle = 0
+    w(f"{T}/sys/firmware/acpi/platform_profile", "performance"); w(f"{base}/ppt_pl1_spl/current_value", 25)
+    k.tick(False); assert cur("ppt_pl1_spl") == 12 and not k.external, "cambio de perfil: se repone"
+    real = k._put
+    def falla(rail, watts):
+        if rail == "ppt_pl2_sppt" and watts == 18:
+            return                      # el firmware lo ignora
+        real(rail, watts)
+    k._put = falla
+    before = [cur(r) for r in d.RAILS]
+    r = k.set(18); assert r["ok"] is False and [cur(x) for x in d.RAILS] == before and k.general == 12, "se deshace"
+    k._put = real
+for text in ("pedido 12 W como general", "para el juego '55'", "se da por cerrado", "perfil del sistema performance", "fallo al escribir 18 W"):
+    assert text in out.getvalue(), text
+
 sock, stop = f"{T}/sock", threading.Event()
 t = threading.Thread(target=d.serve, args=(p, sock, os.getuid(), stop.is_set, 0.05), daemon=True); t.start()
 for _ in range(100):

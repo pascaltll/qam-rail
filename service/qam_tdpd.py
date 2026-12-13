@@ -29,6 +29,12 @@ TICK_S = 2.0
 SETTLE_TICKS = 4    # tras arrancar, suspender o cambiar el cargador el firmware mueve los límites: se insiste unos segundos
 MAX_LINE = 512
 MAX_GAMES = 500
+GAME_TTL_S = 120    # QAM Rail repite el juego cada 30 s; si calla (plugin apagado o caído) se da por cerrado
+
+
+def log(text):
+    """A journalctl -u qam-tdp."""
+    print(text, flush=True)
 
 
 def _slot(value):
@@ -47,8 +53,9 @@ def _read(path):
 
 
 class Power:
-    def __init__(self, sys_root="/sys", state_file="/var/lib/qam-tdp/state.json"):
-        self.sys, self.state_file = sys_root, state_file
+    def __init__(self, sys_root="/sys", state_file="/var/lib/qam-tdp/state.json", clock=time.monotonic):
+        self.sys, self.state_file, self.clock = sys_root, state_file, clock
+        self.seen = clock()
         self.dirs = {}
         for rail in RAILS:
             found = sorted(glob.glob(f"{sys_root}/class/firmware-attributes/*/attributes/{rail}"))
@@ -71,6 +78,7 @@ class Power:
         self.external = False
         self.error = ""
         self.last_ac = self.on_ac()
+        self.last_profile = self.platform_profile()
         self.settle = SETTLE_TICKS      # al arrancar (p. ej. tras reiniciar) se vuelve a poner lo guardado
 
     def _num(self, rail, name):
@@ -88,17 +96,39 @@ class Power:
         return watts if lo is None or hi is None else min(hi, max(lo, watts))
 
     def apply(self, watts):
-        """Escribe los tres límites. Al subir se empieza por el pico y al bajar por el sostenido (sostenido <= pico)."""
+        """Escribe los tres límites y los relee; si uno falla, deja todos como estaban.
+        Al subir se empieza por el pico y al bajar por el sostenido (sostenido <= pico)."""
         now = self._num("ppt_pl1_spl", "current_value")
         rails = [r for r in RAILS if r in self.dirs]
         if now is not None and watts > now:
             rails.reverse()
-        for rail in rails:
-            target = self._clamp_rail(rail, watts)
-            if self._num(rail, "current_value") == target:
-                continue
-            with open(f"{self.dirs[rail]}/current_value", "w") as f:
-                f.write(str(target))
+        done = []
+        try:
+            for rail in rails:
+                target, old = self._clamp_rail(rail, watts), self._num(rail, "current_value")
+                if old == target:
+                    continue
+                done.append((rail, old))
+                self._put(rail, target)
+                if self._num(rail, "current_value") != target:
+                    raise OSError(0, f"{rail} no aceptó {target} W")
+        except OSError:
+            for rail, old in reversed(done):
+                try:
+                    if old is not None:
+                        self._put(rail, old)
+                except OSError:
+                    pass
+            raise
+        if done:
+            log(f"escrito {watts} W")
+
+    def _put(self, rail, watts):
+        with open(f"{self.dirs[rail]}/current_value", "w") as f:
+            f.write(str(watts))
+
+    def platform_profile(self):
+        return _read(f"{self.sys}/firmware/acpi/platform_profile")
 
     def source(self):
         return "ac" if self.on_ac() else "bat"
@@ -122,7 +152,10 @@ class Power:
         try:
             self.apply(watts)
         except OSError as e:
-            self.error = f"{type(e).__name__}: {e.strerror}"
+            error = f"{type(e).__name__}: {e.strerror}"
+            if error != self.error:
+                log(f"fallo al escribir {watts} W: {error}")
+            self.error = error
             return False
         self.external, self.error = False, ""
         return True
@@ -145,6 +178,8 @@ class Power:
             self.general, self.base = watts, None
         else:
             self.games.setdefault(game, {})[self.source()], self.active = watts, game
+            self.seen = self.clock()
+        log(f"pedido {watts} W " + (f"para el juego {game!r} ({self.source()})" if game else "como general"))
         self._save()
         return {"ok": True, "requested_w": watts, "applied_w": self._num("ppt_pl1_spl", "current_value")}
 
@@ -152,8 +187,10 @@ class Power:
         """Cambió el juego en marcha: su perfil si lo tiene; si no, la general (o lo que había antes)."""
         if game is not None and self.game_key(game) is None:
             return {"ok": False, "detail": "bad-game"}
+        self.seen = self.clock()
         if game == self.active:
             return {"ok": True}
+        log(f"juego: {self.active!r} -> {game!r}")
         had_profile = self.active in self.games
         self.active = game
         if game in self.games and self.general is None and self.base is None:
@@ -167,6 +204,7 @@ class Power:
 
     def forget(self, game):
         if self.games.pop(game, None) is not None:
+            log(f"perfil borrado: {game!r}")
             self._save()
             if game == self.active:
                 target = self.general if self.general is not None else self.base
@@ -177,6 +215,7 @@ class Power:
         return {"ok": True}
 
     def release(self):
+        log("olvidado todo")
         self.general, self.games, self.base, self.external = None, {}, None, False
         try:
             os.remove(self.state_file)
@@ -195,10 +234,17 @@ class Power:
             self.error = f"no se pudo guardar: {e.strerror}"
 
     def tick(self, resumed):
-        """Vuelve a aplicar tras suspender o cambiar el cargador. Fuera de eso, si otro cambia el valor solo se avisa."""
-        ac = self.on_ac()
-        if resumed or ac != self.last_ac:
-            self.last_ac, self.settle = ac, SETTLE_TICKS
+        """Vuelve a aplicar tras suspender, cambiar el cargador o el perfil del sistema. Fuera de eso, si otro
+        cambia el valor solo se avisa."""
+        if self.active is not None and self.clock() - self.seen > GAME_TTL_S:
+            log(f"sin noticias del juego {self.active!r}: se da por cerrado")
+            self.activate(None)
+        ac, profile = self.on_ac(), self.platform_profile()
+        why = [t for t, hit in (("suspensión", resumed), ("cargador " + ("puesto" if ac else "quitado"), ac != self.last_ac),
+                                (f"perfil del sistema {profile}", profile != self.last_profile)) if hit]
+        if why:
+            log("se repone tras: " + ", ".join(why))
+            self.last_ac, self.last_profile, self.settle = ac, profile, SETTLE_TICKS
         wanted = self.wanted
         if wanted is None or self.limits() is None:
             return
@@ -207,7 +253,10 @@ class Power:
             self._write(wanted)
             return
         now = self._num("ppt_pl1_spl", "current_value")
-        self.external = now is not None and now != self._clamp_rail("ppt_pl1_spl", wanted)
+        external = now is not None and now != self._clamp_rail("ppt_pl1_spl", wanted)
+        if external and not self.external:
+            log(f"otro programa puso {now} W (se quería {wanted} W); no se pelea")
+        self.external = external
 
     def on_ac(self):
         return any(_read(f"{d}/type") == "Mains" and _read(f"{d}/online") == "1" for d in glob.glob(f"{self.sys}/class/power_supply/*"))

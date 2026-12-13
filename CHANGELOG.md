@@ -1,5 +1,8 @@
 # Cambios
 
+## dev.196
+- Servicio de TDP: historial en `journalctl -u qam-tdp`; el juego caduca si QAM Rail deja de avisar (120 s); cada escritura se relee y se deshace si falla; al cambiar el perfil del sistema se repone el valor. Sin instalar ni probar en el equipo.
+
 ## dev.195
 - TDP: la potencia sin juego es un solo valor y no cambia al enchufar o desenchufar; solo los perfiles de juego tienen valor en batería y con cargador. Reinstalar el servicio.
 
