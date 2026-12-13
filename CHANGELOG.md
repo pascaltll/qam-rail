@@ -1,5 +1,8 @@
 # Cambios
 
+## dev.192
+- dev.190 y dev.191 se instalaron compiladas con el nombre de la estable (`pnpm build`): la interfaz hablaba con el motor de «QAM Rail», no se activaba y saltaba la vuelta a la estable. Las copias dev se compilan siempre con `scripts/package.sh --dev N`.
+
 ## dev.191
 - Gestor de TDP propio, fase 1: servicio `service/qam_tdpd.py` (se instala aparte con `sudo sh service/instalar-tdp.sh`, se quita con `quitar`). Deslizador con el rango real, silencio/equilibrado/turbo, vuelve a aplicar tras suspender y avisa si otro programa cambia la potencia o Panel de Control sigue controlándola.
 - Sin el servicio instalado nada cambia: manda Panel de Control. Servicio sin instalar ni probar en el equipo (solo lectura de los límites).
