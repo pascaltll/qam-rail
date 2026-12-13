@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { PANEL_ACTIVE, gameSync, routeTdp, type ServiceReply } from "../src/tdpSource";
+import { PANEL_ACTIVE, gameSync, routeTdp, toRaw, type ServiceReply } from "../src/tdpSource";
 import { buildView } from "../src/tdpModel";
 
 const panel = () => ({
@@ -28,6 +28,13 @@ describe("routeTdp", () => {
     expect(s).toHaveBeenCalledWith("set", 18, null);
     expect(p.setWatts).not.toHaveBeenCalled();
     expect((await r.draw()).watts).toBe(6.5);
+  });
+});
+
+describe("subidas temporales", () => {
+  it("las anuncia solo si el servicio las admite", () => {
+    expect(toRaw(up, false).temporary_boost).toBe(false);
+    expect(toRaw({ ...up, boosts: true }, false).temporary_boost).toBe(true);
   });
 });
 

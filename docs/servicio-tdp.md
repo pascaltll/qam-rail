@@ -1,6 +1,6 @@
 # Servicio de potencia (TDP) propio
 
-Estado: dev.196. Permite a QAM Rail fijar la potencia sin depender de Panel de Control.
+Estado: dev.197. Permite a QAM Rail fijar la potencia sin depender de Panel de Control.
 
 ## Qué hace
 - **Sin juego abierto:** un solo valor (la «general»). No cambia al enchufar o desenchufar.
@@ -8,6 +8,7 @@ Estado: dev.196. Permite a QAM Rail fijar la potencia sin depender de Panel de C
 - **Juego sin perfil:** usa la general. «Como en Steam» borra el perfil.
 - **Al abrir o cerrar un juego:** aplica su perfil o vuelve a la general.
 - **Tras arrancar, suspender o cambiar el cargador:** vuelve a escribir el valor durante 4 ciclos de 2 s, porque el firmware mueve los límites.
+- **Subidas temporales** (el impulso al abrir el menú): nunca se guardan, caducan a los 90 s sin renovar, y pedir un valor o cambiar de juego las quita.
 - **Si cambia el perfil del sistema** (`platform_profile`): vuelve a escribir el valor.
 - **Cada escritura se relee;** si un límite no se acepta, los tres quedan como estaban.
 - **Si la interfaz calla 120 s** con un juego abierto, lo da por cerrado y vuelve a la general.
@@ -32,7 +33,7 @@ La clave del juego es el appid, o `ns:<nombre>` en atajos no-Steam.
 
 ## Protocolo
 Socket Unix `/run/qam-tdp/sock` (modo 0600; solo root y tu usuario). Una línea JSON de ida y otra de vuelta:
-`state`, `set` (con `watts` y, opcional, `game`), `game`, `forget`, `release`.
+`state`, `set` (con `watts` y, opcional, `game`), `boost` (con `watts`; sin él, lo quita), `game`, `forget`, `release`.
 No admite rutas ni órdenes. Máximo 512 bytes por petición y 500 juegos.
 
 ## Límites que escribe
@@ -54,7 +55,7 @@ No admite rutas ni órdenes. Máximo 512 bytes por petición y 500 juegos.
 - Que se reponga el valor cuando el equipo lo pierde (suspensión larga, reinicio).
 - «Como en Steam» en el equipo.
 - Que sin juego el valor quede fijo al desenchufar (dev.195).
-- Todo lo nuevo de dev.196: historial, caducidad del juego, deshacer una escritura y perfil del sistema (sin instalar).
+- Todo lo nuevo de dev.196: historial, caducidad del juego, deshacer una escritura, perfil del sistema y (dev.197, sin instalar) subidas temporales.
 
 ## Limitaciones conocidas
 - **El juego lo detecta la interfaz de QAM Rail.** Si el plugin está apagado, en pausa (canal estable) o caído, a los 120 s se da el juego por cerrado.

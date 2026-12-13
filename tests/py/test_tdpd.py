@@ -87,6 +87,20 @@ with contextlib.redirect_stdout(out):
 for text in ("pedido 12 W como general", "para el juego '55'", "se da por cerrado", "perfil del sistema performance", "fallo al escribir 18 W"):
     assert text in out.getvalue(), text
 
+# subidas temporales, petición enorme y vigilancia de los tres límites
+now[0] = 0.0
+b = d.Power(f"{T}/sys", f"{T}/var/b.json", clock=lambda: now[0]); b.set(8); b.settle = 0
+assert b.set_boost(9)["ok"] and cur("ppt_pl1_spl") == 9 and b.general == 8, "no se guarda"
+assert d.Power(f"{T}/sys", f"{T}/var/b.json").general == 8
+now[0] = 80; b.set_boost(9); now[0] = 150; b.tick(False); assert cur("ppt_pl1_spl") == 9, "renovada sigue"
+now[0] = 200; b.tick(False); assert b.boost is None and cur("ppt_pl1_spl") == 8, "caduca sola"
+b.set_boost(9); b.set(20); assert b.boost is None and cur("ppt_pl1_spl") == 20, "pedir un valor manda"
+b.set_boost(9); assert cur("ppt_pl1_spl") == 20, "nunca baja"; b.set_boost(None); assert cur("ppt_pl1_spl") == 20
+b.set(8); b.set_boost(9); b.activate("77"); assert b.boost is None and cur("ppt_pl1_spl") == 8, "al abrir un juego se quita"
+huge = int("9" * 300)
+assert b.handle('{"op":"set","watts":%d}' % huge)["ok"] is False and b.handle('{"op":"boost","watts":%d}' % huge)["ok"] is False
+b.settle = 0; w(f"{base}/ppt_pl3_fppt/current_value", 30); b.tick(False); assert b.external, "cambio en el pico"
+
 sock, stop = f"{T}/sock", threading.Event()
 t = threading.Thread(target=d.serve, args=(p, sock, os.getuid(), stop.is_set, 0.05), daemon=True); t.start()
 for _ in range(100):

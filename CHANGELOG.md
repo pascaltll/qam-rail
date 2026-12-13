@@ -1,5 +1,8 @@
 # Cambios
 
+## dev.197
+- TDP: el impulso del menú es una subida temporal que no se guarda y caduca sola; antes se escribía como valor normal y podía quedarse puesta. Una petición con un número enorme ya no tumba el servicio. Los cambios de otros programas se vigilan en los tres límites. Sin instalar ni probar en el equipo.
+
 ## dev.196
 - Servicio de TDP: historial en `journalctl -u qam-tdp`; el juego caduca si QAM Rail deja de avisar (120 s); cada escritura se relee y se deshace si falla; al cambiar el perfil del sistema se repone el valor. Sin instalar ni probar en el equipo.
 

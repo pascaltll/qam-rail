@@ -146,7 +146,7 @@ class Plugin:
     async def tdp_service(self, op: str, watts=None, game=None) -> dict:
         """Servicio de TDP propio (service/qam_tdpd.py). Sin instalar: {"available": False} y manda Panel de Control."""
         import qam_tdp_client
-        if op not in ("state", "set", "game", "forget", "release"):
+        if op not in ("state", "set", "game", "forget", "release", "boost"):
             return {"available": False}
         return await asyncio.to_thread(qam_tdp_client.call, op, watts, game=game)
 

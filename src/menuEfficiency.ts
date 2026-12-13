@@ -12,6 +12,8 @@
 // Las secciones se preparan en los ratos libres (Qam.tsx), asi cambiar con LB/RB no espera.
 import { callPanel, rpc } from "./panelBridge";
 import { crumb } from "./crumbs";
+import { serviceCall } from "./tdpSource";
+import { tickEvery } from "./ticker";
 import { lowPower } from "./tdpControl";
 import { tiers } from "./powerTiers";
 
@@ -20,7 +22,7 @@ export const LOW_W = 8;
 const LS_OPT = "qam-rail:menu-boost";
 const LS_PENDING = "qam-rail:menu-boost-pending";
 
-interface Pending { scope: "global" | "game"; appid: string | null; from: number; to: number; at: number }
+interface Pending { scope: "global" | "game"; appid: string | null; from: number; to: number; at: number; temporal?: boolean }
 
 const ls = {
   get: (k: string) => { try { return window.localStorage?.getItem(k) ?? null; } catch { return null; } },
@@ -33,7 +35,7 @@ export const setBoostEnabled = (on: boolean) => ls.set(LS_OPT, on ? "on" : "off"
 const pending = (): Pending | null => { try { return JSON.parse(ls.get(LS_PENDING) ?? "null") as Pending | null; } catch { return null; } };
 export const boostActive = (): Pending | null => pending();
 
-type Raw = { watts?: number; applied_w?: number; appid?: string | number | null; follows_global?: boolean; global_watts?: number; auto_config?: { enabled?: boolean } };
+type Raw = { watts?: number; applied_w?: number; appid?: string | number | null; follows_global?: boolean; global_watts?: number; auto_config?: { enabled?: boolean }; temporary_boost?: boolean };
 
 /** Puro (probado): si toca impulsar y como. */
 export function boostPlan(raw: Raw, enabled: boolean, low = LOW_W, to = BOOST_W): Pending | null {
@@ -48,6 +50,9 @@ export function boostPlan(raw: Raw, enabled: boolean, low = LOW_W, to = BOOST_W)
 }
 
 let open = false;
+export const RENEW_MS = 30_000; // el servicio quita la subida a los 90 s sin noticias
+let stopRenew: (() => void) | null = null;
+const endRenew = () => { stopRenew?.(); stopRenew = null; };
 
 export async function menuOpened(): Promise<void> {
   open = true;
@@ -59,17 +64,31 @@ export async function menuOpened(): Promise<void> {
     const t = tiers();
     const plan = boostPlan(raw, true, t.ecoW, t.fluidW);
     if (!plan) return;
-    ls.set(LS_PENDING, JSON.stringify(plan));
     crumb(`impulso del menú: ${plan.from} → ${plan.to} W`);
+    if (raw.temporary_boost) {
+      ls.set(LS_PENDING, JSON.stringify({ ...plan, temporal: true }));
+      await serviceCall("boost", plan.to);
+      endRenew();
+      if (open) stopRenew = tickEvery(() => { if (pending()) void serviceCall("boost", plan.to); }, RENEW_MS, { name: "impulso" });
+      else await serviceCall("boost");
+      return;
+    }
+    ls.set(LS_PENDING, JSON.stringify(plan));
     await rpc.setWatts(plan.to, plan.scope, plan.scope === "game" ? plan.appid : null, plan.appid);
   } catch { /* sin impulso */ }
 }
 
 /** Devuelve la potencia de antes si sigue puesta la del impulso (si la cambiaste tu, se respeta). */
 export async function restoreBoost(): Promise<void> {
+  endRenew();
   const p = pending();
   if (!p) return;
   ls.set(LS_PENDING, null);
+  if (p.temporal) { // el servicio sabe a qué volver
+    crumb("impulso del menú: fin");
+    await serviceCall("boost");
+    return;
+  }
   try {
     const raw = (await rpc.state()) as unknown as Raw;
     const now = Number(p.scope === "global" ? raw.global_watts ?? raw.watts : raw.watts);

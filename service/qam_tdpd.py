@@ -8,6 +8,7 @@ Protocolo (socket Unix, una línea JSON de ida y otra de vuelta):
   {"op": "set", "watts": 15}     -> potencia general: aplica y recuerda (si el juego activo tiene perfil, solo recuerda)
   {"op": "set", "watts": 20, "game": k} -> perfil propio de ese juego
   {"op": "game", "game": k|null} -> qué juego está en marcha: aplica su perfil o vuelve a la general
+  {"op": "boost", "watts": 9}    -> subida temporal (no se guarda; caduca sola si no se repite). Sin «watts», la quita
   {"op": "forget", "game": k}    -> el juego vuelve a seguir la general
   {"op": "release"}              -> olvida todo (no vuelve a aplicar tras suspender)
 No acepta rutas ni órdenes del cliente. Solo responden root y el usuario indicado con --uid.
@@ -15,7 +16,6 @@ No acepta rutas ni órdenes del cliente. Solo responden root y el usuario indica
 import argparse
 import glob
 import json
-import math
 import os
 import selectors
 import socket
@@ -29,6 +29,7 @@ TICK_S = 2.0
 SETTLE_TICKS = 4    # tras arrancar, suspender o cambiar el cargador el firmware mueve los límites: se insiste unos segundos
 MAX_LINE = 512
 MAX_GAMES = 500
+BOOST_TTL_S = 90    # una subida temporal que no se renueva se quita sola
 GAME_TTL_S = 120    # QAM Rail repite el juego cada 30 s; si calla (plugin apagado o caído) se da por cerrado
 
 
@@ -56,6 +57,7 @@ class Power:
     def __init__(self, sys_root="/sys", state_file="/var/lib/qam-tdp/state.json", clock=time.monotonic):
         self.sys, self.state_file, self.clock = sys_root, state_file, clock
         self.seen = clock()
+        self.boost, self.boost_until = None, 0.0
         self.dirs = {}
         for rail in RAILS:
             found = sorted(glob.glob(f"{sys_root}/class/firmware-attributes/*/attributes/{rail}"))
@@ -71,7 +73,7 @@ class Power:
             general = None if general is None else int(general)
             games = {str(k): _slot(v) for k, v in data.get("games", {}).items()}
             self.general, self.games = general, {k: v for k, v in games.items() if v}
-        except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        except (OSError, ValueError, KeyError, TypeError, AttributeError, OverflowError):
             pass
         self.active = None              # juego en marcha; lo avisa QAM Rail
         self.base = None                # lo que había antes de un perfil, si nunca se fijó una general
@@ -139,9 +141,49 @@ class Power:
         return slot.get(mine, slot.get("ac" if mine == "bat" else "bat"))
 
     @property
-    def wanted(self):
+    def saved(self):
         """La potencia que debe estar puesta ahora (None: no se toca nada)."""
         return self.pick(self.games[self.active]) if self.active in self.games else self.general
+
+    @property
+    def wanted(self):
+        """Lo guardado, o la subida temporal si la hay y es mayor."""
+        saved = self.saved
+        return saved if self.boost is None else max(self.boost, saved or 0)
+
+    def set_boost(self, watts):
+        if watts is None:
+            return self.end_boost()
+        lim = self.limits()
+        if lim is None or not self._valid(watts):
+            return {"ok": False, "detail": "bad-value"}
+        watts = min(lim[1], max(lim[0], round(watts)))
+        if self.saved is None and self.base is None:
+            self.base = self._num("ppt_pl1_spl", "current_value")
+        fresh, self.boost, self.boost_until = self.boost != watts, watts, self.clock() + BOOST_TTL_S
+        if fresh:
+            log(f"subida temporal a {watts} W")
+            if not self._write(self.wanted):
+                self.boost = None
+                return {"ok": False, "detail": "write-failed"}
+        return {"ok": True}
+
+    def end_boost(self):
+        if self.boost is None:
+            return {"ok": True}
+        self.boost = None
+        log("fin de la subida temporal")
+        target = self.saved
+        if target is None:
+            target, self.base = self.base, None
+        if target is not None and self.limits() is not None:
+            self._write(target)
+        return {"ok": True}
+
+    @staticmethod
+    def _valid(watts):
+        """Un número razonable: ni booleanos, ni infinitos, ni enteros enormes (reventaban math.isfinite)."""
+        return not isinstance(watts, bool) and isinstance(watts, (int, float)) and -10000 < watts < 10000
 
     @staticmethod
     def game_key(game):
@@ -164,7 +206,7 @@ class Power:
         lim = self.limits()
         if lim is None:
             return {"ok": False, "detail": "unsupported"}
-        if isinstance(watts, bool) or not isinstance(watts, (int, float)) or not math.isfinite(watts):
+        if not self._valid(watts):
             return {"ok": False, "detail": "bad-value"}
         if game is not None and (self.game_key(game) is None or (game not in self.games and len(self.games) >= MAX_GAMES)):
             return {"ok": False, "detail": "bad-game"}
@@ -172,7 +214,11 @@ class Power:
         if game is not None and self.general is None and self.base is None:
             self.base = self._num("ppt_pl1_spl", "current_value")
         # La general con un juego de perfil propio delante solo se recuerda: manda el perfil.
-        if not (game is None and self.active in self.games) and not self._write(watts):
+        boosted, self.boost = self.boost, None          # lo que pide la persona manda sobre la subida
+        if game is None and self.active in self.games:
+            if boosted is not None:
+                self._write(self.saved)
+        elif not self._write(watts):
             return {"ok": False, "detail": "write-failed", "requested_w": watts, "applied_w": self._num("ppt_pl1_spl", "current_value")}
         if game is None:
             self.general, self.base = watts, None
@@ -191,6 +237,7 @@ class Power:
         if game == self.active:
             return {"ok": True}
         log(f"juego: {self.active!r} -> {game!r}")
+        self.end_boost()
         had_profile = self.active in self.games
         self.active = game
         if game in self.games and self.general is None and self.base is None:
@@ -216,7 +263,7 @@ class Power:
 
     def release(self):
         log("olvidado todo")
-        self.general, self.games, self.base, self.external = None, {}, None, False
+        self.general, self.games, self.base, self.external, self.boost = None, {}, None, False, None
         try:
             os.remove(self.state_file)
         except OSError:
@@ -239,6 +286,8 @@ class Power:
         if self.active is not None and self.clock() - self.seen > GAME_TTL_S:
             log(f"sin noticias del juego {self.active!r}: se da por cerrado")
             self.activate(None)
+        if self.boost is not None and self.clock() > self.boost_until:
+            self.end_boost()
         ac, profile = self.on_ac(), self.platform_profile()
         why = [t for t, hit in (("suspensión", resumed), ("cargador " + ("puesto" if ac else "quitado"), ac != self.last_ac),
                                 (f"perfil del sistema {profile}", profile != self.last_profile)) if hit]
@@ -252,8 +301,9 @@ class Power:
             self.settle -= 1
             self._write(wanted)
             return
-        now = self._num("ppt_pl1_spl", "current_value")
-        external = now is not None and now != self._clamp_rail("ppt_pl1_spl", wanted)
+        read = [(self._num(r, "current_value"), self._clamp_rail(r, wanted)) for r in RAILS if r in self.dirs]
+        off = [now for now, want in read if now is not None and now != want]      # los tres, no solo el sostenido
+        external, now = bool(off), off[0] if off else None
         if external and not self.external:
             log(f"otro programa puso {now} W (se quería {wanted} W); no se pelea")
         self.external = external
@@ -278,7 +328,7 @@ class Power:
         key = self.game_key(game) or self.active
         general = next((w for w in (self.general, self.base, now) if w is not None), None)
         return {"ok": True, "supported": True, "min": lim[0], "max": lim[1], "applied_w": now,
-                "profiles": True, "game": key, "follows_global": key not in self.games, "global_watts": general,
+                "profiles": True, "boosts": True, "game": key, "follows_global": key not in self.games, "global_watts": general,
                 "watts": self.pick(self.games[key]) if key in self.games else general, "per_source": key is not None, "on_ac": self.on_ac(), "draw_w": self.draw_w(),
                 "presets": {k: clamp(lim[1] if k == "turbo" and self.on_ac() else v) for k, v in PRESETS.items()}, "external_change": self.external, "error": self.error}
 
@@ -295,6 +345,8 @@ class Power:
             return self.set(req.get("watts"), game)
         if op == "game":
             return self.activate(game)
+        if op == "boost":
+            return self.set_boost(req.get("watts"))
         if op == "forget":
             return self.forget(self.game_key(game))
         if op == "release":

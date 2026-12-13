@@ -6,9 +6,9 @@ export interface ServiceReply {
   available?: boolean; ok?: boolean; detail?: string; supported?: boolean; min?: number; max?: number;
   watts?: number; applied_w?: number | null; requested_w?: number; on_ac?: boolean; draw_w?: number | null;
   presets?: { quiet: number; balanced: number; turbo: number }; external_change?: boolean;
-  profiles?: boolean; per_source?: boolean; game?: string | null; follows_global?: boolean; global_watts?: number;
+  profiles?: boolean; boosts?: boolean; per_source?: boolean; game?: string | null; follows_global?: boolean; global_watts?: number;
 }
-export type ServiceCall = (op: "state" | "set" | "game" | "forget" | "release", watts?: number, game?: string | null) => Promise<ServiceReply>;
+export type ServiceCall = (op: "state" | "set" | "game" | "forget" | "release" | "boost", watts?: number, game?: string | null) => Promise<ServiceReply>;
 
 // La llamada real la registra backend.ts: así este módulo no depende de Decky y las pruebas cargan sin él.
 let impl: ServiceCall | null = null;
@@ -40,7 +40,7 @@ export function toRaw(r: ServiceReply, panelActive: boolean): RawTdpState {
     supported: r.supported !== false, unit: "W", request_min: r.min, watts: r.watts, global_watts: r.global_watts ?? r.watts,
     applied_w: r.applied_w ?? null, on_ac: r.on_ac === true,
     appid: r.profiles ? r.game ?? null : null, follows_global: r.profiles ? r.follows_global !== false : true,
-    limits: { min: r.min, max: r.max, max_ac: r.max }, presets: r.presets, per_source: r.per_source === true,
+    limits: { min: r.min, max: r.max, max_ac: r.max }, presets: r.presets, per_source: r.per_source === true, temporary_boost: r.boosts === true,
     notice: panelActive ? PANEL_ACTIVE : r.external_change ? EXTERNAL_CHANGE : null,
   };
 }
