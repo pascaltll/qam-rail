@@ -74,6 +74,10 @@ try:
 except Exception:  # noqa: BLE001
     qam_dblqam = None
 try:
+    import qam_modo
+except Exception:  # noqa: BLE001
+    qam_modo = None
+try:
     import qam_channel
 except ImportError:
     qam_channel = None
@@ -174,6 +178,8 @@ class Plugin:
             self._spawn(self._boost_loop())
             if qam_dblqam is not None and (qam_channel is None or _active() == _me()):
                 self._spawn(self._dblqam_loop())
+            if qam_modo is not None and (qam_channel is None or _active() == _me()):
+                self._spawn(self._modo_loop())
         except Exception as exc:  # noqa: BLE001
             decky.logger.error(f"mando: {exc}")
         try:  # enlace con apps (Forgeinator): solo la copia activa abre el socket
@@ -316,6 +322,24 @@ class Plugin:
         except Exception:  # noqa: BLE001
             pass
         decky.logger.info("QAM Rail descargado")
+
+    # ---- Vuelta al Modo Juego (dev.188, py_modules/qam_modo.py) ----
+    async def _modo_loop(self) -> None:
+        guard = qam_modo.Guard()
+        off = os.path.join(decky.DECKY_PLUGIN_SETTINGS_DIR, qam_modo.OFF_FILE)
+        while True:
+            await asyncio.sleep(qam_modo.EVERY)
+            try:
+                if os.path.exists(off) or not guard.step(time.monotonic(), await asyncio.to_thread(qam_modo.state)):
+                    continue
+                env = self._user_env()
+                env.pop("LD_LIBRARY_PATH", None)
+                proc = await asyncio.create_subprocess_exec("systemd-run", "--user", "--collect", "--quiet", "steam", "steam://open/bigpicture",
+                                                            env=env, stdin=asyncio.subprocess.DEVNULL,
+                                                            stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.DEVNULL)
+                decky.logger.warning(f"modo: Steam estaba en escritorio dentro del Modo Juego; pedí volver (código {await proc.wait()})")
+            except Exception as exc:  # noqa: BLE001
+                decky.logger.error(f"modo: {exc}")
 
     # ---- Mando como ratón (dev.26) ----
     def _trace_obj(self):

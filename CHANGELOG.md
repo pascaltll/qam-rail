@@ -1,5 +1,8 @@
 # Cambios
 
+## dev.188
+- Si en Modo Juego Steam se queda en su interfaz de escritorio (pasó al abrir y cerrar páginas en el navegador interno; tapaba los juegos), QAM Rail la detecta a los 10 s y vuelve al Modo Juego sin reiniciar nada. Máximo 3 veces cada 10 min; se apaga creando `modo-off` en los ajustes. La vuelta automática real: sin confirmar en el equipo.
+
 ## dev.187
 - **«Añadir a Steam» creaba accesos duplicados.** Buscaba el acceso ya creado en la colección de juegos locales, que no incluye los accesos no-Steam: el botón no desaparecía y cada toque creaba otro (había 3 «MiniTube Dev» en «Otros»). Ahora pregunta a Steam por el appid guardado y busca por nombre entre todas las apps (`knownShortcuts`, probado). Abrir la app no cambia (sigue usando su lanzador). Los 3 duplicados se quitaron de la biblioteca a petición del usuario.
 - `qamctl.py plugins` marca los plugins ocultos en Decky con «(oculto)».
