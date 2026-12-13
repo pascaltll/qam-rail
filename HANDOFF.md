@@ -2,6 +2,9 @@
 
 Estado al pasar el trabajo del chat de claude.ai a Claude Code en la propia Ally. Léelo junto con `CLAUDE.md`.
 
+## 13-dic · dev.189
+- `py_modules/qam_modo.py`: si Steam queda en escritorio dentro del Modo Juego, vuelve solo y recarga el plugin. Probado en la Ally.
+
 ## 3-dic: estable 0.55.0 (dev.177–183)
 - Doble QAM confirmado en la Ally (dev.182): vibración al instante, A suelta bloqueada. dev.183 (confirmar con la Guía, medida «vibración a N ms») sin confirmar.
 
