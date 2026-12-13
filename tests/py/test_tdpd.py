@@ -28,6 +28,23 @@ assert d.Power(f"{T}/sys", f"{T}/var/state.json").wanted == 12
 s = p.state(); assert s["on_ac"] and s["presets"] == {"quiet": 10, "balanced": 15, "turbo": 25}
 assert p.handle(b"basura")["ok"] is False and p.handle(b'{"op":"rm"}')["detail"] == "unknown-op"
 
+# perfiles por juego
+g = d.Power(f"{T}/sys", f"{T}/var/juegos.json"); g.set(15)
+assert g.set(22, "123")["ok"] and cur("ppt_pl1_spl") == 22
+g.activate(None); assert cur("ppt_pl1_spl") == 15, "al salir vuelve la general"
+g.activate("999"); assert cur("ppt_pl1_spl") == 15, "juego sin perfil: la general"
+g.activate("123"); assert cur("ppt_pl1_spl") == 22
+g.set(12); assert cur("ppt_pl1_spl") == 22 and g.general == 12, "la general no pisa al perfil delante"
+s = g.state("123"); assert (s["watts"], s["global_watts"], s["follows_global"]) == (22, 12, False)
+g.tick(True); assert cur("ppt_pl1_spl") == 22, "tras suspender, el perfil"
+g.forget("123"); assert cur("ppt_pl1_spl") == 12 and g.state("123")["follows_global"]
+g.set(20, "123"); assert d.Power(f"{T}/sys", f"{T}/var/juegos.json").games == {"123": 20}
+for bad in ("", "a" * 200, "x\ny", 5):
+    assert g.set(10, bad)["ok"] is False
+w(f"{base}/ppt_pl1_spl/current_value", 10)
+h = d.Power(f"{T}/sys", f"{T}/var/solo.json"); h.set(21, "7"); h.activate(None)
+assert cur("ppt_pl1_spl") == 10, "sin general fijada, al salir vuelve lo que había"
+
 sock, stop = f"{T}/sock", threading.Event()
 t = threading.Thread(target=d.serve, args=(p, sock, os.getuid(), stop.is_set, 0.05), daemon=True); t.start()
 for _ in range(100):
@@ -35,6 +52,7 @@ for _ in range(100):
     stop.wait(0.02)
 assert client.call("set", 16, path=sock)["applied_w"] == 16
 assert client.call("state", path=sock)["available"] and client.call("state", path=sock)["watts"] == 16
+assert client.call("set", 22, path=sock, game="ns:mi juego")["ok"] and client.call("state", path=sock, game="ns:mi juego")["watts"] == 22
 assert client.call("release", path=sock)["ok"] and not os.path.exists(f"{T}/var/state.json")
 stop.set(); t.join(2)
 assert client.call("state", path=f"{T}/no") == {"available": False}

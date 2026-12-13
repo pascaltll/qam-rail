@@ -2,8 +2,8 @@ import { callable } from "@decky/api";
 
 import { setServiceCall, type ServiceReply } from "./tdpSource";
 
-const tdpService = callable<[op: string, watts: number | null], ServiceReply>("tdp_service");
-setServiceCall((op, watts) => tdpService(op, watts ?? null));
+const tdpService = callable<[op: string, watts: number | null, game: string | null], ServiceReply>("tdp_service");
+setServiceCall((op, watts, game) => tdpService(op, watts ?? null, game ?? null));
 
 export interface Settings {
   enabled: boolean;

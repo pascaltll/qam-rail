@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { PANEL_ACTIVE, routeTdp, type ServiceReply } from "../src/tdpSource";
+import { PANEL_ACTIVE, gameSync, routeTdp, type ServiceReply } from "../src/tdpSource";
 import { buildView } from "../src/tdpModel";
 
 const panel = () => ({
@@ -25,8 +25,27 @@ describe("routeTdp", () => {
     await Promise.resolve();
     expect(buildView(await r.state(), null, null).hint).toBe(PANEL_ACTIVE);
     await r.setWatts(18.4, "global", null, null);
-    expect(s).toHaveBeenCalledWith("set", 18);
+    expect(s).toHaveBeenCalledWith("set", 18, null);
     expect(p.setWatts).not.toHaveBeenCalled();
     expect((await r.draw()).watts).toBe(6.5);
+  });
+});
+
+describe("perfiles por juego", () => {
+  const game: ServiceReply = { ...up, profiles: true, game: "123", follows_global: false, global_watts: 12, watts: 20 };
+  it("la barra en un juego escribe su perfil, y «como en Steam» lo olvida", async () => {
+    const s = vi.fn(async (_op: string, _w?: number, _g?: string | null) => game);
+    const r = routeTdp(panel() as never, s, () => "123");
+    const v = buildView(await r.state(), null, { key: "123", liveAppid: 123, name: "J" });
+    expect([v.scope, v.watts, v.followsGlobal]).toEqual(["game", 20, false]);
+    await r.setWatts(18, "game", "123", null);
+    expect(s).toHaveBeenCalledWith("set", 18, "123");
+    await r.follow(true, "123", null);
+    expect(s).toHaveBeenCalledWith("forget", undefined, "123");
+  });
+  it("avisa del juego al cambiar y cada 30 s", () => {
+    const s = vi.fn(async () => up), sync = gameSync(s);
+    sync("1", 0); sync("1", 2000); sync(null, 4000); sync(null, 40_000);
+    expect(s.mock.calls.length).toBe(3);
   });
 });

@@ -5,8 +5,8 @@ import socket
 SOCKET = "/run/qam-tdp/sock"
 
 
-def call(op, watts=None, path=SOCKET, timeout=1.0):
-    req = {"op": op} if watts is None else {"op": op, "watts": watts}
+def call(op, watts=None, path=SOCKET, timeout=1.0, game=None):
+    req = {k: v for k, v in (("op", op), ("watts", watts), ("game", game)) if v is not None}
     try:
         with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as s:
             s.settimeout(timeout)

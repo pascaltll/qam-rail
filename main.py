@@ -143,12 +143,12 @@ def _clean(data: dict) -> dict:
 
 
 class Plugin:
-    async def tdp_service(self, op: str, watts=None) -> dict:
+    async def tdp_service(self, op: str, watts=None, game=None) -> dict:
         """Servicio de TDP propio (service/qam_tdpd.py). Sin instalar: {"available": False} y manda Panel de Control."""
         import qam_tdp_client
-        if op not in ("state", "set", "release"):
+        if op not in ("state", "set", "game", "forget", "release"):
             return {"available": False}
-        return await asyncio.to_thread(qam_tdp_client.call, op, watts)
+        return await asyncio.to_thread(qam_tdp_client.call, op, watts, game=game)
 
     async def _main(self):
         os.makedirs(decky.DECKY_PLUGIN_SETTINGS_DIR, exist_ok=True)

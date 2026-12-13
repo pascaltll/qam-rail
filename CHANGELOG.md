@@ -1,5 +1,8 @@
 # Cambios
 
+## dev.193
+- Gestor de TDP, fase 2: perfil de potencia por juego. Mover la barra en un juego crea su perfil; al salir vuelve la potencia general; al volver se aplica solo. «Como en Steam» lo olvida. Hay que reinstalar el servicio (`sudo sh service/instalar-tdp.sh`). Sin probar en el equipo.
+
 ## dev.192
 - dev.190 y dev.191 se instalaron compiladas con el nombre de la estable (`pnpm build`): la interfaz hablaba con el motor de «QAM Rail», no se activaba y saltaba la vuelta a la estable. Las copias dev se compilan siempre con `scripts/package.sh --dev N`.
 

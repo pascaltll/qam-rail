@@ -3,9 +3,12 @@
 que declara el kernel. Sin colas: atiende una petición por conexión y siempre manda la última.
 
 Protocolo (socket Unix, una línea JSON de ida y otra de vuelta):
-  {"op": "state"}                -> estado actual
-  {"op": "set", "watts": 15}     -> aplica y recuerda
-  {"op": "release"}              -> deja de recordar (no vuelve a aplicar tras suspender)
+  {"op": "state", "game": k}     -> estado (el de ese juego; sin «game», el del activo)
+  {"op": "set", "watts": 15}     -> potencia general: aplica y recuerda (si el juego activo tiene perfil, solo recuerda)
+  {"op": "set", "watts": 20, "game": k} -> perfil propio de ese juego
+  {"op": "game", "game": k|null} -> qué juego está en marcha: aplica su perfil o vuelve a la general
+  {"op": "forget", "game": k}    -> el juego vuelve a seguir la general
+  {"op": "release"}              -> olvida todo (no vuelve a aplicar tras suspender)
 No acepta rutas ni órdenes del cliente. Solo responden root y el usuario indicado con --uid.
 """
 import argparse
@@ -23,6 +26,7 @@ RAILS = ("ppt_pl1_spl", "ppt_pl2_sppt", "ppt_pl3_fppt")   # sostenido, pico lent
 PRESETS = {"quiet": 10, "balanced": 15, "turbo": 25}
 TICK_S = 2.0
 MAX_LINE = 512
+MAX_GAMES = 500
 
 
 def _read(path):
@@ -41,11 +45,16 @@ class Power:
             found = sorted(glob.glob(f"{sys_root}/class/firmware-attributes/*/attributes/{rail}"))
             if found:
                 self.dirs[rail] = found[0]
+        self.general, self.games = None, {}     # hasta que alguien pida un valor, no se toca nada
         try:
             with open(state_file) as f:
-                self.wanted = int(json.load(f)["watts"])
-        except (OSError, ValueError, KeyError, TypeError):
-            self.wanted = None          # hasta que alguien pida un valor, no se toca nada
+                data = json.load(f)
+            self.general = None if data.get("watts") is None else int(data["watts"])
+            self.games = {str(k): int(v) for k, v in data.get("games", {}).items()}
+        except (OSError, ValueError, KeyError, TypeError, AttributeError):
+            pass
+        self.active = None              # juego en marcha; lo avisa QAM Rail
+        self.base = None                # lo que había antes de un perfil, si nunca se fijó una general
         self.external = False
         self.error = ""
 
@@ -76,24 +85,76 @@ class Power:
             with open(f"{self.dirs[rail]}/current_value", "w") as f:
                 f.write(str(target))
 
-    def set(self, watts):
+    @property
+    def wanted(self):
+        """La potencia que debe estar puesta ahora (None: no se toca nada)."""
+        return self.games.get(self.active, self.general)
+
+    @staticmethod
+    def game_key(game):
+        ok = isinstance(game, str) and 0 < len(game) <= 128 and game.isprintable()
+        return game if ok else None
+
+    def _write(self, watts):
+        try:
+            self.apply(watts)
+        except OSError as e:
+            self.error = f"{type(e).__name__}: {e.strerror}"
+            return False
+        self.external, self.error = False, ""
+        return True
+
+    def set(self, watts, game=None):
         lim = self.limits()
         if lim is None:
             return {"ok": False, "detail": "unsupported"}
         if isinstance(watts, bool) or not isinstance(watts, (int, float)) or not math.isfinite(watts):
             return {"ok": False, "detail": "bad-value"}
+        if game is not None and (self.game_key(game) is None or (game not in self.games and len(self.games) >= MAX_GAMES)):
+            return {"ok": False, "detail": "bad-game"}
         watts = min(lim[1], max(lim[0], round(watts)))
-        try:
-            self.apply(watts)
-        except OSError as e:
-            self.error = f"{type(e).__name__}: {e.strerror}"
+        if game is not None and self.general is None and self.base is None:
+            self.base = self._num("ppt_pl1_spl", "current_value")
+        # La general con un juego de perfil propio delante solo se recuerda: manda el perfil.
+        if not (game is None and self.active in self.games) and not self._write(watts):
             return {"ok": False, "detail": "write-failed", "requested_w": watts, "applied_w": self._num("ppt_pl1_spl", "current_value")}
-        self.wanted, self.external, self.error = watts, False, ""
+        if game is None:
+            self.general, self.base = watts, None
+        else:
+            self.games[game], self.active = watts, game
         self._save()
         return {"ok": True, "requested_w": watts, "applied_w": self._num("ppt_pl1_spl", "current_value")}
 
+    def activate(self, game):
+        """Cambió el juego en marcha: su perfil si lo tiene; si no, la general (o lo que había antes)."""
+        if game is not None and self.game_key(game) is None:
+            return {"ok": False, "detail": "bad-game"}
+        if game == self.active:
+            return {"ok": True}
+        had_profile = self.active in self.games
+        self.active = game
+        if game in self.games and self.general is None and self.base is None:
+            self.base = self._num("ppt_pl1_spl", "current_value")
+        target = self.wanted
+        if target is None and had_profile:
+            target, self.base = self.base, None
+        if target is not None and self.limits() is not None:
+            self._write(target)
+        return {"ok": True}
+
+    def forget(self, game):
+        if self.games.pop(game, None) is not None:
+            self._save()
+            if game == self.active:
+                target = self.general if self.general is not None else self.base
+                if target is not None:
+                    self._write(target)
+                if self.general is None:
+                    self.base = None
+        return {"ok": True}
+
     def release(self):
-        self.wanted, self.external = None, False
+        self.general, self.games, self.base, self.external = None, {}, None, False
         try:
             os.remove(self.state_file)
         except OSError:
@@ -105,7 +166,7 @@ class Power:
             os.makedirs(os.path.dirname(self.state_file), exist_ok=True)
             tmp = self.state_file + ".tmp"
             with open(tmp, "w") as f:
-                json.dump({"watts": self.wanted}, f)
+                json.dump({"watts": self.general, "games": self.games}, f)
             os.replace(tmp, self.state_file)
         except OSError as e:
             self.error = f"no se pudo guardar: {e.strerror}"
@@ -135,14 +196,17 @@ class Power:
                     return round(int(raw) / 1e6, 1)
         return None
 
-    def state(self):
+    def state(self, game=None):
         lim = self.limits()
         if lim is None:
             return {"ok": True, "supported": False}
         clamp = lambda w: min(lim[1], max(lim[0], w))       # noqa: E731
         now = self._num("ppt_pl1_spl", "current_value")
+        key = self.game_key(game) or self.active
+        general = next((w for w in (self.general, self.base, now) if w is not None), None)
         return {"ok": True, "supported": True, "min": lim[0], "max": lim[1], "applied_w": now,
-                "watts": self.wanted if self.wanted is not None else now, "on_ac": self.on_ac(), "draw_w": self.draw_w(),
+                "profiles": True, "game": key, "follows_global": key not in self.games, "global_watts": general,
+                "watts": self.games.get(key, general), "on_ac": self.on_ac(), "draw_w": self.draw_w(),
                 "presets": {k: clamp(v) for k, v in PRESETS.items()}, "external_change": self.external, "error": self.error}
 
     def handle(self, line):
@@ -151,10 +215,15 @@ class Power:
             op = req.get("op")
         except (ValueError, AttributeError):
             return {"ok": False, "detail": "bad-request"}
+        game = req.get("game")
         if op == "state":
-            return self.state()
+            return self.state(game)
         if op == "set":
-            return self.set(req.get("watts"))
+            return self.set(req.get("watts"), game)
+        if op == "game":
+            return self.activate(game)
+        if op == "forget":
+            return self.forget(self.game_key(game))
         if op == "release":
             return self.release()
         return {"ok": False, "detail": "unknown-op"}

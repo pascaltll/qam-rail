@@ -3,6 +3,7 @@
 // [H] La ruta "loader/call_plugin_method" de Decky no esta verificada en la maquina: se prueban
 // varias y se recuerda la que funcione. Si ninguna sirve, la tarjeta de potencia lo dice.
 
+import { runningGameSticky } from "./game";
 import { routeTdp, serviceCall } from "./tdpSource";
 
 const PANEL_NAME = "Panel de Control";
@@ -124,7 +125,7 @@ export const panelRpc = {
 };
 
 /** Potencia: con el servicio propio instalado manda él; si no, todo sigue yendo a Panel de Control. */
-export const rpc = routeTdp(panelRpc, serviceCall);
+export const rpc = routeTdp(panelRpc, serviceCall, () => runningGameSticky()?.key ?? null);
 
 // ---- Compatibilidad (prueba de rendimiento y diagnostico): lectura/escritura GLOBAL simple ----
 export interface PanelTdp {
