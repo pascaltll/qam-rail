@@ -6,6 +6,7 @@ Estado actual y pendientes: lee también `HANDOFF.md`. Lo ya decidido y que no s
 
 ## Estructura
 - `src/` interfaz (TypeScript/React para Decky). `main.py` backend del plugin. `py_modules/` módulos Python (`qam_pad` mando/táctil, `qam_desktop` inventario de apps, `qam_trace` grabadora, `qam_selftest*` autoprueba del navegador, `qam_fswatch`, `qam_forensics`, `qam_blackbox`).
+- `service/` servicio de potencia que corre como root (ver `docs/servicio-tdp.md`).
 - `tests/*.test.ts` (vitest) y `tests/py/test_*.py` (se ejecutan como scripts, cada uno por separado).
 - `CHANGELOG.md` una entrada por versión `dev.N`; `AUTOPRUEBA-NAVEGADOR.md`, `QAM-RAIL-ARQUITECTURA.md` explican el diseño.
 

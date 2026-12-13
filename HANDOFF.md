@@ -2,6 +2,10 @@
 
 Estado al pasar el trabajo del chat de claude.ai a Claude Code en la propia Ally. Léelo junto con `CLAUDE.md`.
 
+## 14-dic · dev.195: servicio de TDP propio
+- Instalado y en uso en la Ally; control de TDP de Panel de Control apagado. Documentado en `docs/servicio-tdp.md` (incluye lo que falta frente a Panel, por prioridad).
+- Sin subir a GitHub ni publicar.
+
 ## 13-dic · dev.189
 - `py_modules/qam_modo.py`: si Steam queda en escritorio dentro del Modo Juego, vuelve solo y recarga el plugin. Probado en la Ally.
 
