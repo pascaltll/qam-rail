@@ -1,5 +1,9 @@
 # Cambios
 
+## dev.191
+- Gestor de TDP propio, fase 1: servicio `service/qam_tdpd.py` (se instala aparte con `sudo sh service/instalar-tdp.sh`, se quita con `quitar`). Deslizador con el rango real, silencio/equilibrado/turbo, vuelve a aplicar tras suspender y avisa si otro programa cambia la potencia o Panel de Control sigue controlándola.
+- Sin el servicio instalado nada cambia: manda Panel de Control. Servicio sin instalar ni probar en el equipo (solo lectura de los límites).
+
 ## dev.190
 - El raíl pasa a ser una cápsula ajustada a sus iconos, centrada, con botones redondos de 46 px (antes 42, por debajo de una zona cómoda para el dedo).
 - Cada sección lleva su nombre grande con una línea del color de acento, para saber dónde se está de un vistazo. No recibe foco. Aspecto sin confirmar en la Ally.

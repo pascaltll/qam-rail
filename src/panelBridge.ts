@@ -3,6 +3,8 @@
 // [H] La ruta "loader/call_plugin_method" de Decky no esta verificada en la maquina: se prueban
 // varias y se recuerda la que funcione. Si ninguna sirve, la tarjeta de potencia lo dice.
 
+import { routeTdp, serviceCall } from "./tdpSource";
+
 const PANEL_NAME = "Panel de Control";
 
 interface DeckyWin {
@@ -97,6 +99,7 @@ export interface RawTdpState {
     conflict_persistent?: boolean; overshoot?: { state?: string; target_w?: number } | null;
   };
   charger_unstable?: unknown;
+  notice?: string | null; // aviso ya redactado (servicio propio)
   learned?: { floor?: number | null; ceil?: number | null; seed?: number | null; enough?: boolean; reason?: string; minutes?: number; target_minutes?: number };
 }
 export interface RawPresets {
@@ -107,7 +110,7 @@ export interface RawPresets {
 export interface RawDraw { watts?: number | null; applied?: number | null; on_ac?: boolean; ownership?: RawTdpState["ownership"] }
 export interface ApplyResult { requested_w?: number; applied_w?: number | null; ok?: boolean; detail?: string }
 
-export const rpc = {
+export const panelRpc = {
   state: () => callPanel<RawTdpState>("get_tdp_state", [], []),
   presets: () => callPanel<RawPresets>("get_power_presets", [], []),
   draw: () => callPanel<RawDraw>("get_power_draw", [], []),
@@ -119,6 +122,9 @@ export const rpc = {
   follow: (follow: boolean, appid: string, context: string | null) =>
     callPanel<RawTdpState>("set_tdp_follow_global", ["follow", "appid", "context_appid"], [follow, appid, context]),
 };
+
+/** Potencia: con el servicio propio instalado manda él; si no, todo sigue yendo a Panel de Control. */
+export const rpc = routeTdp(panelRpc, serviceCall);
 
 // ---- Compatibilidad (prueba de rendimiento y diagnostico): lectura/escritura GLOBAL simple ----
 export interface PanelTdp {

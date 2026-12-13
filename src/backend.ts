@@ -1,5 +1,10 @@
 import { callable } from "@decky/api";
 
+import { setServiceCall, type ServiceReply } from "./tdpSource";
+
+const tdpService = callable<[op: string, watts: number | null], ServiceReply>("tdp_service");
+setServiceCall((op, watts) => tdpService(op, watts ?? null));
+
 export interface Settings {
   enabled: boolean;
   open_on: "focus" | "select";

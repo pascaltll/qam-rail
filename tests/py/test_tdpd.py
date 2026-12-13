@@ -1,0 +1,42 @@
+import os, sys, tempfile, threading
+R = os.path.join(os.path.dirname(__file__), "..", "..")
+sys.path[:0] = [os.path.join(R, "service"), os.path.join(R, "py_modules")]
+import qam_tdp_client as client
+import qam_tdpd as d
+
+T = tempfile.mkdtemp()
+def w(path, text):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    open(path, "w").write(str(text))
+base = f"{T}/sys/class/firmware-attributes/x/attributes"
+for rail, cur, lo, hi in (("ppt_pl1_spl", 10, 7, 25), ("ppt_pl2_sppt", 15, 15, 30), ("ppt_pl3_fppt", 15, 15, 35)):
+    for n, v in (("current_value", cur), ("min_value", lo), ("max_value", hi)):
+        w(f"{base}/{rail}/{n}", v)
+w(f"{T}/sys/class/power_supply/AC0/type", "Mains"); w(f"{T}/sys/class/power_supply/AC0/online", "1")
+cur = lambda r: int(open(f"{base}/{r}/current_value").read())
+
+p = d.Power(f"{T}/sys", f"{T}/var/state.json")
+assert p.wanted is None; p.tick(True); assert cur("ppt_pl1_spl") == 10, "sin pedir nada no se toca"
+assert p.set(18) == {"ok": True, "requested_w": 18, "applied_w": 18} and cur("ppt_pl2_sppt") == 18 and cur("ppt_pl3_fppt") == 18
+assert p.set(99)["requested_w"] == 25 and p.set(1)["requested_w"] == 7 and cur("ppt_pl2_sppt") == 15, "respeta el rango de cada límite"
+for bad in ("20", None, True, float("nan")):
+    assert p.set(bad)["ok"] is False
+p.set(12); w(f"{base}/ppt_pl1_spl/current_value", 20); p.tick(False)
+assert p.external and cur("ppt_pl1_spl") == 20, "cambio ajeno: avisa y no pelea"
+p.tick(True); assert cur("ppt_pl1_spl") == 12 and not p.external, "tras suspender se vuelve a aplicar"
+assert d.Power(f"{T}/sys", f"{T}/var/state.json").wanted == 12
+s = p.state(); assert s["on_ac"] and s["presets"] == {"quiet": 10, "balanced": 15, "turbo": 25}
+assert p.handle(b"basura")["ok"] is False and p.handle(b'{"op":"rm"}')["detail"] == "unknown-op"
+
+sock, stop = f"{T}/sock", threading.Event()
+t = threading.Thread(target=d.serve, args=(p, sock, os.getuid(), stop.is_set, 0.05), daemon=True); t.start()
+for _ in range(100):
+    if os.path.exists(sock): break
+    stop.wait(0.02)
+assert client.call("set", 16, path=sock)["applied_w"] == 16
+assert client.call("state", path=sock)["available"] and client.call("state", path=sock)["watts"] == 16
+assert client.call("release", path=sock)["ok"] and not os.path.exists(f"{T}/var/state.json")
+stop.set(); t.join(2)
+assert client.call("state", path=f"{T}/no") == {"available": False}
+assert d.Power(f"{T}/vacio", f"{T}/v/s.json").state() == {"ok": True, "supported": False}
+print("OK")

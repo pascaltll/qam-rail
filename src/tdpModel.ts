@@ -165,7 +165,7 @@ export function buildView(raw: RawTdpState, saved: RawPresets | null, game: Runn
     context: raw.appid ?? null,
     followsGlobal: follows,
     presets: buildPresets(raw, saved, min, max),
-    hint: status === "ok" ? ownershipHint(raw, shown) : null,
+    hint: status === "ok" ? raw.notice ?? ownershipHint(raw, shown) : null,
     suggestion: inGame ? buildSuggestion(raw, min, max, inGame) : null,
     floor: (() => { const f = deviceFloor(raw); return f !== null && f > min ? Math.min(max, f) : null; })(),
   };
