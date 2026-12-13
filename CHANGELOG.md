@@ -1,5 +1,9 @@
 # Cambios
 
+## dev.190
+- El raíl pasa a ser una cápsula ajustada a sus iconos, centrada, con botones redondos de 46 px (antes 42, por debajo de una zona cómoda para el dedo).
+- Cada sección lleva su nombre grande con una línea del color de acento, para saber dónde se está de un vistazo. No recibe foco. Aspecto sin confirmar en la Ally.
+
 ## dev.189
 - Al volver de escritorio el panel QAM no abría (quedaba enganchado a la interfaz anterior). Ahora QAM Rail recarga solo su plugin tras cualquier vuelta. Sustituye a la nota «sin confirmar» de dev.188: la vuelta automática se probó en la Ally (15 s).
 

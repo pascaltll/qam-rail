@@ -652,7 +652,7 @@ export const QamApp: FC<{ log: (m: string) => void; onNative: (tab?: number) => 
           <FluencyBanner />
           <VoiceBar notify={notify} />
           {SECTIONS.filter((x) => visited.current.includes(x.id)).map((x) => (
-            <Pane key={`${x.id}:${apv}`} active={x.id === section}>{renderSection(x.id)}</Pane>
+            <Pane key={`${x.id}:${apv}`} active={x.id === section}><PaneTitle text={x.label} />{renderSection(x.id)}</Pane>
           ))}
           {help && HELP[help] && (
             <div onClick={() => setHelp(null)} style={{ position: "sticky", bottom: 0, marginTop: "auto", zIndex: 5, padding: "12px 14px", borderRadius: 16, background: COLORS.card, backgroundColor: COLORS.panel, backgroundImage: `linear-gradient(${COLORS.card}, ${COLORS.card})`, boxShadow: `0 0 0 1.5px ${COLORS.accent}, 0 -8px 24px rgba(0,0,0,0.45)`, display: "flex", flexDirection: "column", gap: 6 }}>
@@ -671,7 +671,8 @@ export const QamApp: FC<{ log: (m: string) => void; onNative: (tab?: number) => 
         <Focusable
           // Izquierda = entrar en la seccion abierta.
           onGamepadDirection={(e: { detail?: { button?: number }; stopPropagation?: () => void }) => { if (e.detail?.button === BTN.LEFT) { e.stopPropagation?.(); focusBody(); } }}
-          style={{ width: 64, boxSizing: "border-box", padding: "6px 0", borderRadius: 28, ...surfaceStyle(lowPower()), boxShadow: outlineShadow(), display: "flex", flexDirection: "column", alignItems: "center", gap: 3, ...(panelH > PANEL_H ? { justifyContent: "center" } : {}) }}
+          // Cápsula a la medida de sus iconos, centrada en el alto del panel.
+          style={{ width: 64, alignSelf: "center", maxHeight: panelH, boxSizing: "border-box", padding: "9px 0", borderRadius: 32, ...surfaceStyle(lowPower()), boxShadow: outlineShadow(), display: "flex", flexDirection: "column", alignItems: "center", gap: 4 }}
           flow-children="column"
         >
           {rail.map((s) => (
@@ -718,6 +719,14 @@ const Pane: FC<{ active: boolean; children: ReactNode }> = ({ active, children }
   );
 };
 
+/** Título de la sección con su línea de acento. No recibe foco: el mando pasa directo a los controles. */
+const PaneTitle: FC<{ text: string }> = ({ text }) => (
+  <div style={{ padding: "2px 4px 0" }}>
+    <div style={{ fontSize: 24, fontWeight: 800, lineHeight: "28px", letterSpacing: -0.3, color: COLORS.text, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{text}</div>
+    <div style={{ width: 44, height: 3, borderRadius: 2, marginTop: 5, background: COLORS.accent }} />
+  </div>
+);
+
 const RailButton: FC<{
   s: (typeof SECTIONS)[number]; active: boolean; first: boolean;
   setRef: (el: HTMLDivElement | null) => void; onSelect: () => void; onTap: () => void; onEnter: () => void; guard: () => boolean; badge?: number;
@@ -735,7 +744,7 @@ const RailButton: FC<{
       onGamepadBlur={() => setFocused(false)}
       onActivate={tap}
       onClick={tap}
-      style={{ position: "relative", width: 42, height: 42, borderRadius: 16, display: "flex", alignItems: "center", justifyContent: "center", background: active ? COLORS.accent : "transparent", transition: "background 180ms ease", outline: focused ? `2px solid ${COLORS.focus}` : "2px solid transparent", outlineOffset: 1 }}
+      style={{ position: "relative", width: 46, height: 46, borderRadius: 23, display: "flex", alignItems: "center", justifyContent: "center", background: active ? COLORS.accent : "transparent", transition: "background 180ms ease", outline: focused ? `2px solid ${COLORS.focus}` : "2px solid transparent", outlineOffset: 1 }}
     >
       <Icon d={s.icon} size={24} color={active ? COLORS.onAccent : COLORS.muted} />
       {badge > 0 && <span style={{ position: "absolute", top: 2, right: 2, minWidth: 16, height: 16, padding: "0 4px", boxSizing: "border-box", borderRadius: 8, background: COLORS.danger, color: "#fff", fontSize: 10, fontWeight: 700, display: "flex", alignItems: "center", justifyContent: "center" }}>{badge > 9 ? "9+" : badge}</span>}
