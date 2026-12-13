@@ -107,7 +107,7 @@ const PowerCardInner: FC<{ t: UseTdp; variant?: "full" | "compact"; showDraw?: b
   const detail = [
     v.appliedW !== null && Math.abs(v.appliedW - v.watts) >= 0.5 ? `Aplicado ${fmt(v.appliedW)} W` : null,
     showDraw && t.drawW !== null ? `En uso ${fmt(t.drawW)} W` : null,
-    v.onAc ? "Con cargador" : null,
+    v.perSource ? (v.onAc ? "Valor con cargador" : "Valor en batería") : v.onAc ? "Con cargador" : null,
   ].filter(Boolean).join(" · ");
   const note = t.error ?? v.hint;
 

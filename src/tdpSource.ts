@@ -1,12 +1,12 @@
 // Elige quién manda en la potencia: el servicio propio de QAM Rail (service/qam_tdpd.py) si está instalado, o Panel
-// de Control como hasta ahora. Fase 2: perfil de potencia por juego (aún sin valores distintos con cargador).
+// de Control como hasta ahora. Fase 2: perfil de potencia por juego, con un valor para batería y otro con cargador (los guarda el servicio).
 import type { panelRpc, RawTdpState } from "./panelBridge";
 
 export interface ServiceReply {
   available?: boolean; ok?: boolean; detail?: string; supported?: boolean; min?: number; max?: number;
   watts?: number; applied_w?: number | null; requested_w?: number; on_ac?: boolean; draw_w?: number | null;
   presets?: { quiet: number; balanced: number; turbo: number }; external_change?: boolean;
-  profiles?: boolean; game?: string | null; follows_global?: boolean; global_watts?: number;
+  profiles?: boolean; per_source?: boolean; game?: string | null; follows_global?: boolean; global_watts?: number;
 }
 export type ServiceCall = (op: "state" | "set" | "game" | "forget" | "release", watts?: number, game?: string | null) => Promise<ServiceReply>;
 
@@ -40,7 +40,7 @@ export function toRaw(r: ServiceReply, panelActive: boolean): RawTdpState {
     supported: r.supported !== false, unit: "W", request_min: r.min, watts: r.watts, global_watts: r.global_watts ?? r.watts,
     applied_w: r.applied_w ?? null, on_ac: r.on_ac === true,
     appid: r.profiles ? r.game ?? null : null, follows_global: r.profiles ? r.follows_global !== false : true,
-    limits: { min: r.min, max: r.max, max_ac: r.max }, presets: r.presets,
+    limits: { min: r.min, max: r.max, max_ac: r.max }, presets: r.presets, per_source: r.per_source === true,
     notice: panelActive ? PANEL_ACTIVE : r.external_change ? EXTERNAL_CHANGE : null,
   };
 }

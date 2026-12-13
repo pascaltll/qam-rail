@@ -25,8 +25,16 @@ import time
 RAILS = ("ppt_pl1_spl", "ppt_pl2_sppt", "ppt_pl3_fppt")   # sostenido, pico lento, pico rápido
 PRESETS = {"quiet": 10, "balanced": 15, "turbo": 25}
 TICK_S = 2.0
+SETTLE_TICKS = 4    # tras arrancar, suspender o cambiar el cargador el firmware mueve los límites: se insiste unos segundos
 MAX_LINE = 512
 MAX_GAMES = 500
+
+
+def _slot(value):
+    """{"bat": W, "ac": W}. Un número suelto (formato anterior) vale para los dos."""
+    if isinstance(value, dict):
+        return {k: int(value[k]) for k in ("bat", "ac") if value.get(k) is not None}
+    return {} if value is None else {"bat": int(value), "ac": int(value)}
 
 
 def _read(path):
@@ -45,18 +53,21 @@ class Power:
             found = sorted(glob.glob(f"{sys_root}/class/firmware-attributes/*/attributes/{rail}"))
             if found:
                 self.dirs[rail] = found[0]
-        self.general, self.games = None, {}     # hasta que alguien pida un valor, no se toca nada
+        self.general, self.games = {}, {}       # hasta que alguien pida un valor, no se toca nada
         try:
             with open(state_file) as f:
                 data = json.load(f)
-            self.general = None if data.get("watts") is None else int(data["watts"])
-            self.games = {str(k): int(v) for k, v in data.get("games", {}).items()}
+            general = _slot(data.get("watts"))
+            games = {str(k): _slot(v) for k, v in data.get("games", {}).items()}
+            self.general, self.games = general, {k: v for k, v in games.items() if v}
         except (OSError, ValueError, KeyError, TypeError, AttributeError):
             pass
         self.active = None              # juego en marcha; lo avisa QAM Rail
         self.base = None                # lo que había antes de un perfil, si nunca se fijó una general
         self.external = False
         self.error = ""
+        self.last_ac = self.on_ac()
+        self.settle = SETTLE_TICKS      # al arrancar (p. ej. tras reiniciar) se vuelve a poner lo guardado
 
     def _num(self, rail, name):
         try:
@@ -85,10 +96,18 @@ class Power:
             with open(f"{self.dirs[rail]}/current_value", "w") as f:
                 f.write(str(target))
 
+    def source(self):
+        return "ac" if self.on_ac() else "bat"
+
+    def pick(self, slot):
+        """El valor para la alimentación actual; si aún no se fijó, el de la otra."""
+        mine = self.source()
+        return slot.get(mine, slot.get("ac" if mine == "bat" else "bat"))
+
     @property
     def wanted(self):
         """La potencia que debe estar puesta ahora (None: no se toca nada)."""
-        return self.games.get(self.active, self.general)
+        return self.pick(self.games.get(self.active) or self.general)
 
     @staticmethod
     def game_key(game):
@@ -113,15 +132,15 @@ class Power:
         if game is not None and (self.game_key(game) is None or (game not in self.games and len(self.games) >= MAX_GAMES)):
             return {"ok": False, "detail": "bad-game"}
         watts = min(lim[1], max(lim[0], round(watts)))
-        if game is not None and self.general is None and self.base is None:
+        if game is not None and not self.general and self.base is None:
             self.base = self._num("ppt_pl1_spl", "current_value")
         # La general con un juego de perfil propio delante solo se recuerda: manda el perfil.
         if not (game is None and self.active in self.games) and not self._write(watts):
             return {"ok": False, "detail": "write-failed", "requested_w": watts, "applied_w": self._num("ppt_pl1_spl", "current_value")}
         if game is None:
-            self.general, self.base = watts, None
+            self.general[self.source()], self.base = watts, None
         else:
-            self.games[game], self.active = watts, game
+            self.games.setdefault(game, {})[self.source()], self.active = watts, game
         self._save()
         return {"ok": True, "requested_w": watts, "applied_w": self._num("ppt_pl1_spl", "current_value")}
 
@@ -133,7 +152,7 @@ class Power:
             return {"ok": True}
         had_profile = self.active in self.games
         self.active = game
-        if game in self.games and self.general is None and self.base is None:
+        if game in self.games and not self.general and self.base is None:
             self.base = self._num("ppt_pl1_spl", "current_value")
         target = self.wanted
         if target is None and had_profile:
@@ -146,15 +165,15 @@ class Power:
         if self.games.pop(game, None) is not None:
             self._save()
             if game == self.active:
-                target = self.general if self.general is not None else self.base
+                target = self.pick(self.general) if self.general else self.base
                 if target is not None:
                     self._write(target)
-                if self.general is None:
+                if not self.general:
                     self.base = None
         return {"ok": True}
 
     def release(self):
-        self.general, self.games, self.base, self.external = None, {}, None, False
+        self.general, self.games, self.base, self.external = {}, {}, None, False
         try:
             os.remove(self.state_file)
         except OSError:
@@ -172,18 +191,19 @@ class Power:
             self.error = f"no se pudo guardar: {e.strerror}"
 
     def tick(self, resumed):
-        """Tras suspender se vuelve a aplicar. Si otro programa cambia el valor, se avisa y NO se pelea con él."""
-        if self.wanted is None:
+        """Vuelve a aplicar tras suspender o cambiar el cargador. Fuera de eso, si otro cambia el valor solo se avisa."""
+        ac = self.on_ac()
+        if resumed or ac != self.last_ac:
+            self.last_ac, self.settle = ac, SETTLE_TICKS
+        wanted = self.wanted
+        if wanted is None or self.limits() is None:
             return
-        if resumed:
-            try:
-                self.apply(self.wanted)
-            except OSError as e:
-                self.error = f"{type(e).__name__}: {e.strerror}"
-            self.external = False
+        if self.settle > 0:
+            self.settle -= 1
+            self._write(wanted)
             return
         now = self._num("ppt_pl1_spl", "current_value")
-        self.external = now is not None and now != self.wanted
+        self.external = now is not None and now != self._clamp_rail("ppt_pl1_spl", wanted)
 
     def on_ac(self):
         return any(_read(f"{d}/type") == "Mains" and _read(f"{d}/online") == "1" for d in glob.glob(f"{self.sys}/class/power_supply/*"))
@@ -203,11 +223,11 @@ class Power:
         clamp = lambda w: min(lim[1], max(lim[0], w))       # noqa: E731
         now = self._num("ppt_pl1_spl", "current_value")
         key = self.game_key(game) or self.active
-        general = next((w for w in (self.general, self.base, now) if w is not None), None)
+        general = next((w for w in (self.pick(self.general), self.base, now) if w is not None), None)
         return {"ok": True, "supported": True, "min": lim[0], "max": lim[1], "applied_w": now,
                 "profiles": True, "game": key, "follows_global": key not in self.games, "global_watts": general,
-                "watts": self.games.get(key, general), "on_ac": self.on_ac(), "draw_w": self.draw_w(),
-                "presets": {k: clamp(v) for k, v in PRESETS.items()}, "external_change": self.external, "error": self.error}
+                "watts": self.pick(self.games[key]) if key in self.games else general, "per_source": True, "on_ac": self.on_ac(), "draw_w": self.draw_w(),
+                "presets": {k: clamp(lim[1] if k == "turbo" and self.on_ac() else v) for k, v in PRESETS.items()}, "external_change": self.external, "error": self.error}
 
     def handle(self, line):
         try:

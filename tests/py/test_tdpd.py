@@ -21,11 +21,11 @@ assert p.set(18) == {"ok": True, "requested_w": 18, "applied_w": 18} and cur("pp
 assert p.set(99)["requested_w"] == 25 and p.set(1)["requested_w"] == 7 and cur("ppt_pl2_sppt") == 15, "respeta el rango de cada límite"
 for bad in ("20", None, True, float("nan")):
     assert p.set(bad)["ok"] is False
-p.set(12); w(f"{base}/ppt_pl1_spl/current_value", 20); p.tick(False)
+p.set(12); p.settle = 0; w(f"{base}/ppt_pl1_spl/current_value", 20); p.tick(False)
 assert p.external and cur("ppt_pl1_spl") == 20, "cambio ajeno: avisa y no pelea"
 p.tick(True); assert cur("ppt_pl1_spl") == 12 and not p.external, "tras suspender se vuelve a aplicar"
 assert d.Power(f"{T}/sys", f"{T}/var/state.json").wanted == 12
-s = p.state(); assert s["on_ac"] and s["presets"] == {"quiet": 10, "balanced": 15, "turbo": 25}
+s = p.state(); assert s["on_ac"] and s["presets"] == {"quiet": 10, "balanced": 15, "turbo": 25}, "con max 25, Máx es 25"
 assert p.handle(b"basura")["ok"] is False and p.handle(b'{"op":"rm"}')["detail"] == "unknown-op"
 
 # perfiles por juego
@@ -34,16 +34,33 @@ assert g.set(22, "123")["ok"] and cur("ppt_pl1_spl") == 22
 g.activate(None); assert cur("ppt_pl1_spl") == 15, "al salir vuelve la general"
 g.activate("999"); assert cur("ppt_pl1_spl") == 15, "juego sin perfil: la general"
 g.activate("123"); assert cur("ppt_pl1_spl") == 22
-g.set(12); assert cur("ppt_pl1_spl") == 22 and g.general == 12, "la general no pisa al perfil delante"
+g.set(12); assert cur("ppt_pl1_spl") == 22 and g.general["ac"] == 12, "la general no pisa al perfil delante"
 s = g.state("123"); assert (s["watts"], s["global_watts"], s["follows_global"]) == (22, 12, False)
 g.tick(True); assert cur("ppt_pl1_spl") == 22, "tras suspender, el perfil"
 g.forget("123"); assert cur("ppt_pl1_spl") == 12 and g.state("123")["follows_global"]
-g.set(20, "123"); assert d.Power(f"{T}/sys", f"{T}/var/juegos.json").games == {"123": 20}
+g.set(20, "123"); assert d.Power(f"{T}/sys", f"{T}/var/juegos.json").games == {"123": {"ac": 20}}
 for bad in ("", "a" * 200, "x\ny", 5):
     assert g.set(10, bad)["ok"] is False
 w(f"{base}/ppt_pl1_spl/current_value", 10)
 h = d.Power(f"{T}/sys", f"{T}/var/solo.json"); h.set(21, "7"); h.activate(None)
 assert cur("ppt_pl1_spl") == 10, "sin general fijada, al salir vuelve lo que había"
+
+# cargador y batería
+ac = lambda on: w(f"{T}/sys/class/power_supply/AC0/online", int(on))
+w(f"{base}/ppt_pl1_spl/max_value", 30)
+w(f"{T}/var/viejo.json", '{"watts": 29, "games": {"7": 15}}')
+v = d.Power(f"{T}/sys", f"{T}/var/viejo.json")
+assert v.general == {"bat": 29, "ac": 29} and v.games == {"7": {"bat": 15, "ac": 15}}, "el formato anterior vale para los dos"
+assert v.state()["presets"]["turbo"] == 30, "con cargador, Máx usa el máximo del equipo"
+v.tick(False); assert cur("ppt_pl1_spl") == 29, "al arrancar repone lo guardado"
+ac(False); v.set(12); assert v.general == {"bat": 12, "ac": 29} and cur("ppt_pl1_spl") == 12
+assert v.state()["presets"]["turbo"] == 25
+ac(True); v.tick(False); assert cur("ppt_pl1_spl") == 29 and not v.external, "al enchufar"
+w(f"{base}/ppt_pl1_spl/current_value", 7); v.tick(False); assert cur("ppt_pl1_spl") == 29, "insiste mientras el firmware se asienta"
+ac(False); v.tick(False); assert cur("ppt_pl1_spl") == 12, "al desenchufar"
+v.activate("7"); assert cur("ppt_pl1_spl") == 15
+v.set(10, "7"); ac(True); v.tick(False); assert cur("ppt_pl1_spl") == 15 and v.games["7"] == {"bat": 10, "ac": 15}
+ac(True); w(f"{base}/ppt_pl1_spl/max_value", 25)
 
 sock, stop = f"{T}/sock", threading.Event()
 t = threading.Thread(target=d.serve, args=(p, sock, os.getuid(), stop.is_set, 0.05), daemon=True); t.start()

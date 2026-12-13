@@ -101,6 +101,7 @@ export interface RawTdpState {
   };
   charger_unstable?: unknown;
   notice?: string | null; // aviso ya redactado (servicio propio)
+  per_source?: boolean; // servicio propio: valores distintos con cargador y en batería
   learned?: { floor?: number | null; ceil?: number | null; seed?: number | null; enough?: boolean; reason?: string; minutes?: number; target_minutes?: number };
 }
 export interface RawPresets {

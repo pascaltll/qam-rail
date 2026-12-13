@@ -1,5 +1,8 @@
 # Cambios
 
+## dev.194
+- TDP: valores distintos con cargador y en batería, en la potencia general y en cada juego; al enchufar o desenchufar se aplica el que toca. Con cargador «Máx» usa el máximo del equipo. El valor guardado también se repone al arrancar. Lo guardado antes vale para los dos hasta que se cambie. Reinstalar el servicio. Sin probar en el equipo.
+
 ## dev.193
 - Gestor de TDP, fase 2: perfil de potencia por juego. Mover la barra en un juego crea su perfil; al salir vuelve la potencia general; al volver se aplica solo. «Como en Steam» lo olvida. Hay que reinstalar el servicio (`sudo sh service/instalar-tdp.sh`). Sin probar en el equipo.
 

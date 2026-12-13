@@ -34,6 +34,7 @@ export interface TdpView {
   min: number;
   max: number; // depende de si hay cargador
   onAc: boolean;
+  perSource: boolean; // lo que se mueve vale solo para la alimentación actual
   scope: Scope; // ambito sobre el que escribe el slider
   game: RunningGame | null;
   context: string | null; // juego que Panel de Control cree activo (lo que hay que enviar como contexto)
@@ -160,6 +161,7 @@ export function buildView(raw: RawTdpState, saved: RawPresets | null, game: Runn
     min,
     max,
     onAc,
+    perSource: raw.per_source === true,
     scope,
     game: inGame ? game : null,
     context: raw.appid ?? null,
