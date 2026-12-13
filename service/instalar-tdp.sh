@@ -14,6 +14,7 @@ USUARIO="${SUDO_UID:?ejecútalo con sudo desde tu usuario}"
 install -D -m 0755 -o root -g root "$AQUI/qam_tdpd.py" /usr/local/libexec/qam-tdpd.py
 sed "s/@UID@/$USUARIO/" "$AQUI/qam-tdp.service" > /etc/systemd/system/qam-tdp.service
 systemctl daemon-reload
-systemctl enable --now qam-tdp.service
+systemctl enable qam-tdp.service
+systemctl restart qam-tdp.service   # al reinstalar, «enable --now» dejaba corriendo la versión anterior
 systemctl --no-pager --lines=5 status qam-tdp.service
 echo "Instalado. Desactiva el control de TDP en Panel de Control para que no se pisen."
