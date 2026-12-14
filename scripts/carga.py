@@ -98,12 +98,12 @@ def _quemar():
 # ---------------- dibujo ----------------
 SOMBRA = """#version 120
 uniform int nivel; uniform float t; uniform sampler2D tex[8];
-void main(){ vec2 p = gl_FragCoord.xy / 640.0; vec3 c = vec3(0.0); vec2 z = p;
- for (int i = 0; i < nivel; i++) { z = vec2(z.x*z.x - z.y*z.y, 2.0*z.x*z.y) * 0.55 + p * 0.4 + 0.05*sin(t + float(i));
+void main(){ vec2 p = gl_FragCoord.xy / 640.0; vec2 u = p * 0.31; vec3 c = vec3(0.0); vec2 z = p;
+ for (int i = 0; i < nivel; i++) { z = fract(vec2(z.x*z.x - z.y*z.y, 2.0*z.x*z.y) * 0.55 + p * 0.4 + 0.05*sin(t + float(i)));
    c += 0.5 + 0.5*cos(vec3(0.0, 2.0, 4.0) + z.x*3.0 + float(i)*0.1); }
  c /= float(max(nivel, 1));
- vec3 m = texture2D(tex[0], p).rgb + texture2D(tex[1], z).rgb + texture2D(tex[2], p*2.0).rgb + texture2D(tex[3], z*3.0).rgb
-        + texture2D(tex[4], p*4.0).rgb + texture2D(tex[5], z*5.0).rgb + texture2D(tex[6], p*7.0).rgb + texture2D(tex[7], z*9.0).rgb;
+ vec3 m = texture2D(tex[0], u).rgb + texture2D(tex[1], u+0.13).rgb + texture2D(tex[2], u+0.29).rgb + texture2D(tex[3], u+0.41).rgb
+        + texture2D(tex[4], u+0.53).rgb + texture2D(tex[5], u+0.67).rgb + texture2D(tex[6], u+0.71).rgb + texture2D(tex[7], u+0.83+z*0.002).rgb;
  gl_FragColor = vec4(c*0.8 + m*0.025, 1.0); }"""
 LADO = 2048
 MB_TEXTURA = LADO * LADO * 4 // 1048576  # 16
@@ -231,7 +231,8 @@ def main():
     a = ap.parse_args()
     if a.prueba:
         os.environ["SDL_VIDEODRIVER"] = "offscreen"
-    signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
+    for s in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
+        signal.signal(s, lambda *_: sys.exit(0))
     os.makedirs(SALIDA, exist_ok=True)
     if not a.prueba and not sys.stdout.isatty():  # lanzado por Steam: todo queda en un registro
         sys.stdout = sys.stderr = open(f"{SALIDA}/carga.log", "a", buffering=1)
@@ -251,6 +252,11 @@ def main():
             from tirones import Pagina, limite_leer, limite_poner
             pag = Pagina()
             original = limite_leer(pag)
+            previo = f"{SALIDA}/limite-previo.json"
+            if os.path.exists(previo):  # una pasada anterior se cortó sin devolverlo: ese es el bueno
+                original = json.loads(_leer(previo))
+            with open(previo, "w") as f:
+                json.dump(original, f)
             limite_poner(pag, original[0], True)
         except Exception as e:  # sin Steam: se mide con el límite que haya
             print("no se pudo quitar el límite de FPS:", e)
@@ -279,6 +285,7 @@ def main():
         pygame.quit()
         if original:
             limite_poner(pag, original[0], original[1])
+            os.remove(f"{SALIDA}/limite-previo.json")
     if a.modo == "rampa":
         for c in conclusiones(res):
             print("•", c)
