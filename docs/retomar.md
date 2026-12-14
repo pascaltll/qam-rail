@@ -5,7 +5,7 @@ Estado a 14 de diciembre de 2026 (reloj de la Ally). Léelo primero; el detalle 
 ## Dónde quedó
 | Parte | Estado |
 |---|---|
-| Plugin dev en la Ally | `0.55.0-dev.201`, canal `dev` activo; estilo «Barras» elegido para probar (Apariencia › Estilo) |
+| Plugin dev en la Ally | `0.55.0-dev.202`, canal `dev` activo; estilo «Barras» elegido para probar (Apariencia › Estilo) |
 | Plugin estable en la Ally | `0.54.4`, en pausa (no conoce el servicio de TDP) |
 | Servicio de TDP | `dev.197`, instalado y en marcha (`qam-tdp.service`) |
 | Control de TDP de Panel de Control | Apagado (lo lleva nuestro servicio) |
@@ -31,7 +31,7 @@ Estado a 14 de diciembre de 2026 (reloj de la Ally). Léelo primero; el detalle 
 1. Hecho (dev.198): potencia, brillo y volumen.
 2. Hecho (dev.199): selectores en píldora (FPS, situación, presets, Manual/Descargas). Pendiente: botón VRR.
 3. Hecho (dev.200): mosaicos en Inicio. Noche con icono propio (dev.201).
-4. Tarjetas «Este juego» y «Sonando».
+4. Hecho (dev.202): tarjetas «Este juego» y «Sonando». Falta revisarlas en la Ally con un juego y con música.
 
 ### Otras ideas pendientes
 - Mosaicos y demás ideas inspiradas en el tema Cromo: maqueta en `~/Games/QAM/maquetas/qam-rail-cromo/` (solo inspiración, sin copiar código; no todo cabe en 903×509).
