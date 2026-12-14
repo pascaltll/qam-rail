@@ -22,6 +22,9 @@ export function gameCss(c: HomeClasses): string {
     `${root} svg${notPlay}{color:${INK}!important}`,
     `${root} button.DialogButton${notPlay}{background:#efe8d6!important;border:2px solid ${INK}!important}`,
     `${root} button.DialogButton.gpfocus${notPlay},${root} [role="tab"][aria-selected="true"]{background:#ffd630!important}`];
+  // Sin color propio, el texto de «Jugar» heredaría la tinta de alrededor.
+  const action = sel(c.details?.AppActionButton);
+  if (action) out.push(`${root} ${action},${root} ${action} *{color:#fff!important;-webkit-text-fill-color:#fff!important}`);
   if (c.body?.Body) out.push(`${page} ${sel(c.body.Body)}{${paper}}`,
     // Recuadro de un plugin (GameFix) con su fondo oscuro puesto a mano: pasa a tarjeta.
     `${page} ${sel(c.body.Body)} .Panel[style*="background: rgba(14"]{${card};${ink}}`,
