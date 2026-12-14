@@ -5,7 +5,7 @@ Estado a 14 de diciembre de 2026 (reloj de la Ally). Léelo primero; el detalle 
 ## Dónde quedó
 | Parte | Estado |
 |---|---|
-| Plugin dev en la Ally | `0.55.0-dev.212`, canal `dev` activo; estilo «Barras» elegido para probar (Apariencia › Estilo) |
+| Plugin dev en la Ally | `0.55.0-dev.213`, canal `dev` activo; estilo «Barras» elegido para probar (Apariencia › Estilo) |
 | Plugin estable en la Ally | `0.54.4`, en pausa (no conoce el servicio de TDP) |
 | Servicio de TDP | `dev.197`, instalado y en marcha (`qam-tdp.service`) |
 | Control de TDP de Panel de Control | Apagado (lo lleva nuestro servicio) |
@@ -33,7 +33,7 @@ Estado a 14 de diciembre de 2026 (reloj de la Ally). Léelo primero; el detalle 
 3. Hecho (dev.200): mosaicos en Inicio. Noche con icono propio (dev.201).
 4. Hecho (dev.202–204): tarjetas «Este juego» y «Sonando», cápsula serena (rellenos suaves, nombres completos).
 5. Hecho (dev.205–209): franjas de Steam en cápsula; panel alto con juego y estado junto al título; instrucciones en columna con el panel abierto; LB/RB sin salto. Pendiente: lupa de la biblioteca fuera de la cápsula; probar con columna abierta y con temas de CSS Loader.
-6. Hecho (dev.210–212): estilo «Libreta» (panel, raíl, franjas, menú de Steam, Inicio y biblioteca; `note.ts`, `steamMenu.ts`, `steamHome.ts`). Pendiente: ficha del juego, ajustes y descargas, diálogos y avisos, columnas de plugins, versión oscura «Pizarra».
+6. Hecho (dev.210–213): estilo «Libreta» (panel, raíl, franjas, menú de Steam, Inicio, biblioteca y ficha del juego; `note.ts`, `steamMenu.ts`, `steamHome.ts`, `steamGame.ts`). Pendiente: ajustes y descargas, diálogos y avisos, columnas de plugins, versión oscura «Pizarra».
 
 ### Otras ideas pendientes
 - Mosaicos y demás ideas inspiradas en el tema Cromo: maqueta en `~/Games/QAM/maquetas/qam-rail-cromo/` (solo inspiración, sin copiar código; no todo cabe en 903×509).
