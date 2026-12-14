@@ -333,9 +333,13 @@ export const QamApp: FC<{ log: (m: string) => void; onNative: (tab?: number) => 
     if (n === null) return;
     const id = SECTIONS[n].id;
     setBench(false);
+    // El control enfocado se va a ocultar: el foco pasa antes al icono del raíl. Sin foco, Steam redibujaba su franja
+    // de instrucciones («Menú · Atrás») durante 0,1 s y la columna saltaba en cada LB/RB.
+    const was = zone.current;
+    takeFocus(railEls.current[id] ?? null);
     setSection(id);
     // Se queda en la misma zona: si estabas en el contenido, al primer elemento de la nueva seccion.
-    window.setTimeout(() => (zone.current === "body" ? focusBody() : focusRail(id)), 90);
+    window.setTimeout(() => (was === "body" ? focusBody() : focusRail(id)), 90);
   }, 150)).current;
   // Ayuda: Y (botón 4) sobre cualquier control explica su tarjeta; el «?» del título hace lo mismo con el dedo.
   const [help, setHelp] = useState<string | null>(null);

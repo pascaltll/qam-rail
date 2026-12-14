@@ -1,5 +1,9 @@
 # Cambios
 
+## dev.209
+- LB/RB: la franja de instrucciones ya no parpadea ni salta al cambiar de sección (el foco no se queda en el aire).
+- Se quita la línea fina sobre la columna de instrucciones.
+
 ## dev.208
 - Barras de Steam: con el panel abierto las instrucciones van en columna abajo a la izquierda (ocultas si hay una columna) y el panel llega hasta abajo.
 
