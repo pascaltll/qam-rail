@@ -15,7 +15,7 @@ import { SideColumn } from "./PluginColumn";
 import { Card, Label, Shortcut, small } from "./QamSections";
 import {
   friendsCached, friendsSig, invalidateFriends, msgsSig, readFriendById, unreadCount, voiceBusy, activateRoom, deactivateRoom, roomMessages, sendRoom,
-  Persona, activate, chatIsOpen, chatOpened, deactivate, groupFriends, isTyping, roomEffects, joinVoice, me, typing as sendTyping, messages, readGroups, recentChats, send, setMyState,
+  Persona, activate, chatIsOpen, chatOpened, deactivate, groupFriends, isTyping, roomEffects, joinVoice, me, typing as sendTyping, messages, readGroups, recentChats, warmHistory, send, setMyState,
   stateColor, statusText, together, unreadTotal, voice, voiceState, type Friend, type Group,
 } from "./social";
 import { nextPaint, record } from "./perfLog";
@@ -164,6 +164,7 @@ export const SocialSection: FC<{
   const friends = useFriends();
   const [tab, setTab] = useState<Tab>(game ? "together" : "friends");
   useEffect(() => { if (openNotices) setTab("notices"); }, [openNotices]);
+  useEffect(() => { if (tab === "chats") warmHistory(recentChats(friends).map((f) => f.accountId)); }, [tab]); // eslint-disable-line react-hooks/exhaustive-deps
   const [showOffline, setShowOffline] = useState(false);
   const self = me();
   const [myState, setMy] = useState<Persona>(self?.state ?? Persona.Online);

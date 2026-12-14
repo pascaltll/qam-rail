@@ -95,3 +95,14 @@ describe("chat: menos trabajo mientras escribes", () => {
     expect(chatIsOpen()).toBe(false);
   });
 });
+
+describe("historial en memoria", () => {
+  it("no se pierde lo visto, no duplica y respeta el orden y el tope", async () => {
+    const { mergeHistory } = await import("../src/social");
+    const m = (at: number, raw: string) => ({ key: `${at}`, author: 1, mine: false, text: raw, raw, at });
+    const antes = [m(1, "a"), m(2, "b")];
+    expect(mergeHistory(antes, []).map((x) => x.raw)).toEqual(["a", "b"]);
+    expect(mergeHistory(antes, [m(3, "c"), m(2, "b")]).map((x) => x.raw)).toEqual(["a", "b", "c"]);
+    expect(mergeHistory(antes, [m(3, "c")], 2).map((x) => x.raw)).toEqual(["b", "c"]);
+  });
+});

@@ -3,6 +3,7 @@
 
   carga.py rampa [--segundos 12]      sube carga gráfica, memoria y CPU; al final dice dónde deja de llegar a 60 FPS
   carga.py fija --nivel 140           carga constante (para medir los menús encima con tirones.py); se cierra con ESC o B
+  carga.py escenas --minutos 30       imita tipos de juego en bucle (lo usa resistencia.py)
   carga.py rampa --prueba             comprobación rápida sin pantalla (ventana pequeña, escalones de 1 s)
 
 Seguridad: se para solo si la gráfica o la CPU llegan a 95 °C, si un fotograma tarda más de medio segundo o si queda
@@ -20,6 +21,21 @@ def plan(segundos):
     mem = [{"fase": "memoria", "nivel": 50, "mem": m, "cpu": 0} for m in (256, 1024, 2048)]
     cpu = [{"fase": "cpu+gráfica", "nivel": 90, "mem": 256, "cpu": c} for c in (0, 4, 8)]
     return [{**e, "segundos": segundos} for e in gpu + mem + cpu]
+
+
+# Perfiles que imitan juegos: cuánta gráfica, memoria y CPU piden, y si dan tirones de carga.
+PERFILES = (
+    ("indie ligero", 25, 256, 0, False), ("acción media", 90, 768, 2, False), ("mundo abierto", 140, 2048, 4, True),
+    ("estrategia (CPU)", 50, 512, 6, False), ("AAA pesado", 260, 1536, 3, False), ("pantalla de carga", 10, 2048, 8, True),
+    ("menú o pausa", 10, 256, 0, False),
+)
+
+
+def escenas(minutos, segundos):
+    """Los perfiles en bucle hasta cubrir el tiempo pedido."""
+    n = max(1, int(minutos * 60 // segundos))
+    return [{"fase": p[0], "nivel": p[1], "mem": p[2], "cpu": p[3], "tirones": p[4], "segundos": segundos}
+            for p in (PERFILES[i % len(PERFILES)] for i in range(n))]
 
 
 def resumir(ms, lecturas):
@@ -237,7 +253,9 @@ def escalon(escena, sensores, e, calentar, procesos, paso=1, total=1):
     inicio = antes = time.perf_counter()
     siguiente = 0.0
     while time.perf_counter() - inicio < calentar + e["segundos"]:
-        escena.cuadro(e["nivel"])
+        # Los tirones de carga: cada 6 s, medio segundo con el triple de trabajo.
+        pico = e.get("tirones") and (time.perf_counter() - inicio) % 6 < 0.5
+        escena.cuadro(min(320, e["nivel"] * 3) if pico else e["nivel"])
         ahora = time.perf_counter()
         dura, antes = (ahora - antes) * 1000, ahora
         if ahora >= siguiente:
@@ -253,7 +271,7 @@ def escalon(escena, sensores, e, calentar, procesos, paso=1, total=1):
                 lecturas.append(s)
         if ahora - inicio >= calentar:
             ms.append(dura)
-        if dura > (5000 if e["fase"] == "fija" else 500) and len(ms) > 3:
+        if dura > (5000 if e["fase"] == "fija" or "tirones" in e else 500) and len(ms) > 3:  # en las escenas un parón es un dato, no un motivo para parar
             motivo = "un fotograma tardó más de medio segundo"
         if escena.salir():
             motivo = "cerrado por la persona"
@@ -264,7 +282,7 @@ def escalon(escena, sensores, e, calentar, procesos, paso=1, total=1):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("modo", nargs="?", default="rampa", choices=("rampa", "fija"))
+    ap.add_argument("modo", nargs="?", default="rampa", choices=("rampa", "fija", "escenas"))
     ap.add_argument("--segundos", type=float, default=12)
     ap.add_argument("--nivel", type=int, default=90)
     ap.add_argument("--memoria", type=int, default=512)
@@ -307,6 +325,8 @@ def main():
             print("no se pudo quitar el límite de FPS:", e)
     if a.modo == "fija":
         pasos = [{"fase": "fija", "nivel": a.nivel, "mem": a.memoria, "cpu": 0, "segundos": a.minutos * 60}]
+    elif a.modo == "escenas":
+        pasos = escenas(a.minutos, 1 if a.prueba else a.segundos)[:3 if a.prueba else None]
     else:
         pasos = plan(1 if a.prueba else a.segundos)
         if a.prueba:

@@ -4,6 +4,7 @@ import { calmLeft, calmReason, calmUsesSteamQam, featureOn, inCalm, onFeaturesCh
 import { runningGame } from "./game";
 import { crumb } from "./crumbs";
 import { ModalRoot, Navigation, Router, showModal } from "@decky/ui";
+import { dropDeadPanelTrees } from "./navCleanup";
 import { addEventListener, callable, removeEventListener } from "@decky/api";
 import { useCallback, useEffect, type FC } from "react";
 
@@ -98,6 +99,8 @@ export function startPilot(doc: Document, hooks: PilotHooks): () => void {
   // Mientras el panel esta abierto, navegar a otra pagina (Decky Clash, tienda/ajustes de Decky, perfil...) lo cierra antes.
   let unguard: (() => void) | null = null;
   const dropGuard = () => { unguard?.(); unguard = null; };
+  // Al rato de cerrar (cuando ya no está en pantalla) se retiran los árboles que Steam deja atrás.
+  const sweepSoon = () => { window.setTimeout(dropDeadPanelTrees, 800); };
   // Cerrar de verdad: si el modal sigue en pantalla tras Close() (otro modal encima, p. ej. el de un plugin), se
   // reintenta con el closeModal del propio panel. Antes quedaban paneles fantasma montados que duplicaban el trabajo.
   const closeOwn = () => {
@@ -105,6 +108,7 @@ export function startPilot(doc: Document, hooks: PilotHooks): () => void {
     const m = modal;
     modal = null;
     try { m?.Close(); } catch { /* ya cerrado */ }
+    sweepSoon();
     window.setTimeout(() => {
       const el = (window as unknown as { __qamRailModalEl?: HTMLElement | null }).__qamRailModalEl;
       if (el?.isConnected) {
@@ -114,7 +118,7 @@ export function startPilot(doc: Document, hooks: PilotHooks): () => void {
       }
     }, 350);
   };
-  const onClosed = () => { dropGuard(); modal = null; };
+  const onClosed = () => { dropGuard(); modal = null; sweepSoon(); };
   // Unica via al QAM de Steam: un boton/atajo del panel propio (opcionalmente a una pestaña concreta).
   const openNative = (tab?: number) => {
     markCloseReason(`QAM nativo${tab !== undefined ? ` (pestaña ${tab})` : ""}`);
@@ -156,6 +160,7 @@ export function startPilot(doc: Document, hooks: PilotHooks): () => void {
     try {
       hideNative(true);
       Navigation.CloseSideMenus();
+      dropDeadPanelTrees();
       modal = showModal(
         <PilotPanel onClosed={onClosed} onNative={openNative} hooks={hooks} />,
         undefined,

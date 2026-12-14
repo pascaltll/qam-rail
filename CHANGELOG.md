@@ -1,5 +1,10 @@
 # Cambios
 
+## dev.229
+- Fuga: cada apertura del panel dejaba en Steam un árbol de navegación con sus ~228 elementos (81 acumulados en una tarde); ahora se dan de baja al cerrarlo.
+- Benchmark: modo «escenas» (perfiles que imitan juegos) y `scripts/resistencia.py`, prueba larga que usa los menús y apunta fallos, parones y fugas.
+- Chat: lo ya visto se conserva en memoria (nunca en disco) aunque Steam descargue el historial, y al abrir «Chats» se pide el de las conversaciones recientes.
+
 ## dev.228
 - Chat con el mando: al abrir una conversación el foco va a la caja de texto (caía en «Llamar»), el historial se recorre con arriba/abajo y las pestañas de Social se mueven de lado, con «abajo» a la lista.
 - Las columnas visten la libreta (papel de puntos, borde a tinta, caja de texto sin recuadro doble).
