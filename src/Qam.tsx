@@ -41,7 +41,7 @@ import { liteCss, menuClosed, menuOpened } from "./menuEfficiency";
 import { BenchView } from "./QamBench";
 import { Fade, HomeGame, HomeNormal } from "./QamHome";
 import {
-  AppGrid, AppRow, Card, DisplaySection, Fold, SteamExtras, setHelpSink, GameKindAuto, GameKindCard, GameProfileCard, EnergyExtras, PanelSaver, PowerModes, Label, MusicCard, PluginIcons, QuickDisplay, QuickToggles, Shortcut, useApps, useNight,
+  AppGrid, AppRow, Card, DisplaySection, Fold, SteamExtras, setHelpSink, GameKindAuto, GameKindCard, GameProfileCard, EnergyExtras, PanelSaver, PowerModes, Label, MusicCard, PluginIcons, QuickDisplay, GameCard, QuickToggles, Shortcut, useApps, useNight,
 } from "./QamSections";
 import { FriendColumn, GroupColumn, SocialSection, VoiceBar, useUnread } from "./QamSocial";
 import { once, useTap } from "./tap";
@@ -475,6 +475,7 @@ export const QamApp: FC<{ log: (m: string) => void; onNative: (tab?: number) => 
           {!inGame && <HomeModeBar active={homeMode} game={false} onPick={pickHomeMode} />}
           {mode === "game" && game && homeMode !== "pelicula" ? (
             <HomeGame log={log} game={game} bright={brightCard} vol={volCard}
+              card={(t) => <GameCard name={game.name} appid={game.liveAppid} watts={t.view?.watts ?? null} drawW={t.drawW} onAdjust={() => { setSection("energy"); window.setTimeout(() => focusBody(), 90); }} />}
               kind={(t) => <GameKindCard gameKey={game.key} name={game.name} t={t} notify={notify} compact />}
               display={<QuickDisplay gameKey={game.key} notify={notify} onMore={() => { setSection("display"); window.setTimeout(() => focusBody(), 90); }} />}
               plugins={freqRow("Plugins para jugar")}

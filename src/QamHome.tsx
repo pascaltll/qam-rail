@@ -54,10 +54,12 @@ export const HomeNormal: FC<{
 // Con juego: potencia completa (con sugerencia) → pantalla rapida (FPS, VRR, escalado, color) → brillo/volumen → plugins de juego.
 export const HomeGame: FC<{
   log: (m: string) => void; game: RunningGame; bright: ReactNode; vol: ReactNode; display: ReactNode; plugins: ReactNode; music?: ReactNode; kind?: (t: UseTdp) => ReactNode;
-}> = ({ log, game, bright, vol, display, plugins, music, kind }) => {
+  card?: (t: UseTdp) => ReactNode;
+}> = ({ log, game, bright, vol, display, plugins, music, kind, card }) => {
   const t = useTdp(log, { liveMs: 3000 });
   return (
     <>
+      {barSkin() && card ? <>{card(t)}{bright}{vol}</> : (
       <div style={{ display: "flex", alignItems: "center", gap: 10, height: 34 }}>
         <div style={{ width: 34, height: 34, borderRadius: 12, background: COLORS.blue, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
           <Icon d="M6 12h4M8 10v4M15 11h.01M18 13h.01M7 6h10a4 4 0 0 1 4 4v4a4 4 0 0 1-4 4h-1l-2-2h-4l-2 2H7a4 4 0 0 1-4-4v-4a4 4 0 0 1 4-4z" size={19} color="#fff" />
@@ -65,10 +67,10 @@ export const HomeGame: FC<{
         <div style={{ flexGrow: 1, minWidth: 0, fontSize: 15, fontWeight: 700, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{game.name}</div>
         {t.drawW !== null && <div style={{ ...small, whiteSpace: "nowrap" }}><b style={{ color: COLORS.text }}>{fmt(t.drawW)} W</b> en uso</div>}
       </div>
+      )}
       <PowerCard t={t} variant="full" showDraw={false} />
       {/* Una barra por fila: con el mando Izquierda/Derecha cambian el valor, así que la vecina de la misma fila no se alcanzaba. */}
-      {bright}
-      {vol}
+      {!(barSkin() && card) && <>{bright}{vol}</>}
       {/* Segundo tiempo: lo que lee de Panel y de Steam se monta tras el primer fotograma. */}
       <Deferred id="home-game-rest">
         {kind?.(t)}

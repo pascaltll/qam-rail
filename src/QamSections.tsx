@@ -22,7 +22,7 @@ import { KINDS, MODES, kindAuto, kindOf, modeOf, planFor, savingFor, setKind, se
 import { onHomeModesChange } from "./homeModes";
 import { saveSection } from "./diagStore";
 import type { UseTdp } from "./tdpControl";
-import { PAUSED, PLAYING, albumArt, albumById, orderedArt, rememberArt, music, musicState, musicOutputLost, musicStopped, musicSubscribe, readAlbums, soundtrackName, type Album } from "./music";
+import { PAUSED, PLAYING, appArt, albumArt, albumById, orderedArt, rememberArt, music, musicState, musicOutputLost, musicStopped, musicSubscribe, readAlbums, soundtrackName, type Album } from "./music";
 import { barSkin, currentPalette, dockSurface } from "./appearance";
 import { AudioControls } from "./QamAudio";
 import { perfStore, readExtras, readPerf, setExtra, step, type PerfView } from "./steamPerf";
@@ -119,6 +119,26 @@ export const Shortcut: FC<{ label: string; hint?: string; onOpen: () => void; ic
       {hint && <span style={{ fontSize: 12, color: COLORS.muted, whiteSpace: "nowrap", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" }}>{hint}</span>}
       <Icon d="M9 6l6 6-6 6" size={18} color={COLORS.muted} />
     </Focusable>
+  );
+};
+
+// ---------------- «Este juego» (estilo «Barras») ----------------
+export const GameCard: FC<{ name: string; appid: number; watts: number | null; drawW: number | null; onAdjust: () => void }> = ({ name, appid, watts, drawW, onAdjust }) => {
+  const fps = readPerf(perfStore())?.fps?.value;
+  const info = [
+    fps === undefined ? null : fps ? `${fps} FPS` : "FPS sin límite",
+    watts === null ? null : `${Math.round(watts)} W`,
+    drawW === null ? null : `usa ${Math.round(drawW)} W`,
+  ].filter(Boolean).join(" · ");
+  return (
+    <div style={{ ...cardStyle, flexDirection: "row", alignItems: "center", gap: 10, padding: "8px 10px" }}>
+      <AlbumArt srcs={appArt(appid)} size={44} />
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <div style={{ fontSize: 14, fontWeight: 700, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{name}</div>
+        <div style={{ ...small, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{info}</div>
+      </div>
+      <div style={{ flex: "0 0 84px" }}><Chip compact onClick={onAdjust}>Ajustar</Chip></div>
+    </div>
   );
 };
 
@@ -1003,6 +1023,26 @@ export const MusicCard: FC<{ onOpen: () => void; onAlbum?: (appid: number) => vo
   }
   const playing = st.status === PLAYING;
   const dur = st.lengthMs / 1000;
+  // Estilo «Barras», en Inicio: «Sonando» en una fila (portada, pista y pausa); el resto, en la columna de música.
+  if (dock && barSkin()) {
+    const open = () => (onAlbum ? onAlbum(st.appid) : onOpen());
+    const cover = albumById(st.appid);
+    return (
+      <div ref={dockRef} data-qr-dock="1" style={{ ...cardStyle, gap: 0, padding: "8px 10px", position: "sticky", bottom: 0, zIndex: 4, ...dockSurface(lowPower()) }}>
+        <Row gap={10}>
+          <Focusable data-qr="item" noFocusRing aria-label="Abrir música" onActivate={open} onClick={open} onGamepadFocus={() => setF(true)} onGamepadBlur={() => setF(false)}
+            style={{ flex: 1, minWidth: 0, display: "flex", alignItems: "center", gap: 10, borderRadius: 10, ...focusRing(f) }}>
+            <AlbumArt srcs={cover ? albumArt(cover) : []} size={44} />
+            <div style={{ minWidth: 0, flexGrow: 1 }}>
+              <div style={{ fontSize: 13, fontWeight: 700, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{soundtrackName(st.appid)}</div>
+              <div style={{ ...small, whiteSpace: "nowrap" }}>{playing ? "Sonando" : "En pausa"} · pista {st.track + 1}</div>
+            </div>
+          </Focusable>
+          <PlayerBtn icon={playing ? ICONS2.pause : ICONS2.play} big label={playing ? "Pausa" : "Reproducir"} onTap={() => music.toggle()} />
+        </Row>
+      </div>
+    );
+  }
   const mmss = (x: number) => `${Math.floor(x / 60)}:${String(Math.floor(x % 60)).padStart(2, "0")}`;
   const al = albumById(st.appid);
   const openNow = () => (onAlbum ? onAlbum(st.appid) : onOpen());

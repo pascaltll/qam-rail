@@ -1,5 +1,8 @@
 # Cambios
 
+## dev.202
+- Estilo «Barras»: con un juego abierto, Inicio empieza por la tarjeta «Este juego» (carátula, límite de FPS, vatios y «Ajustar»); «Sonando» pasa a una fila con portada, pista y pausa. «Clásico» no cambia. Sin revisar en la Ally.
+
 ## dev.201
 - «Noche» tiene icono propio (sol poniéndose): antes era el mismo sol que «Brillo».
 
