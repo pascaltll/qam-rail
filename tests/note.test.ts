@@ -4,6 +4,7 @@ vi.mock("@decky/ui", () => ({ findClassModule: () => undefined, findSP: () => un
 
 import { noteCss } from "../src/note";
 import { barsCss } from "../src/steamBars";
+import { menuCss } from "../src/steamMenu";
 
 describe("estilo Libreta", () => {
   it("la hoja del panel solo toca el panel con data-note", () => {
@@ -15,5 +16,14 @@ describe("estilo Libreta", () => {
     const c = { header: "h", footer: "f", legend: "l" };
     expect(barsCss(c, "#f6f1e4", true)).toContain("qrHand");
     expect(barsCss(c, "#121a16")).not.toContain("qrHand");
+  });
+});
+
+describe("menú de Steam en Libreta", () => {
+  it("viste con las piezas que encuentra y no toca nada sin ellas", () => {
+    const css = menuCss({ Menu: "m", Item: "i", ItemOuter: "o", Active: "a" });
+    expect(css).toContain(".m .i.gpfocus");
+    expect(css).toContain(".m .i.a{");
+    expect(menuCss({})).toBe("");
   });
 });

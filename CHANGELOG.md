@@ -1,5 +1,8 @@
 # Cambios
 
+## dev.211
+- Libreta: el menú izquierdo de Steam como hoja rayada (se apaga en Apariencia › «Vestir el menú de Steam»).
+
 ## dev.210
 - Estilo «Libreta» (Apariencia › Estilo): hoja con margen y perforaciones, letra a mano, contornos a pluma, raíl en pestañas y franjas como tiras de papel. Sin menú de Steam ni columnas todavía.
 

@@ -5,6 +5,7 @@ import { findClassModule, findSP } from "@decky/ui";
 
 import handFont from "../assets/PatrickHand-Regular.ttf";
 import { INK } from "./note";
+import { MENU_ID, menuClasses, menuCss, menuDocument } from "./steamMenu";
 import { barSkin, noteSkin, currentPalette, subscribeAppearance, uiPrefs } from "./appearance";
 import { tickEvery } from "./ticker";
 
@@ -72,19 +73,24 @@ function findClasses(): BarClasses {
   return classes;
 }
 
+/** Pone, actualiza o quita nuestra hoja en un documento de Steam. */
+function sheet(doc: Document | null | undefined, id: string, css: string): void {
+  if (!doc) return;
+  const old = doc.getElementById(id);
+  if (!css) { old?.remove(); return; }
+  if (old) { if (old.textContent !== css) old.textContent = css; return; }
+  const st = doc.createElement("style");
+  st.id = id;
+  st.textContent = css;
+  doc.head.appendChild(st);
+}
+
+const spDoc = () => (findSP() as Window | undefined)?.document;
+export const dressMenu = (): boolean => noteSkin() && uiPrefs().menu !== false;
+
 function apply(): void {
-  try {
-    const doc = (findSP() as Window | undefined)?.document;
-    if (!doc) return;
-    const old = doc.getElementById(BARS_ID);
-    const css = dressBars() ? barsCss(findClasses(), currentPalette().panel, noteSkin()) : "";
-    if (!css) { old?.remove(); return; }
-    if (old) { if (old.textContent !== css) old.textContent = css; return; }
-    const st = doc.createElement("style");
-    st.id = BARS_ID;
-    st.textContent = css;
-    doc.head.appendChild(st);
-  } catch { /* sin ventana todavía */ }
+  try { sheet(spDoc(), BARS_ID, dressBars() ? barsCss(findClasses(), currentPalette().panel, noteSkin()) : ""); } catch { /* sin ventana todavía */ }
+  try { sheet(menuDocument(), MENU_ID, dressMenu() ? menuCss(menuClasses()) : ""); } catch { /* sin menú todavía */ }
 }
 
 /** Mantiene las franjas al día (cambio de tema o de estilo; Steam puede rehacer la ventana). */
@@ -95,6 +101,6 @@ export function startSteamBars(): () => void {
   return () => {
     off();
     stop();
-    try { (findSP() as Window | undefined)?.document.getElementById(BARS_ID)?.remove(); } catch { /* nada */ }
+    try { sheet(spDoc(), BARS_ID, ""); sheet(menuDocument(), MENU_ID, ""); } catch { /* nada */ }
   };
 }

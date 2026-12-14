@@ -135,6 +135,9 @@ export const AppearanceCard: FC = () => {
         {(u.skin === "barras" || u.skin === "libreta") && (
           <ToggleRow label="Vestir las barras de Steam" note="estado arriba e instrucciones abajo, con los colores del panel" on={u.bars !== false} onToggle={() => setUiPrefs({ bars: u.bars === false })} />
         )}
+        {u.skin === "libreta" && (
+          <ToggleRow label="Vestir el menú de Steam" note="el menú del botón Steam como hoja rayada" on={u.menu !== false} onToggle={() => setUiPrefs({ menu: u.menu === false })} />
+        )}
         <Label>Tamaño</Label>
         <Row gap={6}>
           {([["pequena", "Pequeño"], ["normal", "Normal"], ["grande", "Grande"]] as Array<[Size, string]>).map(([id, l]) => (
