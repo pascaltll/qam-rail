@@ -135,7 +135,8 @@ export function useDrag(min: number, max: number, step: number, onChange: (v: nu
 export const BarFace: FC<{ icon: string; label: string; value: string; pct: number; bg: string; children?: ReactNode }> = ({ icon, label, value, pct, bg, children }) => (
   <div style={{ position: "relative", height: 46, borderRadius: ctrlRadius(23), overflow: "hidden", background: bg }}>
     <div style={{ position: "absolute", left: 4, top: 4, bottom: 4, width: `max(16px, calc(${pct}% - 8px))`, borderRadius: Math.max(4, ctrlRadius(23) - 4), background: withAlpha(COLORS.accent, 0.18) }}>
-      <div style={{ position: "absolute", right: 3, top: 9, bottom: 9, width: 4, borderRadius: 2, background: COLORS.accent }} />
+      {/* Dos marcas, arriba y abajo: un tirador entero atravesaba el nombre a media barra. */}
+      {[{ top: 0 }, { bottom: 0 }].map((at, i) => <div key={i} style={{ position: "absolute", right: 3, width: 4, height: 8, borderRadius: 2, background: COLORS.accent, ...at }} />)}
     </div>
     {children}
     <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", gap: 10, padding: "0 18px", pointerEvents: "none" }}>

@@ -1,5 +1,8 @@
 # Cambios
 
+## dev.204
+- Barras: el tirador ya no atraviesa el nombre (dos marcas, arriba y abajo).
+
 ## dev.203
 - Estilo «Barras», cápsula serena: formas redondeadas como el raíl, rellenos suaves con tirador fino, potencia sin caja alrededor, rótulos en el acento y «Sonando» dentro de la página (ya no tapa controles). Los nombres se muestran completos. «Clásico» no cambia.
 
