@@ -90,7 +90,7 @@ export const dressMenu = (): boolean => noteSkin() && uiPrefs().menu !== false;
 
 function apply(): void {
   try { sheet(spDoc(), BARS_ID, dressBars() ? barsCss(findClasses(), currentPalette().panel, noteSkin()) : ""); } catch { /* sin ventana todavía */ }
-  try { sheet(menuDocument(), MENU_ID, dressMenu() ? menuCss(menuClasses()) : ""); } catch { /* sin menú todavía */ }
+  try { const d = menuDocument(); sheet(d, MENU_ID, dressMenu() ? menuCss(menuClasses(d)) : ""); } catch { /* sin menú todavía */ }
 }
 
 /** Mantiene las franjas al día (cambio de tema o de estilo; Steam puede rehacer la ventana). */

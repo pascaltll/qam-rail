@@ -32,10 +32,13 @@ export function menuCss(c: MenuClasses): string {
 
 type Mod = Record<string, string>;
 let classes: MenuClasses | null = null;
-export function menuClasses(): MenuClasses {
+// Steam trae dos módulos con las mismas claves: vale el que aparece de verdad en el documento del menú.
+export function menuClasses(doc: Document | null): MenuClasses {
   if (classes?.Menu) return classes;
+  if (!doc) return {};
   try {
-    const m = findClassModule((x: Mod) => !!(x.ItemOuter && x.ItemIcon && x.ActiveDot && x.Menu)) as Mod | undefined;
+    const m = findClassModule((x: Mod) => !!(x.ItemOuter && x.ItemIcon && x.ActiveDot && x.Menu)
+      && doc.getElementsByClassName(String(x.Menu).split(" ")[0]).length > 0) as Mod | undefined;
     classes = m ? { Menu: m.Menu, Item: m.Item, ItemOuter: m.ItemOuter, Active: m.Active } : {};
   } catch { classes = {}; }
   return classes;
