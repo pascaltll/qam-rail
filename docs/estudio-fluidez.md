@@ -7,6 +7,17 @@
 - En los parones sin script no había maquetado, memoria ni CPU detrás: queda la composición (no visto directamente).
 - Aparte hay un parón de ~1 s cada 21,2 s de origen desconocido (puede ser de la propia medición): descartarlo o explicarlo.
 
+## Resultado 1 (controlada, Metro, 15 W, enchufada, 8 aperturas por celda)
+Aperturas con parón > 100 ms (peor típico):
+
+| Límite | Panel QAM Rail | Menú izquierdo | QAM de Steam | Gráfica |
+|---|---|---|---|---|
+| 60 | 25 % (0 ms) | 50 % (94 ms) | 88 % (107 ms) | ~93 % |
+| 40 | 0 % (0 ms) | 12 % (63 ms) | 0 % (84 ms) | ~71 % |
+| 30 | 0 % (0 ms) | 50 % (80 ms) | 12 % (72 ms) | ~57 % |
+
+40 FPS es el mejor punto medido; bajar a 30 no mejora. Una sola tanda: repetir antes de fijarlo como norma.
+
 ## Cómo se mide
 `scripts/tirones.py estudio --etiqueta <condición> --veces 8` (unos 2 min): 8 aperturas de cada menú, intercaladas.
 Anota peor parón, causa probable, uso y reloj de la gráfica, vatios y si está enchufada. `scripts/tirones.py tabla` resume.
