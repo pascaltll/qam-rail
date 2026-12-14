@@ -10,7 +10,7 @@ vi.mock("../src/powerTiers", () => ({ tiers: () => ({ ecoW: 8, fluidW: 9 }) }));
 vi.mock("../src/tdpControl", () => ({ lowPower: () => false }));
 vi.mock("../src/crumbs", () => ({ crumb: () => {} }));
 
-import { menuClosed, menuOpened, RENEW_MS, userChangedPower } from "../src/menuEfficiency";
+import { menuClosed, menuOpened, pulse, PULSE_MS, PULSE_W, RENEW_MS, setBoostEnabled, userChangedPower } from "../src/menuEfficiency";
 import { setServiceCall } from "../src/tdpSource";
 import { resetTickerForTest } from "../src/ticker";
 
@@ -43,5 +43,20 @@ describe("impulso del menú", () => {
     await vi.advanceTimersByTimeAsync(RENEW_MS * 2);
     expect(service).toHaveBeenCalledTimes(1);
     menuClosed();
+  });
+
+  it("subida corta: una sola petición aunque se repita, y se quita sola", () => {
+    pulse();
+    vi.advanceTimersByTime(PULSE_MS - 100);
+    pulse();
+    expect(service.mock.calls.map((c) => c.slice(0, 2))).toEqual([["boost", PULSE_W]]);
+    vi.advanceTimersByTime(PULSE_MS);
+    expect(service.mock.calls.map((c) => c[1])).toEqual([PULSE_W, undefined]);
+  });
+
+  it("subida corta: apagado el impulso, no pide nada", () => {
+    setBoostEnabled(false);
+    pulse();
+    expect(service).not.toHaveBeenCalled();
   });
 });

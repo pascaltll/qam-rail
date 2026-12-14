@@ -54,6 +54,29 @@ export const RENEW_MS = 30_000; // el servicio quita la subida a los 90 s sin no
 let stopRenew: (() => void) | null = null;
 const endRenew = () => { stopRenew?.(); stopRenew = null; };
 
+// Medido 15-12-2026 (10 W, gráfica al límite): abrir el panel 500 → 188 ms y cambiar de sección 219 → sin parón si la
+// potencia sube ANTES de dibujar. A 15 W, 206 → 108 ms. Dura solo lo que se tarda en dibujar y mirar.
+export const PULSE_W = 25;
+export const PULSE_MS = 5000;
+let pulseTimer: ReturnType<typeof setTimeout> | null = null;
+
+/** Subida corta justo antes de dibujar algo. El servicio se queda con la mayor, así que nunca baja la tuya. */
+export function pulse(): void {
+  if (!boostEnabled()) return;
+  if (pulseTimer) clearTimeout(pulseTimer);
+  else void serviceCall("boost", PULSE_W);
+  pulseTimer = setTimeout(endPulse, PULSE_MS);
+}
+
+/** Termina la subida corta; si seguía puesta la del panel en ahorro, vuelve a esa. */
+export function endPulse(): void {
+  if (!pulseTimer) return;
+  clearTimeout(pulseTimer);
+  pulseTimer = null;
+  const p = pending();
+  void (p?.temporal ? serviceCall("boost", p.to) : serviceCall("boost"));
+}
+
 export async function menuOpened(): Promise<void> {
   open = true;
   void callPanel("set_ui_active", ["enabled"], [true]).catch(() => null);
@@ -67,9 +90,9 @@ export async function menuOpened(): Promise<void> {
     crumb(`impulso del menú: ${plan.from} → ${plan.to} W`);
     if (raw.temporary_boost) {
       ls.set(LS_PENDING, JSON.stringify({ ...plan, temporal: true }));
-      await serviceCall("boost", plan.to);
+      if (!pulseTimer) await serviceCall("boost", plan.to);
       endRenew();
-      if (open) stopRenew = tickEvery(() => { if (pending()) void serviceCall("boost", plan.to); }, RENEW_MS, { name: "impulso" });
+      if (open) stopRenew = tickEvery(() => { if (pending() && !pulseTimer) void serviceCall("boost", plan.to); }, RENEW_MS, { name: "impulso" });
       else await serviceCall("boost");
       return;
     }

@@ -41,7 +41,7 @@ import { display, onDisplayChange, refreshDisplay } from "./display";
 import { crumb } from "./crumbs";
 import { DIR, ctrlRef, focusBegin, focusFlush, focusMove, focusSection, focusTap } from "./focusLog";
 import { checkTvAudio } from "./audioTv";
-import { liteCss, menuClosed, menuOpened } from "./menuEfficiency";
+import { liteCss, menuClosed, menuOpened, pulse } from "./menuEfficiency";
 import { BenchView } from "./QamBench";
 import { Fade, HomeGame, HomeNormal } from "./QamHome";
 import {
@@ -86,6 +86,7 @@ export const QamApp: FC<{ log: (m: string) => void; onNative: (tab?: number) => 
   const scrollPos = useRef<Partial<Record<SectionId, number>>>({});
   const setSection = useCallback((id: SectionId) => {
     switchT0.current = performance.now();
+    pulse();
     focusSection(sectionRef.current, id);
     const b = bodyEl.current;
     if (b) scrollPos.current[sectionRef.current] = b.scrollTop;

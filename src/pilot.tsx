@@ -4,6 +4,7 @@ import { calmLeft, calmReason, calmUsesSteamQam, featureOn, inCalm, onFeaturesCh
 import { runningGame } from "./game";
 import { crumb } from "./crumbs";
 import { ModalRoot, Navigation, Router, showModal } from "@decky/ui";
+import { pulse } from "./menuEfficiency";
 import { dropDeadPanelTrees } from "./navCleanup";
 import { addEventListener, callable, removeEventListener } from "@decky/api";
 import { useCallback, useEffect, type FC } from "react";
@@ -161,6 +162,7 @@ export function startPilot(doc: Document, hooks: PilotHooks): () => void {
     markOpenStart([doc.visibilityState === "visible" ? "QAM antiguo abierto al abrir" : null, inputFocused(mainDoc) ? "campo de texto con foco" : null].filter(Boolean).join(" · ") || undefined);
     if (doc.visibilityState === "visible") { try { Navigation.CloseSideMenus(); } catch { /* nada */ } }
     try {
+      pulse();   // antes de dibujar: es cuando hace falta
       hideNative(true);
       Navigation.CloseSideMenus();
       dropDeadPanelTrees();

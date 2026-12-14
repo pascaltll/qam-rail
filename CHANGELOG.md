@@ -1,5 +1,8 @@
 # Cambios
 
+## dev.233
+- Impulso al abrir: la potencia sube a 25 W durante 5 s ANTES de dibujar el panel y en cada cambio de sección (antes solo actuaba a ≤ 8 W, hasta 9 W y con el panel ya pintado). Medido a 10 W con la gráfica al límite: cambiar de sección ~230 ms → sin parón (dos pruebas). En la apertura no está confirmado: salió 500 → 188 ms en una prueba y sin cambio en otra (cae en dos grupos, ~190 o ~500 ms). Gasta algo de batería; se apaga en «Impulso al abrir». Necesita el servicio de potencia propio.
+
 ## dev.232
 - Fallo: tras recargar o actualizar el plugin, el QAM de Steam dejaba de poder abrirse (hasta reiniciar Steam) y cada carga vieja quedaba retenida en memoria. Causa: al descargarse, restaurar `OpenQuickAccessMenu` (bloqueada por Steam) lanzaba un error y las otras dos envolturas se quedaban puestas. Ahora se restauran por separado y una carga nueva retira las que encuentre apiladas.
 

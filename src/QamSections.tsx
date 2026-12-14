@@ -763,7 +763,7 @@ export const PanelSaver: FC = () => {
         {" "}En la barra de potencia: ámbar = ahorro, verde = fluido. En ahorro el panel va sin animaciones ni desenfoque, lee menos en segundo plano y activa el modo eficiencia de tu tema.
       </div>
       <ToggleRow icon="M13 3L4 14h7l-1 7 9-11h-7z" label="Impulso al abrir" on={on}
-        note={act ? `Ahora a ${act.to} W · al cerrar vuelve a ${act.from} W` : `En ahorro, mientras el panel está abierto sube a ${t.fluidW} W y al cerrarlo vuelve a la tuya`}
+        note={act ? `Ahora a ${act.to} W · al cerrar vuelve a ${act.from} W` : `Sube a 25 W unos segundos al abrir y al cambiar de sección; en ahorro se queda en ${t.fluidW} W con el panel abierto`}
         onToggle={() => { setBoostEnabled(!on); setOn(!on); }} />
       <div style={{ ...small, fontSize: 11 }}>
         Lo aprendido · sin juego: {lg ? `fluido desde ${lg.fluidW} W (${lg.samples})` : "aún midiendo"} · con juego: {lj ? `fluido desde ${lj.fluidW} W (${lj.samples})` : "aún midiendo"}
