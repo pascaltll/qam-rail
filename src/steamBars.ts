@@ -17,7 +17,12 @@ export function barsCss(c: BarClasses, panel: string): string {
   if (c.footer && c.legend) {
     const f = sel(c.footer), l = sel(c.legend);
     out.push(`${f}{background:transparent!important;backdrop-filter:none!important}`,
-      `${f} > ${l}{margin:2px 8px 4px!important;width:auto!important;height:36px!important;box-sizing:border-box;padding:0!important;align-items:center!important;border-radius:18px;background:${panel};box-shadow:inset 0 0 0 1px rgba(255,255,255,.07)}`);
+      `body[data-qrail="columna"] ${f}{visibility:hidden!important}`,
+      `body[data-qrail="panel"] ${f}{height:auto!important;top:auto!important;bottom:8px!important;left:8px!important;right:auto!important;width:auto!important}`,
+      `${f} > ${l}{margin:2px 8px 4px!important;width:auto!important;height:36px!important;box-sizing:border-box;padding:0!important;align-items:center!important;border-radius:18px;background:${panel};box-shadow:inset 0 0 0 1px rgba(255,255,255,.07)}`,
+      // Con el panel abierto: en columna, abajo a la izquierda, para que el panel llegue hasta el borde.
+      `body[data-qrail="panel"] ${f} > ${l}{flex-direction:column!important;align-items:flex-start!important;justify-content:flex-end!important;height:auto!important;margin:0!important;padding:6px 10px!important;gap:0!important}`,
+      `body[data-qrail="panel"] ${f} > ${l} > *{flex:none!important;margin:0!important}`);
   }
   if (c.header) {
     // El primer hijo es el hueco de la izquierda: la cápsula va solo detrás de los iconos de estado.

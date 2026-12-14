@@ -1,5 +1,8 @@
 # Cambios
 
+## dev.208
+- Barras de Steam: con el panel abierto las instrucciones van en columna abajo a la izquierda (ocultas si hay una columna) y el panel llega hasta abajo.
+
 ## dev.207
 - Estilo «Barras» con un juego abierto: el panel sube al hueco que deja la barra de Steam (48 px más) y muestra red, batería y hora junto al título. Comprobado con Metro 2033: panel de 8 a 460 px, sin tocar la franja de abajo.
 

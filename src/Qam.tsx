@@ -32,8 +32,9 @@ import { bump, loadUsage, rank } from "./pluginUsage";
 import { activeHomeMode, homePlugins, loadHomeModes, modeDef, onHomeModesChange, saveHomeModes, togglePin, type HomeModeId } from "./homeModes";
 import { HomeModeBar, PinEditor } from "./QamHomeModes";
 import { situation } from "./situation";
-import { PANEL_H, TALL_EXTRA, TALL_LIFT, panelHeight, tallPanel } from "./panelSize";
+import { PANEL_H, panelHeight, panelView } from "./panelSize";
 import { StatusLine } from "./StatusLine";
+import { dressBars } from "./steamBars";
 import { display, onDisplayChange, refreshDisplay } from "./display";
 import { crumb } from "./crumbs";
 import { DIR, ctrlRef, focusBegin, focusFlush, focusMove, focusSection, focusTap } from "./focusLog";
@@ -375,6 +376,13 @@ export const QamApp: FC<{ log: (m: string) => void; onNative: (tab?: number) => 
   const rootEl = useRef<HTMLDivElement | null>(null);
   // En la TV el panel ocupa todo el alto; la página donde se dibuja solo se conoce una vez montado.
   const [panelH, setPanelH] = useState(PANEL_H);
+  // Mientras el panel está abierto, la franja de instrucciones de Steam sabe si hay panel o también una columna.
+  useEffect(() => {
+    const body = rootEl.current?.ownerDocument?.body;
+    if (!body) return;
+    body.setAttribute("data-qrail", side ? "columna" : "panel");
+    return () => body.removeAttribute("data-qrail");
+  }, [side]);
   useEffect(() => { setPanelH(panelHeight(situation().tv, rootEl.current?.ownerDocument?.defaultView?.innerHeight)); }, []);
   const win = () => rootEl.current?.ownerDocument?.defaultView ?? window;
   // Apertura (boton → primer fotograma) y tareas largas mientras el panel esta abierto.
@@ -609,8 +617,8 @@ export const QamApp: FC<{ log: (m: string) => void; onNative: (tab?: number) => 
   if (!visited.current.includes(section)) visited.current = [...visited.current, section];
   const rail = SECTIONS.map((s) => (s.id === "home" && mode === "game" ? { ...s, icon: GAME_ICON } : s));
 
-  const tall = tallPanel(barSkin(), mode === "game" && !!game, panelH);
-  const viewH = tall ? panelH + TALL_EXTRA : panelH;
+  const { lift, height: viewH } = panelView(barSkin(), dressBars(), mode === "game" && !!game, panelH);
+  const tall = lift > 0;
 
   return (
     <Focusable
@@ -630,7 +638,7 @@ export const QamApp: FC<{ log: (m: string) => void; onNative: (tab?: number) => 
       onFocusCapture={(e: { target: EventTarget | null }) => { const t = e.target as HTMLElement | null; if (t && /^(INPUT|TEXTAREA)$/.test(t.tagName)) noteInputFocus(); }}
       // B con una columna abierta (este donde este el foco): cierra la columna, no el panel.
       onCancel={(e: CustomEvent) => { if (helpRef.current) { e.stopPropagation(); setHelp(null); return; } if (hostedRef.current) { e.stopPropagation(); closePlugin(); } }}
-      style={{ position: "relative", top: tall ? -TALL_LIFT : 0, width: 486, height: viewH, fontFamily: themeFont() ? `${themeFont()}, ${FONT}` : FONT, color: COLORS.text }}>
+      style={{ position: "relative", top: -lift, width: 486, height: viewH, fontFamily: themeFont() ? `${themeFont()}, ${FONT}` : FONT, color: COLORS.text }}>
       {side?.kind === "plugin" && <PluginColumn name={side.name} onClose={closePlugin} onFallback={fallbackPlugin} />}
       {side?.kind === "friend" && (
         <FriendColumn accountId={side.id} game={game} notify={notify} onClose={closePlugin}
