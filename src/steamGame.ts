@@ -14,8 +14,8 @@ export function gameCss(c: HomeClasses): string {
   const paper = `background-color:${PAPER}!important;background-image:radial-gradient(#cdc3ac 1px,transparent 1.3px)!important;background-size:16px 16px!important`;
   const card = `background:#fbf8ef!important;border:2px solid ${INK};border-radius:6px 9px 5px 8px`;
   const ink = `color:${INK}!important;-webkit-text-fill-color:${INK}!important;text-shadow:none!important`;
-  const play = sel(c.play?.PlayButtonContainer);
-  const notPlay = play ? `:not(${play}):not(${play} *)` : "";
+  // «Jugar» se queda como la pone Steam (texto blanco sobre verde).
+  const notPlay = [sel(c.play?.PlayButtonContainer), sel(c.details?.AppActionButton)].filter(Boolean).map((p) => `:not(${p}):not(${p} *)`).join("");
   const out = [`@font-face{font-family:qrHand;src:url("${handFont}")}`,
     `${root}{${paper}}`,
     `${root} *:not(img)${notPlay}{${ink};font-family:qrHand,sans-serif!important}`,
