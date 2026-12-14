@@ -30,5 +30,12 @@ export function gameCss(c: HomeClasses): string {
   if (c.playbar?.PlayBar) out.push(`${page} ${sel(c.playbar.PlayBar)}{background:transparent!important;backdrop-filter:none!important}`);
   if (c.section?.AppDetailsSectionContainer) out.push(`${root} ${sel(c.section.AppDetailsSectionContainer)}{${card}}`);
   if (c.tabs?.TabHeaderRowWrapper) out.push(`${page} ${sel(c.tabs.TabHeaderRowWrapper)}::before{background:#efe8d6!important;backdrop-filter:none!important}`);
+  // Noticias de la actividad: su degradado oscuro pasa a tarjeta.
+  for (const k of ["PartnerEventMediumImage", "PartnerEventMediumImage_Container"]) {
+    const n = sel(c.news?.[k]);
+    if (n) out.push(`${root} ${n}{background:#fbf8ef!important}`);
+  }
+  // La lupa queda sobre la imagen (arriba) o sobre el papel (al bajar): tinta con halo crema, se ve en los dos.
+  if (c.header?.Header) out.push(`${page} ${sel(c.header.Header)} > :first-child svg{color:${INK}!important;filter:drop-shadow(0 0 2px ${PAPER}) drop-shadow(0 0 2px ${PAPER})}`);
   return out.join("\n");
 }

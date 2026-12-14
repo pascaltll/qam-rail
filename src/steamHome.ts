@@ -25,6 +25,7 @@ export const PIECES = {
   play: ["PlayButtonContainer", "PlayButton"],
   body: ["Body", "ScrollToTopButton"],
   section: ["AppDetailsSectionContainer", "BodyGutter"],
+  news: ["PartnerEventMediumImage_Container", "PartnerEventMediumImage_Title"],
 } as const;
 export type HomeClasses = Partial<Record<keyof typeof PIECES, Record<string, string>>>;
 
