@@ -35,6 +35,7 @@ export function pagesCss(c: HomeClasses): string {
       const f = `${set} ${sel(c.field.Field)}`;
       out.push(`${f}{${card}}`, `${f}.gpfocuswithin,${f}.gpfocus{background:#fff3b8!important}`);
     }
+    if (c.slider?.SliderTrack) out.push(`${set} ${sel(c.slider.SliderTrack)}{background-color:#d9cfb6!important}`);
     if (c.dropdown?.DropDownControlButton) out.push(`${set} ${sel(c.dropdown.DropDownControlButton)}{background:#efe8d6!important;border:2px solid ${INK}!important}`);
   }
   if (dl && c.downloads?.Section) out.push(`${dl} ${sel(c.downloads.Section)}{${paper}}`);

@@ -28,6 +28,7 @@ export const PIECES = {
   // Hay dos módulos de ajustes; el que se ve en la consola es el que trae «ScaledChildren».
   settings: ["PagedSettingsDialog", "PagedSettingsDialog_PageListColumn", "ScaledChildren"],
   field: ["Field", "FieldLabel"],
+  slider: ["SliderTrack", "SliderControlAndNotches"],
   dropdown: ["DropDownControlButton"],
   downloads: ["DownloadsPage", "RemoteClientDownloadsSelector"],
   news: ["PartnerEventMediumImage_Container", "PartnerEventMediumImage_Title"],
