@@ -32,7 +32,8 @@ import { bump, loadUsage, rank } from "./pluginUsage";
 import { activeHomeMode, homePlugins, loadHomeModes, modeDef, onHomeModesChange, saveHomeModes, togglePin, type HomeModeId } from "./homeModes";
 import { HomeModeBar, PinEditor } from "./QamHomeModes";
 import { situation } from "./situation";
-import { PANEL_H, panelHeight } from "./panelSize";
+import { PANEL_H, TALL_EXTRA, TALL_LIFT, panelHeight, tallPanel } from "./panelSize";
+import { StatusLine } from "./StatusLine";
 import { display, onDisplayChange, refreshDisplay } from "./display";
 import { crumb } from "./crumbs";
 import { DIR, ctrlRef, focusBegin, focusFlush, focusMove, focusSection, focusTap } from "./focusLog";
@@ -608,6 +609,9 @@ export const QamApp: FC<{ log: (m: string) => void; onNative: (tab?: number) => 
   if (!visited.current.includes(section)) visited.current = [...visited.current, section];
   const rail = SECTIONS.map((s) => (s.id === "home" && mode === "game" ? { ...s, icon: GAME_ICON } : s));
 
+  const tall = tallPanel(barSkin(), mode === "game" && !!game, panelH);
+  const viewH = tall ? panelH + TALL_EXTRA : panelH;
+
   return (
     <Focusable
       ref={rootEl}
@@ -626,7 +630,7 @@ export const QamApp: FC<{ log: (m: string) => void; onNative: (tab?: number) => 
       onFocusCapture={(e: { target: EventTarget | null }) => { const t = e.target as HTMLElement | null; if (t && /^(INPUT|TEXTAREA)$/.test(t.tagName)) noteInputFocus(); }}
       // B con una columna abierta (este donde este el foco): cierra la columna, no el panel.
       onCancel={(e: CustomEvent) => { if (helpRef.current) { e.stopPropagation(); setHelp(null); return; } if (hostedRef.current) { e.stopPropagation(); closePlugin(); } }}
-      style={{ position: "relative", width: 486, height: panelH, fontFamily: themeFont() ? `${themeFont()}, ${FONT}` : FONT, color: COLORS.text }}>
+      style={{ position: "relative", top: tall ? -TALL_LIFT : 0, width: 486, height: viewH, fontFamily: themeFont() ? `${themeFont()}, ${FONT}` : FONT, color: COLORS.text }}>
       {side?.kind === "plugin" && <PluginColumn name={side.name} onClose={closePlugin} onFallback={fallbackPlugin} />}
       {side?.kind === "friend" && (
         <FriendColumn accountId={side.id} game={game} notify={notify} onClose={closePlugin}
@@ -637,7 +641,7 @@ export const QamApp: FC<{ log: (m: string) => void; onNative: (tab?: number) => 
       {side?.kind === "group" && <GroupColumn groupId={side.id} notify={notify} onClose={closePlugin} onOpenInSteam={() => { try { Navigation.NavigateToChat(); } catch { onNative(TAB.friends); } }} />}
       {/* Con una columna abierta, el panel queda fuera del mando (childFocusDisabled + inert) y atenuado. */}
       <Focusable {...((hosted ? { inert: "", childFocusDisabled: true } : {}) as Record<string, unknown>)}
-        style={{ display: "flex", gap: 10, height: panelH, width: 486, opacity: hosted ? 0.5 : 1, transition: lowPower() ? "none" : "opacity 120ms" }}>
+        style={{ display: "flex", gap: 10, height: viewH, width: 486, opacity: hosted ? 0.5 : 1, transition: lowPower() ? "none" : "opacity 120ms" }}>
         <Focusable
           ref={bodyEl}
           onFocusCapture={(e: { target: EventTarget | null }) => {
@@ -660,7 +664,7 @@ export const QamApp: FC<{ log: (m: string) => void; onNative: (tab?: number) => 
           <FluencyBanner />
           <VoiceBar notify={notify} />
           {SECTIONS.filter((x) => visited.current.includes(x.id)).map((x) => (
-            <Pane key={`${x.id}:${apv}`} active={x.id === section}><PaneTitle text={x.label} />{renderSection(x.id)}</Pane>
+            <Pane key={`${x.id}:${apv}`} active={x.id === section}><PaneTitle text={x.label} status={tall} />{renderSection(x.id)}</Pane>
           ))}
           {help && HELP[help] && (
             <div onClick={() => setHelp(null)} style={{ position: "sticky", bottom: 0, marginTop: "auto", zIndex: 5, padding: "12px 14px", borderRadius: 16, background: COLORS.card, backgroundColor: COLORS.panel, backgroundImage: `linear-gradient(${COLORS.card}, ${COLORS.card})`, boxShadow: `0 0 0 1.5px ${COLORS.accent}, 0 -8px 24px rgba(0,0,0,0.45)`, display: "flex", flexDirection: "column", gap: 6 }}>
@@ -728,8 +732,9 @@ const Pane: FC<{ active: boolean; children: ReactNode }> = ({ active, children }
 };
 
 /** Título de la sección con su línea de acento. No recibe foco: el mando pasa directo a los controles. */
-const PaneTitle: FC<{ text: string }> = ({ text }) => (
-  <div style={{ padding: "2px 4px 0" }}>
+const PaneTitle: FC<{ text: string; status?: boolean }> = ({ text, status }) => (
+  <div style={{ padding: "2px 4px 0", position: "relative" }}>
+    {status && <div style={{ position: "absolute", top: 2, right: 6 }}><StatusLine /></div>}
     <div style={{ fontSize: 24, fontWeight: 800, lineHeight: "28px", letterSpacing: -0.3, color: COLORS.text, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{text}</div>
     <div style={{ width: 44, height: 3, borderRadius: 2, marginTop: 5, background: COLORS.accent }} />
   </div>

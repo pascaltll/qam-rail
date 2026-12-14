@@ -8,3 +8,9 @@ export function panelHeight(tv: boolean, viewH: number | undefined): number {
   if (!tv || !viewH) return PANEL_H;
   return Math.max(PANEL_H, Math.round(viewH - PANEL_TOP - PANEL_BOTTOM));
 }
+
+// Estilo «Barras» con un juego: Steam oculta la barra de arriba, así que el panel sube a ese hueco.
+export const TALL_LIFT = 35;   // cuánto sube (queda a 8 px del borde)
+export const TALL_EXTRA = 48;  // cuánto crece (termina a 7 px de la franja de abajo)
+/** Puro (probado). En la TV el alto ya se calcula aparte: ahí no se toca. */
+export const tallPanel = (bars: boolean, inGame: boolean, h: number): boolean => bars && inGame && h === PANEL_H;

@@ -1,5 +1,8 @@
 # Cambios
 
+## dev.207
+- Estilo «Barras» con un juego abierto: el panel sube al hueco que deja la barra de Steam (48 px más) y muestra red, batería y hora junto al título. Sin confirmar en juego.
+
 ## dev.206
 - Barras de Steam: las instrucciones quedan centradas en su cápsula (iban 2 px bajas) y el avatar ya no llena todo el alto.
 
