@@ -7,6 +7,7 @@ import { barsCss } from "../src/steamBars";
 import { menuCss } from "../src/steamMenu";
 import { homeCss } from "../src/steamHome";
 import { gameCss } from "../src/steamGame";
+import { pagesCss } from "../src/steamPages";
 
 describe("estilo Libreta", () => {
   it("la hoja del panel solo toca el panel con data-note", () => {
@@ -45,5 +46,13 @@ describe("ficha del juego en Libreta", () => {
     for (const l of css.split("\n").filter((x) => !x.startsWith("@"))) expect(l).toContain(".adr");
     expect(css).toContain(":not(.pb *)");
     expect(gameCss({})).toBe("");
+  });
+});
+
+describe("Ajustes y Descargas en Libreta", () => {
+  it("cada regla cuelga de una de las dos", () => {
+    const css = pagesCss({ settings: { PagedSettingsDialog: "st" }, downloads: { DownloadsPage: "dl" }, header: { Header: "h" }, field: { Field: "f" } });
+    for (const l of css.split("\n").filter((x) => !x.startsWith("@"))) expect(l).toMatch(/\.st|\.dl/);
+    expect(pagesCss({})).toBe("");
   });
 });

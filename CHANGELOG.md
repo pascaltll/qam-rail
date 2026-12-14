@@ -1,5 +1,8 @@
 # Cambios
 
+## dev.214
+- Libreta: Ajustes y Descargas en papel y tinta. Se apaga en Apariencia › «Vestir Ajustes y Descargas».
+
 ## dev.213
 - Libreta: la ficha del juego en papel bajo la imagen; «Jugar» conserva su verde. Se apaga en Apariencia › «Vestir la ficha del juego».
 

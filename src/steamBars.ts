@@ -6,6 +6,7 @@ import { findClassModule, findSP } from "@decky/ui";
 import handFont from "../assets/PatrickHand-Regular.ttf";
 import { INK } from "./note";
 import { GAME_ID, gameCss } from "./steamGame";
+import { PAGES_ID, pagesCss } from "./steamPages";
 import { HOME_ID, homeClasses, homeCss } from "./steamHome";
 import { MENU_ID, menuClasses, menuCss, menuDocument } from "./steamMenu";
 import { barSkin, noteSkin, currentPalette, subscribeAppearance, uiPrefs } from "./appearance";
@@ -90,12 +91,14 @@ function sheet(doc: Document | null | undefined, id: string, css: string): void 
 const spDoc = () => (findSP() as Window | undefined)?.document;
 export const dressHome = (): boolean => noteSkin() && uiPrefs().home !== false;
 export const dressGame = (): boolean => noteSkin() && uiPrefs().game !== false;
+export const dressPages = (): boolean => noteSkin() && uiPrefs().pages !== false;
 export const dressMenu = (): boolean => noteSkin() && uiPrefs().menu !== false;
 
 function apply(): void {
   try { sheet(spDoc(), BARS_ID, dressBars() ? barsCss(findClasses(), currentPalette().panel, noteSkin()) : ""); } catch { /* sin ventana todavía */ }
   try { sheet(spDoc(), HOME_ID, dressHome() ? homeCss(homeClasses()) : ""); } catch { /* sin ventana todavía */ }
   try { sheet(spDoc(), GAME_ID, dressGame() ? gameCss(homeClasses()) : ""); } catch { /* sin ventana todavía */ }
+  try { sheet(spDoc(), PAGES_ID, dressPages() ? pagesCss(homeClasses()) : ""); } catch { /* sin ventana todavía */ }
   try { const d = menuDocument(); sheet(d, MENU_ID, dressMenu() ? menuCss(menuClasses(d)) : ""); } catch { /* sin menú todavía */ }
 }
 
@@ -107,6 +110,6 @@ export function startSteamBars(): () => void {
   return () => {
     off();
     stop();
-    try { sheet(spDoc(), BARS_ID, ""); sheet(spDoc(), HOME_ID, ""); sheet(spDoc(), GAME_ID, ""); sheet(menuDocument(), MENU_ID, ""); } catch { /* nada */ }
+    try { sheet(spDoc(), BARS_ID, ""); sheet(spDoc(), HOME_ID, ""); sheet(spDoc(), GAME_ID, ""); sheet(spDoc(), PAGES_ID, ""); sheet(menuDocument(), MENU_ID, ""); } catch { /* nada */ }
   };
 }
