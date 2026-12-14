@@ -62,6 +62,14 @@ def potencia(pag, w):
     return ok
 
 
+def progreso(texto, restan):
+    """Lo lee carga.py para el rótulo en pantalla; también queda en progreso.txt."""
+    with open(f"{SALIDA}/progreso.json", "w") as f:
+        json.dump({"texto": texto, "fin": time.time() + restan}, f)
+    with open(f"{SALIDA}/progreso.txt", "a") as f:
+        f.write(f"{time.strftime('%T')} {texto} · faltan unos {max(1, round(restan / 60))} min\n")
+
+
 def guardar_csv(ruta, filas):
     claves = list(dict.fromkeys(k for f in filas for k in f))
     with open(ruta, "w", newline="") as f:
@@ -77,6 +85,7 @@ def main():
     ap.add_argument("--veces", type=int, default=8)
     ap.add_argument("--nivel", type=int, default=220)
     ap.add_argument("--final", type=int, default=0, help="potencia que queda al acabar (0 = la que había)")
+    ap.add_argument("--solo-rampa", action="store_true")
     a = ap.parse_args()
     vatios = [int(x) for x in a.vatios.split(",")]
     limites = [int(x) for x in a.limites.split(",")]
@@ -96,7 +105,9 @@ def main():
     try:
         cerrar()
         pdc(pag, "set_tdp_control_enabled", True)
-        for w in vatios:
+        rampa_s, menus_s = 225, 0 if a.solo_rampa else 355  # medido en la tanda del 14-12
+        for i, w in enumerate(vatios):
+            progreso(f"{w} W ({i + 1} de {len(vatios)})", (len(vatios) - i) * (rampa_s + menus_s))
             hechos[w] = potencia(pag, w)
             print(f"== {w} W (aplicado: {_leer(PL1).strip()} W)", flush=True)
             ya = set(glob.glob(f"{SALIDA}/carga-*.json"))
@@ -111,6 +122,9 @@ def main():
                 if d["parado"]:
                     print("rampa parada:", d["parado"])
             guardar_csv(f"{carpeta}/rampas.csv", rampas)
+            if a.solo_rampa:
+                continue
+            progreso(f"{w} W · menús", (len(vatios) - i - 1) * (rampa_s + menus_s) + menus_s)
             potencia(pag, w)  # por si algo la cambió al abrir o cerrar el juego
             lanzar(pag, f"fija --nivel {a.nivel} --minutos 15")
             time.sleep(20)
@@ -128,6 +142,8 @@ def main():
         limite_poner(pag, antes_fps[0], antes_fps[1])
         time.sleep(8)
         sis.vivo = False
+        progreso("terminado", 0)
+        os.remove(f"{SALIDA}/progreso.json")
         print("después:", {"pdc": pdc(pag, "get_tdp_state"), "fps": limite_leer(pag), "pl1": _leer(PL1).strip()}, "· potencias aplicadas:", hechos)
         menus = []
         for w in vatios:

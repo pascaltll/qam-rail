@@ -7,7 +7,7 @@
 
 Seguridad: se para solo si la gráfica o la CPU llegan a 95 °C, si un fotograma tarda más de medio segundo o si queda
 menos de 1 GB de RAM. Registro en ~/qam-tirones/carga-*.json. Solo lee sensores: no cambia potencia ni ventiladores."""
-import argparse, ctypes, glob, json, multiprocessing, os, random, signal, statistics, sys, time
+import argparse, ctypes, glob, json, multiprocessing, os, random, signal, statistics, sys, threading, time
 
 SALIDA = os.path.expanduser("~/qam-tirones")
 TEMP_MAX = 95
@@ -95,6 +95,30 @@ def _quemar():
         x = (x * 1.000001) % 1000.0
 
 
+def rotulo_texto(progreso, ahora, paso, total):
+    """Lo que se lee en pantalla. progreso = lo que deja matriz.py ({"texto", "fin"}) o None si se corre suelto."""
+    partes = []
+    if progreso:
+        s = max(0, int(progreso.get("fin", ahora) - ahora))
+        partes = [progreso.get("texto", ""), f"faltan {s // 60}:{s % 60:02d}"]
+    partes.insert(1 if progreso else 0, f"escalón {paso} de {total}" if total > 1 else "midiendo menús")
+    return "  ·  ".join(partes) + "  ·  no tocar (B o ESC cierran)"
+
+
+def vigilar_limite(meta, estado):
+    """Steam vuelve a poner el límite del juego a los pocos segundos de abrirlo: se quita cada vez que reaparece."""
+    from tirones import Pagina, limite_leer, limite_poner
+    pag = Pagina()
+    while estado["vivo"]:
+        try:
+            if not limite_leer(pag)[1]:
+                limite_poner(pag, meta, True)
+                estado["veces"] += 1
+        except Exception:  # Steam ocupado: se reintenta
+            pass
+        time.sleep(1)
+
+
 # ---------------- dibujo ----------------
 SOMBRA = """#version 120
 uniform int nivel; uniform float t; uniform sampler2D tex[8];
@@ -129,6 +153,9 @@ class Escena:
         self.imagen, self.param = fn("glTexImage2D", None, U, I, I, I, I, I, U, U, P), fn("glTexParameteri", None, U, U, I)
         self.borrar = fn("glDeleteTextures", None, I, ctypes.POINTER(U))
         self.u1i, self.u1f = fn("glUniform1i", None, I, I), fn("glUniform1f", None, I, F)
+        self.usar = fn("glUseProgram", None, U)
+        self.pos, self.pixeles = fn("glWindowPos2i", None, I, I), fn("glDrawPixels", None, I, I, U, U, ctypes.c_char_p)
+        self.letra, self.rotulo_img = None, None
         sombra = fn("glCreateShader", U, U)(0x8B30)
         texto = ctypes.c_char_p(SOMBRA.encode())
         fn("glShaderSource", None, U, I, ctypes.POINTER(ctypes.c_char_p), P)(sombra, 1, ctypes.byref(texto), None)
@@ -142,7 +169,8 @@ class Escena:
         prog = fn("glCreateProgram", U)()
         fn("glAttachShader", None, U, U)(prog, sombra)
         fn("glLinkProgram", None, U)(prog)
-        fn("glUseProgram", None, U)(prog)
+        self.usar(prog)
+        self.prog = prog
         loc = fn("glGetUniformLocation", I, U, ctypes.c_char_p)
         self.nivel, self.t = loc(prog, b"nivel"), loc(prog, b"t")
         for i in range(8):
@@ -166,6 +194,13 @@ class Escena:
             self.borrar(1, ctypes.byref(ctypes.c_uint(self.texturas.pop())))
         self.finish()
 
+    def rotulo(self, texto):
+        if self.letra is None:
+            self.pg.font.init()
+            self.letra = self.pg.font.Font(None, max(18, self.tam[1] // 26))
+        img = self.letra.render(f"  {texto}  ", True, (243, 236, 222), (42, 38, 33))
+        self.rotulo_img = (img.get_width(), img.get_height(), self.pg.image.tobytes(img, "RGBA", True))
+
     def cuadro(self, nivel):
         # Cada fotograma usa otras ocho: así todas se quedan en uso, no solo ocupando sitio.
         for i in range(8):
@@ -175,6 +210,12 @@ class Escena:
         self.u1i(self.nivel, nivel)
         self.u1f(self.t, self.n * 0.016)
         self.rect(-1.0, -1.0, 1.0, 1.0)
+        if self.rotulo_img:
+            w, h, datos = self.rotulo_img
+            self.usar(0)
+            self.pos(max(0, (self.tam[0] - w) // 2), max(0, self.tam[1] - h - 8))
+            self.pixeles(w, h, 0x1908, 0x1401, datos)
+            self.usar(self.prog)
         self.pg.display.flip()  # sin glFinish: si la CPU espera cada fotograma, la gráfica no sube de reloj
 
     def salir(self):
@@ -184,7 +225,7 @@ class Escena:
         return False
 
 
-def escalon(escena, sensores, e, calentar, procesos):
+def escalon(escena, sensores, e, calentar, procesos, paso=1, total=1):
     escena.memoria(e["mem"])
     while len(procesos) < e["cpu"]:
         p = multiprocessing.Process(target=_quemar, daemon=True)
@@ -201,6 +242,8 @@ def escalon(escena, sensores, e, calentar, procesos):
         dura, antes = (ahora - antes) * 1000, ahora
         if ahora >= siguiente:
             siguiente = ahora + 0.25
+            progreso = _leer(f"{SALIDA}/progreso.json")
+            escena.rotulo(rotulo_texto(json.loads(progreso) if progreso else None, time.time(), paso, total))
             s = sensores.leer()
             if max(s.get("temp_gpu") or 0, s.get("temp_cpu") or 0) >= TEMP_MAX:
                 motivo = f"temperatura de {TEMP_MAX} °C"
@@ -245,6 +288,7 @@ def main():
     sensores, procesos, res = Sensores(), [], []
     # En la rampa el límite de FPS de Steam taparía dónde cae: se quita mientras dura y se devuelve.
     pag, original = None, None
+    estado = {"vivo": False, "veces": 0}
     if a.modo == "rampa" and not a.prueba:
         try:
             sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -257,6 +301,8 @@ def main():
             with open(previo, "w") as f:
                 json.dump(original, f)
             limite_poner(pag, original[0], True)
+            estado = {"vivo": True, "veces": 0}
+            threading.Thread(target=vigilar_limite, args=(original[0], estado), daemon=True).start()
         except Exception as e:  # sin Steam: se mide con el límite que haya
             print("no se pudo quitar el límite de FPS:", e)
     if a.modo == "fija":
@@ -268,8 +314,10 @@ def main():
     ruta = f"{SALIDA}/carga-{time.strftime('%Y%m%d-%H%M%S')}.json"
     motivo = ""
     try:
-        for e in pasos:
-            r, motivo = escalon(escena, sensores, e, 0.3 if a.prueba else 3, procesos)
+        for i, e in enumerate(pasos, 1):
+            antes = estado["veces"]
+            r, motivo = escalon(escena, sensores, e, 0.3 if a.prueba else 3, procesos, i, len(pasos))
+            r["limite_reaplicado"] = estado["veces"] - antes
             res.append(r)
             with open(ruta, "w") as f:
                 json.dump({"pantalla": escena.tam, "parado": motivo, "escalones": res}, f, ensure_ascii=False, indent=1)
@@ -283,6 +331,8 @@ def main():
             p.terminate()
         pygame.quit()
         if original:
+            estado["vivo"] = False
+            time.sleep(1.2)
             limite_poner(pag, original[0], original[1])
             os.remove(f"{SALIDA}/limite-previo.json")
     if a.modo == "rampa":
