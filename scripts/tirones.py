@@ -1,0 +1,273 @@
+#!/usr/bin/env python3
+"""Caza tirones: cruza cada parón de la interfaz de Steam con lo que pasaba en ese instante (script, maquetado, gráfica,
+memoria, CPU) y dice la causa probable. Deja siempre un registro en ~/qam-tirones/.
+
+  tirones.py comparar [--veces 6]              abre y cierra solo nuestro panel y el QAM de Steam (--fps N: además limitado)
+  tirones.py vigilar [--minutos 10]            no toca nada: anota los parones mientras usas la consola
+
+«comparar» abre menús encima de lo que haya en pantalla. El límite de FPS se devuelve al valor que tenía.
+No guarda nada escrito por el usuario: solo tiempos, cargas y nombres de funciones."""
+import argparse, base64, glob, json, os, signal, socket, statistics, struct, subprocess, sys, threading, time, urllib.request
+
+PARON_MS = 50  # un fotograma más largo que esto se nota
+SALIDA = os.path.expanduser("~/qam-tirones")
+
+
+# ---------------- clasificación (pura, probada en tests/py/test_tirones.py) ----------------
+def clasificar(paron, loafs, muestras):
+    """paron = {ini, dur} en ms; loafs = fotogramas lentos del navegador; muestras = lecturas del sistema."""
+    ini, dur = paron["ini"], paron["dur"]
+    fin = ini + dur
+    solapan = [f for f in loafs if f["ini"] < fin and f["ini"] + f["dur"] > ini]
+    scripts = sorted((s for f in solapan for s in f.get("scripts", [])), key=lambda s: -s["ms"])
+    ms_script = min(dur, sum(s["ms"] for s in scripts))
+    ms_estilo = min(dur, sum(f.get("estilo", 0) for f in solapan))
+    dentro = [m for m in muestras if ini - 60 <= m["t"] <= fin + 60]
+    d = {"script_ms": round(ms_script), "estilo_ms": round(ms_estilo), "grafica": None, "fallos": 0, "psi_mem_ms": 0, "psi_cpu_ms": 0,
+         "script": (scripts[0]["quien"] if scripts else "")}
+    if dentro:
+        gpu = [m["gpu"] for m in dentro if m.get("gpu") is not None]
+        d["grafica"] = round(sum(gpu) / len(gpu)) if gpu else None
+        for clave, campo in (("fallos", "majflt"), ("psi_mem_ms", "psi_mem"), ("psi_cpu_ms", "psi_cpu")):
+            d[clave] = round(max(0, dentro[-1].get(campo, 0) - dentro[0].get(campo, 0)))
+    if muestras and not dentro:
+        causa = "sin lecturas del sistema (revisar relojes)"
+    elif ms_script >= 0.4 * dur:
+        causa = "script"
+    elif ms_estilo >= 0.4 * dur:
+        causa = "estilo y maquetado"
+    elif d["fallos"] > 50 or d["psi_mem_ms"] >= 0.3 * dur:
+        causa = "memoria"
+    elif d["grafica"] is not None and d["grafica"] >= 90:
+        causa = "gráfica saturada"
+    elif d["psi_cpu_ms"] >= 0.4 * dur:
+        causa = "procesador ocupado"
+    else:
+        causa = "sin causa visible (composición o espera)"
+    return causa, d
+
+
+# ---------------- lecturas del sistema ----------------
+def _leer(ruta):
+    try:
+        with open(ruta) as f:
+            return f.read()
+    except OSError:
+        return ""
+
+
+def _psi(que):
+    for linea in _leer(f"/proc/pressure/{que}").splitlines():
+        if linea.startswith("some"):
+            return int(linea.rsplit("total=", 1)[1]) / 1000.0
+    return 0.0
+
+
+class Sistema(threading.Thread):
+    """Una lectura cada 50 ms: gráfica, presión de CPU y memoria, fallos de página de la interfaz de Steam."""
+
+    def __init__(self):
+        super().__init__(daemon=True)
+        self.muestras, self.vivo = [], True
+        self.gpu = next(iter(glob.glob("/sys/class/drm/card*/device/gpu_busy_percent")), None)
+        self.pids, self.visto = [], 0
+
+    def _majflt(self):
+        if time.time() - self.visto > 5:
+            self.pids = [p for p in os.listdir("/proc") if p.isdigit() and _leer(f"/proc/{p}/comm").startswith("steamwebhelper")]
+            self.visto = time.time()
+        total = 0
+        for p in self.pids:
+            campos = _leer(f"/proc/{p}/stat").rsplit(")", 1)[-1].split()
+            total += int(campos[9]) if len(campos) > 9 else 0
+        return total
+
+    def run(self):
+        while self.vivo:
+            gpu = _leer(self.gpu).strip() if self.gpu else ""
+            self.muestras.append({"t": time.time() * 1000, "gpu": int(gpu) if gpu.isdigit() else None,
+                                  "psi_mem": _psi("memory"), "psi_cpu": _psi("cpu"), "majflt": self._majflt()})
+            del self.muestras[:-4000]
+            time.sleep(0.05)
+
+
+# ---------------- Steam (CDP) ----------------
+class Pagina:
+    def __init__(self, titulo="SharedJSContext"):
+        pages = json.load(urllib.request.urlopen("http://127.0.0.1:8080/json", timeout=5))
+        url = next(p["webSocketDebuggerUrl"] for p in pages if p["title"].startswith(titulo))
+        self.s = socket.create_connection(("127.0.0.1", 8080), timeout=30)
+        key = base64.b64encode(os.urandom(16)).decode()
+        self.s.sendall(f"GET /{url.split('/', 3)[3]} HTTP/1.1\r\nHost: 127.0.0.1:8080\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: {key}\r\nSec-WebSocket-Version: 13\r\n\r\n".encode())
+        self.f = self.s.makefile("rb")
+        while self.f.readline() not in (b"\r\n", b""):
+            pass
+        self.n = 0
+
+    def js(self, codigo):
+        self.n += 1
+        d = json.dumps({"id": self.n, "method": "Runtime.evaluate", "params": {"expression": codigo, "awaitPromise": True, "returnByValue": True}}).encode()
+        m, n = os.urandom(4), len(d)
+        h = b"\x81" + (bytes([128 | n]) if n < 126 else bytes([254]) + struct.pack(">H", n) if n < 65536 else bytes([255]) + struct.pack(">Q", n))
+        self.s.sendall(h + m + bytes(b ^ m[i % 4] for i, b in enumerate(d)))
+        buf = b""
+        while True:
+            b0, b1 = self.f.read(2)
+            largo = b1 & 127
+            if largo == 126:
+                largo = struct.unpack(">H", self.f.read(2))[0]
+            elif largo == 127:
+                largo = struct.unpack(">Q", self.f.read(8))[0]
+            buf += self.f.read(largo)
+            if b0 & 128:
+                r, buf = json.loads(buf), b""
+                if r.get("id") == self.n:
+                    return r.get("result", {}).get("result", {}).get("value")
+
+
+DOC = 'DFL.getGamepadNavigationTrees().find(x=>String(x.id??x.m_ID)==="GamepadUI_Full_Root").m_Root.m_element.ownerDocument'
+
+# Observa sin tocar nada: parones entre fotogramas de la ventana principal y los fotogramas lentos con su script.
+OBSERVAR = """(()=>{const bp=%s,w=bp.defaultView;window.__tir?.parar();const T=window.__tir={parones:[],loafs:[],vivo:true,obs:[]};
+let prev=0,oculto=bp.visibilityState!=='visible';const vis=()=>{oculto=true};bp.addEventListener('visibilitychange',vis);
+const tick=()=>{if(!T.vivo)return;const t=Date.now();
+if(prev&&!oculto&&t-prev>%d&&T.parones.length<500)T.parones.push({ini:prev,dur:t-prev,panel:!!bp.querySelector('[data-qrail-root]')});
+oculto=bp.visibilityState!=='visible';prev=t;w.requestAnimationFrame(tick)};w.requestAnimationFrame(tick);
+for(const win of [w,window]){try{const o=new win.PerformanceObserver(l=>{for(const e of l.getEntries()){if(T.loafs.length>=500)return;
+T.loafs.push({ini:e.startTime+Date.now()-win.performance.now(),dur:e.duration,estilo:e.styleAndLayoutStart?e.startTime+e.duration-e.styleAndLayoutStart:0,
+scripts:(e.scripts||[]).map(s=>({quien:[s.invoker,s.sourceFunctionName,(s.sourceURL||'').split('?')[0].split('/').slice(-2).join('/')].filter(Boolean).join(' '),ms:s.duration}))})}});
+o.observe({type:'long-animation-frame'});T.obs.push(o)}catch(e){}}
+T.parar=()=>{T.vivo=false;T.obs.forEach(o=>o.disconnect());bp.removeEventListener('visibilitychange',vis)};return true})()""" % (DOC, PARON_MS)
+RECOGER = "(()=>{const T=window.__tir;return T?{parones:T.parones.splice(0),loafs:T.loafs.slice()}:null})()"
+PARAR = "(()=>{window.__tir?.parar();delete window.__tir;return true})()"
+
+CERRAR_PANEL = """(async()=>{const bp=%s;const el=bp.querySelector('[data-qrail-root]');let f=el&&el[Object.keys(el).find(k=>k.startsWith('__reactFiber'))];
+while(f){const q=f.memoizedProps||{};if(q.closeModal){q.closeModal();break}if(q.onClose){q.onClose();break}f=f.return}return true})()""" % DOC
+MENU = "SteamUIStore.WindowStore.GamepadUIMainWindowInstance.MenuStore"
+
+
+def informe(parones, loafs, muestras):
+    out = []
+    for p in parones:
+        causa, d = clasificar(p, loafs, muestras)
+        out.append({**p, "dur": round(p["dur"]), "causa": causa, **d})
+    return out
+
+
+# ---------------- límite de FPS de gamescope ----------------
+def _xprop(*args):
+    return subprocess.run(["xprop", "-root", *args], env={**os.environ, "DISPLAY": ":0"}, capture_output=True, text=True, timeout=5).stdout
+
+
+def fps_actual():
+    cola = _xprop("GAMESCOPE_FPS_LIMIT").rsplit("=", 1)
+    return int(cola[1].strip()) if len(cola) == 2 and cola[1].strip().isdigit() else None
+
+
+def fps_poner(valor):
+    if valor is None:
+        _xprop("-remove", "GAMESCOPE_FPS_LIMIT")
+    else:
+        _xprop("-f", "GAMESCOPE_FPS_LIMIT", "32c", "-set", "GAMESCOPE_FPS_LIMIT", str(valor))
+
+
+def comparar(pag, sis, veces, fps):
+    original = fps_actual()
+    casos = {
+        "panel": ("window.__qamRail.cmd('abrir').then(()=>true)", CERRAR_PANEL, None),
+        "QAM de Steam": (f"({MENU}.OpenQuickAccessMenu(),true)", "(DFL.Navigation.CloseSideMenus(),true)", None),
+    }
+    if fps:
+        casos[f"panel a {fps} FPS"] = ("window.__qamRail.cmd('abrir').then(()=>true)", CERRAR_PANEL, fps)
+    res = {n: [] for n in casos}
+    try:
+        pag.js(CERRAR_PANEL)
+        time.sleep(1.5)
+        for _ in range(veces):
+            for nombre, (abrir, cerrar, limite) in casos.items():
+                pag.js(OBSERVAR)
+                time.sleep(0.4)
+                pag.js(RECOGER)  # lo de antes de abrir no cuenta
+                t0 = time.time() * 1000
+                if limite:
+                    fps_poner(limite)  # a la vez que se abre, como haría el plugin
+                pag.js(abrir)
+                time.sleep(1.5)
+                r = pag.js(RECOGER) or {"parones": [], "loafs": []}
+                pag.js(PARAR)
+                tramo = [m for m in sis.muestras if m["t"] >= t0]
+                gpu = [m["gpu"] for m in tramo if m["gpu"] is not None]
+                inf = informe(r["parones"], r["loafs"], sis.muestras)
+                res[nombre].append({"peor": max([p["dur"] for p in inf], default=0), "grafica": round(statistics.mean(gpu)) if gpu else None, "parones": inf})
+                pag.js(cerrar)
+                if limite:
+                    fps_poner(original)
+                time.sleep(2)
+    finally:
+        fps_poner(original)
+    return {"fps_original": original, "casos": res}
+
+
+def resumen(res):
+    print(f"(parón = fotograma de más de {PARON_MS} ms; «0» = ninguno)")
+    for nombre, reps in res["casos"].items():
+        peores = [r["peor"] for r in reps]
+        gpu = [r["grafica"] for r in reps if r["grafica"] is not None]
+        causas = {}
+        for r in reps:
+            for p in r["parones"]:
+                causas[p["causa"]] = causas.get(p["causa"], 0) + 1
+        print(f"{nombre:20} peor típico {statistics.median(peores):4.0f} ms · máximo {max(peores):4.0f} ms · con parón {sum(1 for x in peores if x)}/{len(peores)}"
+              f" · gráfica {statistics.mean(gpu) if gpu else 0:.0f}% · causas {causas}")
+
+
+def vigilar(pag, sis, minutos, registro):
+    fin = time.time() + minutos * 60
+    pag.js(OBSERVAR)
+    n = 0
+    try:
+        while time.time() < fin:
+            time.sleep(2)
+            r = pag.js(RECOGER)
+            if r is None:
+                pag.js(OBSERVAR)  # Steam recargó la página
+                continue
+            for p in informe(r["parones"], r["loafs"], sis.muestras):
+                n += 1
+                registro.write(json.dumps({"hora": time.strftime("%H:%M:%S", time.localtime(p["ini"] / 1000)), **p}, ensure_ascii=False) + "\n")
+                registro.flush()
+    finally:
+        pag.js(PARAR)
+    return n
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("modo", choices=("comparar", "vigilar"))
+    ap.add_argument("--veces", type=int, default=6)
+    ap.add_argument("--fps", type=int, default=0, help="además, limitar a N FPS al abrir (con xprop no se notó efecto)")
+    ap.add_argument("--minutos", type=float, default=10)
+    a = ap.parse_args()
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))  # que los «finally» devuelvan el límite de FPS
+    os.makedirs(SALIDA, exist_ok=True)
+    marca = time.strftime("%Y%m%d-%H%M%S")
+    sis = Sistema()
+    sis.start()
+    pag = Pagina()
+    if a.modo == "comparar":
+        res = comparar(pag, sis, a.veces, a.fps)
+        ruta = f"{SALIDA}/{marca}-comparar.json"
+        with open(ruta, "w") as f:
+            json.dump(res, f, ensure_ascii=False, indent=1)
+        resumen(res)
+        print("límite de FPS ahora:", fps_actual())
+    else:
+        ruta = f"{SALIDA}/{marca}-vigilar.jsonl"
+        with open(ruta, "w") as f:
+            print("parones anotados:", vigilar(pag, sis, a.minutos, f))
+    sis.vivo = False
+    print("registro:", ruta)
+
+
+if __name__ == "__main__":
+    main()
