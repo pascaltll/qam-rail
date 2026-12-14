@@ -186,8 +186,8 @@ describe("QamApp (humo)", () => {
   const click = async (el: Element | undefined) => { await act(async () => { (el as HTMLElement).click(); }); await flush(); };
   const byText = (t: string) => [...host.querySelectorAll("div,button,span")].filter((e) => e.children.length === 0 && e.textContent === t).pop();
 
-  it("el riel tiene 6 iconos fijos, en el mismo orden en los dos modos", async () => {
-    const want = ["Inicio", "Rendimiento", "Imagen y sonido", "Conexiones", "Apps", "Social", "Más"];
+  it("el riel tiene 8 iconos fijos, en el mismo orden en los dos modos", async () => {
+    const want = ["Inicio", "Rendimiento", "Imagen y sonido", "Conexiones", "Apps", "Social", "Temas", "Más"];
     let root = await mount();
     expect(rail().map((e) => e.getAttribute("aria-label"))).toEqual(want);
     act(() => root.unmount());
@@ -521,14 +521,12 @@ describe("QamApp (humo)", () => {
     act(() => root.unmount());
   });
 
-  it("Más › Pruebas y diagnóstico: ejecutar todo, informe, fluidez, contratos y amigos sin DevTools", async () => {
+  it("Temas, y Más › Pruebas y diagnóstico: ejecutar todo, informe, fluidez, contratos y amigos sin DevTools", async () => {
     const root = await mount();
     await click(rail()[6]);
-    expect(host.textContent).toContain("Apariencia");
-    // Apariencia es una pantalla propia: colores, personalizar (acento, esquinas, espacio, al pulsar) y el tema.
-    await click(byText("Apariencia"));
+    // «Temas» es sección propia: estilo, colores, forma y el tema de Panel.
     const ap = shown();
-    for (const x of ["Como Panel", "Mi tema", "Personalizar", "Tamaño", "Esquinas", "Espacio", "Avanzado"]) expect(ap).toContain(x);
+    for (const x of ["Estilo", "Como Panel", "Mi tema", "Forma y tamaño", "Tamaño", "Esquinas", "Espacio", "Avanzado"]) expect(ap).toContain(x);
     expect(ap).not.toContain("Al pulsar");
     // Lo poco usado va plegado y sigue abierto aunque un cambio de apariencia vuelva a montar la sección.
     await click(byText("Avanzado"));
@@ -548,7 +546,7 @@ describe("QamApp (humo)", () => {
     const { currentPalette } = await import("../src/appearance");
     expect(currentPalette().cardRadius).toBe(28);
     await click(byText("Del tema"));
-    await click(byText("← Más"));
+    await click(rail()[7]);
     await click(byText("Pruebas y herramientas")); // plegado desde dev.64
     await click(byText("Pruebas y diagnóstico"));
     const t = host.textContent ?? "";

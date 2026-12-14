@@ -6,6 +6,7 @@ import {
   OWN_THEMES, setAppearanceMode, setThemeBgEnabled, setUiPrefs, themeBgEnabled, subscribeAppearance, uiPrefs,
   type AppearanceMode, type CssTheme, type Density, type MyTheme, type Radius, type Size, type Skin,
 } from "./appearance";
+import { MARKERS } from "./note";
 import { fxStyle, setFxStyle, type FxStyle } from "./fx";
 import { Card, Fold, Label, small } from "./QamSections";
 import { useTap } from "./tap";
@@ -93,8 +94,45 @@ export const AppearanceCard: FC = () => {
   const mine = u.mine ?? MY_DEFAULT;
   const mineP = myPalette(mine);
   const eco = active.map(ecoPatchOf).filter(Boolean);
+  const note = u.skin === "libreta";
+  const dressed = note || u.skin === "barras";
   return (
     <>
+      <Card title="Estilo">
+        <Row gap={6}>
+          {([["clasico", "Clásico"], ["barras", "Barras"], ["libreta", "Libreta"]] as Array<[Skin, string]>).map(([id, l]) => (
+            <Chip key={id} active={(u.skin ?? "clasico") === id} onClick={() => setUiPrefs({ skin: id })}>{l}</Chip>
+          ))}
+        </Row>
+        <div style={small}>{note ? "Papel, tinta y letra a mano." : u.skin === "barras" ? "Mosaicos, cápsulas y panel alto." : "El diseño de siempre."}</div>
+      </Card>
+
+      {note && (
+        <Card title="Libreta">
+          <Label>Papel</Label>
+          <Row gap={6}>
+            {([["puntos", "Puntos"], ["rayas", "Rayas"], ["liso", "Liso"]] as const).map(([id, l]) => (
+              <Chip key={id} active={(u.paper ?? "puntos") === id} onClick={() => setUiPrefs({ paper: id })}>{l}</Chip>
+            ))}
+          </Row>
+          <Label>Rotulador</Label>
+          <Dots colors={(Object.keys(MARKERS) as Array<keyof typeof MARKERS>).map((m) => ({ key: m, c: MARKERS[m][0], on: (u.marker ?? "amarillo") === m, tap: () => setUiPrefs({ marker: m }) }))} />
+          <ToggleRow label="Letra a mano" on={u.hand !== false} onToggle={() => setUiPrefs({ hand: u.hand === false })} />
+        </Card>
+      )}
+
+      {dressed && (
+        <Card title="Qué vestir de Steam">
+          <ToggleRow label="Barras de arriba y abajo" on={u.bars !== false} onToggle={() => setUiPrefs({ bars: u.bars === false })} />
+          {note && ([["menu", "Menú del botón Steam"], ["home", "Inicio y biblioteca"], ["game", "Ficha del juego"], ["pages", "Ajustes y Descargas"], ["dialogs", "Diálogos y avisos"]] as const).map(([k, l]) => (
+            <ToggleRow key={k} label={l} on={u[k] !== false} onToggle={() => setUiPrefs({ [k]: u[k] === false })} />
+          ))}
+        </Card>
+      )}
+
+      {/* «Libreta» trae sus colores: elegir otros no haría nada. */}
+      {!note && (
+        <>
       <Card title="Colores">
         <Row>
           {MODES.map((m) => <Chip key={m.id} active={mode === m.id} onClick={() => setAppearanceMode(m.id)}>{m.label}</Chip>)}
@@ -119,37 +157,17 @@ export const AppearanceCard: FC = () => {
         </div>
       </Card>
 
-      <Card title="Personalizar">
-        <Label>Estilo</Label>
-        <Row gap={6}>
-          {([["clasico", "Clásico"], ["barras", "Barras"], ["libreta", "Libreta"]] as Array<[Skin, string]>).map(([id, l]) => (
-            <Chip key={id} active={(u.skin ?? "clasico") === id} onClick={() => setUiPrefs({ skin: id })}>{l}</Chip>
-          ))}
-        </Row>
-        <Label>Acento</Label>
+      <Card title="Acento">
         {/* Una sola fila: el del tema, doce tonos y, si se eligió antes otro color, ese. */}
         <Focusable style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
           <ColorDot c={null} on={!u.accent} onTap={() => setUiPrefs({ accent: null })} />
           {accentChoices(u.accent).map((c) => <ColorDot key={c} c={c} on={u.accent === c} onTap={() => setUiPrefs({ accent: c })} />)}
         </Focusable>
-        {(u.skin === "barras" || u.skin === "libreta") && (
-          <ToggleRow label="Vestir las barras de Steam" note="estado arriba e instrucciones abajo, con los colores del panel" on={u.bars !== false} onToggle={() => setUiPrefs({ bars: u.bars === false })} />
-        )}
-        {u.skin === "libreta" && (
-          <ToggleRow label="Vestir Inicio y biblioteca" note="papel y tinta en esas dos pantallas de Steam" on={u.home !== false} onToggle={() => setUiPrefs({ home: u.home === false })} />
-        )}
-        {u.skin === "libreta" && (
-          <ToggleRow label="Vestir la ficha del juego" note="papel bajo la imagen del juego" on={u.game !== false} onToggle={() => setUiPrefs({ game: u.game === false })} />
-        )}
-        {u.skin === "libreta" && (
-          <ToggleRow label="Vestir Ajustes y Descargas" note="papel y tinta en esas dos pantallas de Steam" on={u.pages !== false} onToggle={() => setUiPrefs({ pages: u.pages === false })} />
-        )}
-        {u.skin === "libreta" && (
-          <ToggleRow label="Vestir diálogos y avisos" note="ventanas, menús desplegables y avisos de Steam en papel" on={u.dialogs !== false} onToggle={() => setUiPrefs({ dialogs: u.dialogs === false })} />
-        )}
-        {u.skin === "libreta" && (
-          <ToggleRow label="Vestir el menú de Steam" note="el menú del botón Steam como hoja rayada" on={u.menu !== false} onToggle={() => setUiPrefs({ menu: u.menu === false })} />
-        )}
+      </Card>
+        </>
+      )}
+
+      <Card title="Forma y tamaño">
         <Label>Tamaño</Label>
         <Row gap={6}>
           {([["pequena", "Pequeño"], ["normal", "Normal"], ["grande", "Grande"]] as Array<[Size, string]>).map(([id, l]) => (

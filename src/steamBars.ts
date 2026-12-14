@@ -1,3 +1,4 @@
+import { tuneNote } from "./note";
 // Estilo «Barras»: viste las dos franjas de Steam (estado arriba, instrucciones abajo) con los colores del panel.
 // Es solo una hoja de estilo en la ventana de Big Picture: al apagarlo o cerrar el plugin se quita y Steam queda igual.
 // Los nombres de clase de Steam cambian con sus versiones: se buscan por su clave; si no aparecen, no se toca nada.
@@ -78,8 +79,9 @@ function findClasses(): BarClasses {
 }
 
 /** Pone, actualiza o quita nuestra hoja en un documento de Steam. */
-function sheet(doc: Document | null | undefined, id: string, css: string): void {
+function sheet(doc: Document | null | undefined, id: string, raw: string): void {
   if (!doc) return;
+  const css = noteSkin() ? tuneNote(raw, uiPrefs()) : raw;
   const old = doc.getElementById(id);
   if (!css) { old?.remove(); return; }
   if (old) { if (old.textContent !== css) old.textContent = css; return; }

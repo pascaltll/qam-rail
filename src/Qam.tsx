@@ -33,7 +33,7 @@ import { activeHomeMode, homePlugins, loadHomeModes, modeDef, onHomeModesChange,
 import { HomeModeBar, PinEditor } from "./QamHomeModes";
 import { situation } from "./situation";
 import { PANEL_H, panelHeight, panelView } from "./panelSize";
-import { noteCss } from "./note";
+import { noteCss, tuneNote } from "./note";
 import { StatusLine } from "./StatusLine";
 import { dressBars } from "./steamBars";
 import { display, onDisplayChange, refreshDisplay } from "./display";
@@ -62,6 +62,7 @@ const SECTIONS: Array<{ id: SectionId; label: string; icon: string }> = [
   { id: "connect", label: "Conexiones", icon: ICONS2.wifi },
   { id: "apps", label: "Apps", icon: ICONS.grid },
   { id: "social", label: "Social", icon: ICONS2.users },
+  { id: "themes", label: "Temas", icon: "M12 3a9 9 0 1 0 0 18c1 0 1.5-.7 1.5-1.5 0-.4-.2-.8-.4-1.1-.3-.3-.4-.7-.4-1.1 0-.8.7-1.5 1.5-1.5H16a5 5 0 0 0 5-5c0-4.4-4-7.8-9-7.8zM7.5 11h.01M10 7.5h.01M14 7.5h.01M16.5 11h.01" },
   { id: "more", label: "Más", icon: ICONS2.more },
 ];
 const GAME_ICON = "M6 12h4M8 10v4M15 11h.01M18 13h.01M7 6h10a4 4 0 0 1 4 4v4a4 4 0 0 1-4 4h-1l-2-2h-4l-2 2H7a4 4 0 0 1-4-4v-4a4 4 0 0 1 4-4z";
@@ -99,7 +100,6 @@ export const QamApp: FC<{ log: (m: string) => void; onNative: (tab?: number) => 
   const [bench, setBench] = useState(false);
   const visited = useRef<SectionId[]>([]);
   const [diag, setDiag] = useState(false);
-  const [look, setLook] = useState(false);
   const [usage, setUsage] = useState(loadUsage);
   // Plugin de Decky abierto en la columna de la izquierda (null = ninguno) y quien la abrio (para devolverle el foco).
   // Columna lateral abierta: un plugin, la conversacion con un amigo o un grupo (null = ninguna).
@@ -577,16 +577,17 @@ export const QamApp: FC<{ log: (m: string) => void; onNative: (tab?: number) => 
       body = <SocialSection game={game} notify={notify} onOpenFriend={openFriend} onOpenGroup={openGroup} onNative={() => onNative(TAB.friends)}
         unseen={unseen} notices={<NoticesSection notify={notify} onNative={() => onNative(TAB.notifications)} />} />;
       break;
-    default:
-      body = diag ? <DiagView onBack={() => setDiag(false)} notify={notify} log={log} /> : look ? (
+    case "themes":
+      body = (
         <>
-          <Chip onClick={() => { setLook(false); window.setTimeout(() => focusBody(), 90); }}>← Más</Chip>
           <AppearanceCard />
           <Card title="Fluidez del panel" help="panel"><PanelSaver /></Card>
         </>
-      ) : (
+      );
+      break;
+    default:
+      body = diag ? <DiagView onBack={() => setDiag(false)} notify={notify} log={log} /> : (
         <>
-          <Shortcut icon={<ShortIcon d={MORE_ICON.look} />} label="Apariencia" hint="colores, acento, fluidez del panel" onOpen={() => { setLook(true); window.setTimeout(() => focusBody(), 90); }} />
           <Shortcut icon={<ShortIcon d={MORE_ICON.panel} />} label="Panel de Control" hint="CPU, GPU, mandos" onOpen={openPanel} />
           <Fold label="Sistema y versión" hint="versión y ajustes" icon={ICONS2.sliders}>
             <QamChannelCard notify={notify} />
@@ -645,7 +646,7 @@ export const QamApp: FC<{ log: (m: string) => void; onNative: (tab?: number) => 
       // B con una columna abierta (este donde este el foco): cierra la columna, no el panel.
       onCancel={(e: CustomEvent) => { if (helpRef.current) { e.stopPropagation(); setHelp(null); return; } if (hostedRef.current) { e.stopPropagation(); closePlugin(); } }}
       style={{ position: "relative", top: -lift, width: 486, height: viewH, fontFamily: themeFont() ? `${themeFont()}, ${FONT}` : FONT, color: COLORS.text }}>
-      {noteSkin() && <style>{noteCss()}</style>}
+      {noteSkin() && <style>{tuneNote(noteCss(), uiPrefs())}</style>}
       {side?.kind === "plugin" && <PluginColumn name={side.name} onClose={closePlugin} onFallback={fallbackPlugin} />}
       {side?.kind === "friend" && (
         <FriendColumn accountId={side.id} game={game} notify={notify} onClose={closePlugin}
@@ -786,7 +787,6 @@ export { colorFor };
 
 // Iconos de los atajos de «Más» (antes solo texto).
 const MORE_ICON = {
-  look: "M12 3a9 9 0 1 0 0 18c1 0 1.5-.7 1.5-1.5 0-.4-.2-.8-.4-1.1-.3-.3-.4-.7-.4-1.1 0-.8.7-1.5 1.5-1.5H16a5 5 0 0 0 5-5c0-4.4-4-7.8-9-7.8zM7.5 11h.01M10 7.5h.01M14 7.5h.01M16.5 11h.01",
   panel: "M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0M14 4v4M8 10v4M16 16v4",
   tests: "M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.7 3h10.6a2 2 0 0 0 1.7-3l-5-9V3M7.5 15h9",
   keyboard: "M3 6h18v12H3zM7 10h.01M11 10h.01M15 10h.01M7 14h10",

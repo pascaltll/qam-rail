@@ -17,6 +17,27 @@ export const INK_FRAME = `url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3
 
 const dots = "radial-gradient(#cdc3ac 1px, transparent 1.3px)";
 
+export type Paper = "puntos" | "rayas" | "liso";
+export type Marker = "amarillo" | "verde" | "rosa" | "azul";
+export interface NoteTune { paper?: Paper; marker?: Marker; hand?: boolean }
+/** Rotulador: [fuerte, suave]. */
+export const MARKERS: Record<Marker, [string, string]> = { amarillo: ["#ffd630", "#fff3b8"], verde: ["#a6e36b", "#ddf5c4"], rosa: ["#ffa3c4", "#ffdbe8"], azul: ["#93d4ff", "#d3edff"] };
+const PAPERS: Record<Paper, string | null> = {
+  puntos: null,
+  rayas: "linear-gradient(transparent calc(100% - 1px), #d8cfb8 calc(100% - 1px))",
+  liso: "linear-gradient(transparent, transparent)",
+};
+/** Puro (probado): aplica lo elegido en «Temas» sobre cualquier hoja de «Libreta». */
+export function tuneNote(css: string, t: NoteTune): string {
+  let out = css;
+  const paper = PAPERS[t.paper ?? "puntos"];
+  if (paper) out = out.replace(/radial-gradient\(#cdc3ac 1px, ?transparent 1\.3px\)/g, paper);
+  const [strong, soft] = MARKERS[t.marker ?? "amarillo"];
+  out = out.replace(/#ffd630/g, strong).replace(/#fff3b8/g, soft);
+  if (t.hand === false) out = out.replace(/\bqr(Hand|Title),/g, '"Motiva Sans",');
+  return out;
+}
+
 /** Puro (probado). La hoja del panel: todo cuelga de `[data-qrail-root][data-note]`. */
 export function noteCss(handUrl = hand, titleUrl = title): string {
   const r = "[data-qrail-root][data-note]";

@@ -1,5 +1,8 @@
 # Cambios
 
+## dev.216
+- Sección propia «Temas» en la barra: estilo, qué vestir de Steam y, en Libreta, papel (puntos, rayas, liso), color del rotulador y letra a mano. «Apariencia» sale de «Más».
+
 ## dev.215
 - Libreta: diálogos, menús desplegables y avisos de Steam en papel. Se apaga en Apariencia › «Vestir diálogos y avisos».
 

@@ -7,6 +7,7 @@ import { barsCss } from "../src/steamBars";
 import { menuCss } from "../src/steamMenu";
 import { homeCss } from "../src/steamHome";
 import { gameCss } from "../src/steamGame";
+import { tuneNote } from "../src/note";
 import { pagesCss } from "../src/steamPages";
 import { dialogCss, toastCss } from "../src/steamDialogs";
 
@@ -67,5 +68,17 @@ describe("Diálogos y avisos en Libreta", () => {
   it("sin la clase del aviso no se escribe nada", () => {
     expect(toastCss({})).toBe("");
     expect(toastCss({ toast: { GamepadToastPopup: "tp" } })).toContain(".tp>*");
+  });
+});
+
+describe("Ajustes de Libreta", () => {
+  const css = ".a{background-image:radial-gradient(#cdc3ac 1px,transparent 1.3px);background:#ffd630;font-family:qrHand,sans-serif}@font-face{font-family:qrHand;src:x}";
+  it("sin elegir nada no cambia", () => expect(tuneNote(css, {})).toBe(css));
+  it("cambia papel, rotulador y letra, sin romper la declaración de la fuente", () => {
+    const out = tuneNote(css, { paper: "liso", marker: "verde", hand: false });
+    expect(out).not.toContain("#cdc3ac");
+    expect(out).toContain("#a6e36b");
+    expect(out).toContain('"Motiva Sans",sans-serif');
+    expect(out).toContain("@font-face{font-family:qrHand;");
   });
 });
