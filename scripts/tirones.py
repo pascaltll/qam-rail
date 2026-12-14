@@ -4,6 +4,8 @@ memoria, CPU) y dice la causa probable. Deja siempre un registro en ~/qam-tirone
 
   tirones.py comparar [--veces 6]              abre y cierra solo nuestro panel y el QAM de Steam (--fps N: además limitado)
   tirones.py vigilar [--minutos 10]            no toca nada: anota los parones mientras usas la consola
+  tirones.py estudio --etiqueta fps40-15w      abre los tres menús varias veces y suma los datos a estudio.jsonl
+  tirones.py tabla                             resume el estudio por condición y menú (docs/estudio-fluidez.md)
 
 «comparar» abre menús encima de lo que haya en pantalla. El límite de FPS se devuelve al valor que tenía.
 No guarda nada escrito por el usuario: solo tiempos, cargas y nombres de funciones."""
@@ -146,6 +148,80 @@ while(f){const q=f.memoizedProps||{};if(q.closeModal){q.closeModal();break}if(q.
 MENU = "SteamUIStore.WindowStore.GamepadUIMainWindowInstance.MenuStore"
 
 
+# ---------------- estudio: muchas condiciones, una sola tabla ----------------
+def filas_resumen(filas):
+    """Pura: agrupa las aperturas por (condición, menú): mediana, p90, máximo y % con parón > 100 ms."""
+    grupos = {}
+    for f in filas:
+        grupos.setdefault((f["etiqueta"], f["menu"]), []).append(f)
+    out = []
+    for (etiqueta, menu), g in sorted(grupos.items()):
+        peores = sorted(f["peor"] for f in g)
+        medias = {}
+        for campo in ("gpu", "mhz", "watts"):
+            v = [f[campo] for f in g if f.get(campo) is not None]
+            medias[campo] = round(statistics.mean(v)) if v else None
+        out.append({"etiqueta": etiqueta, "menu": menu, "n": len(g), "mediana": round(statistics.median(peores)),
+                    "p90": peores[min(len(peores) - 1, int(0.9 * len(peores)))], "max": peores[-1],
+                    "pct_100": round(100 * sum(p > 100 for p in peores) / len(peores)), **medias})
+    return out
+
+
+def _sensor(*nombres):
+    for n in nombres:
+        ruta = next(iter(glob.glob(f"/sys/class/drm/card*/device/hwmon/*/{n}")), None)
+        if ruta:
+            return ruta
+    return None
+
+
+def menus():
+    return {
+        "menú izquierdo": (f"({MENU}.OpenMainMenu(),true)", "(DFL.Navigation.CloseSideMenus(),true)"),
+        "panel QAM Rail": ("window.__qamRail.cmd('abrir').then(()=>true)", CERRAR_PANEL),
+        "QAM de Steam": (f"({MENU}.OpenQuickAccessMenu(),true)", "(DFL.Navigation.CloseSideMenus(),true)"),
+    }
+
+
+def estudio(pag, sis, etiqueta, veces, registro):
+    vatios, reloj = _sensor("power1_average", "power1_input"), _sensor("freq1_input")
+    enchufada = any(_leer(r).strip() == "1" for r in glob.glob("/sys/class/power_supply/A*/online"))
+    pag.js(CERRAR_PANEL)
+    time.sleep(1.5)
+    for i in range(veces):
+        for nombre, (abrir, cerrar) in menus().items():
+            pag.js(OBSERVAR)
+            time.sleep(0.4)
+            pag.js(RECOGER)  # lo de antes de abrir no cuenta
+            t0 = time.time() * 1000
+            pag.js(abrir)
+            potencia, mhz = [], []
+            for _ in range(10):  # 1,5 s
+                time.sleep(0.15)
+                v, f = _leer(vatios).strip() if vatios else "", _leer(reloj).strip() if reloj else ""
+                potencia += [int(v) / 1e6] if v.isdigit() else []
+                mhz += [int(f) / 1e6] if f.isdigit() else []
+            r = pag.js(RECOGER) or {"parones": [], "loafs": []}
+            pag.js(PARAR)
+            inf = informe(r["parones"], r["loafs"], sis.muestras)
+            top = max(inf, key=lambda p: p["dur"], default=None)
+            gpu = [m["gpu"] for m in sis.muestras if m["t"] >= t0 and m["gpu"] is not None]
+            registro.write(json.dumps({"cuando": time.strftime("%F %T"), "etiqueta": etiqueta, "menu": nombre, "vuelta": i,
+                                       "peor": top["dur"] if top else 0, "causa": top["causa"] if top else "", "parones": len(inf),
+                                       "gpu": round(statistics.mean(gpu)) if gpu else None, "mhz": round(statistics.mean(mhz)) if mhz else None,
+                                       "watts": round(statistics.mean(potencia), 1) if potencia else None, "enchufada": enchufada}, ensure_ascii=False) + "\n")
+            registro.flush()
+            pag.js(cerrar)
+            time.sleep(2)
+
+
+def tabla():
+    filas = [json.loads(linea) for linea in _leer(f"{SALIDA}/estudio.jsonl").splitlines() if linea.strip()]
+    print(f"{'condición':16} {'menú':16} {'n':>3} {'mediana':>8} {'p90':>6} {'máx':>6} {'>100ms':>7} {'gpu%':>5} {'MHz':>5} {'W':>4}")
+    for f in filas_resumen(filas):
+        print(f"{f['etiqueta'][:16]:16} {f['menu']:16} {f['n']:3} {f['mediana']:8} {f['p90']:6} {f['max']:6} {f['pct_100']:6}% {f['gpu'] or '-':>5} {f['mhz'] or '-':>5} {f['watts'] or '-':>4}")
+
+
 def informe(parones, loafs, muestras):
     out = []
     for p in parones:
@@ -243,11 +319,16 @@ def vigilar(pag, sis, minutos, registro):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("modo", choices=("comparar", "vigilar"))
+    ap.add_argument("modo", choices=("comparar", "vigilar", "estudio", "tabla"))
     ap.add_argument("--veces", type=int, default=6)
+    ap.add_argument("--etiqueta", default="", help="estudio: nombre de la condición, p. ej. fps40-15w")
     ap.add_argument("--fps", type=int, default=0, help="además, limitar a N FPS al abrir (con xprop no se notó efecto)")
     ap.add_argument("--minutos", type=float, default=10)
     a = ap.parse_args()
+    if a.modo == "tabla":
+        return tabla()
+    if a.modo == "estudio" and not a.etiqueta:
+        ap.error("estudio necesita --etiqueta")
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))  # que los «finally» devuelvan el límite de FPS
     os.makedirs(SALIDA, exist_ok=True)
     marca = time.strftime("%Y%m%d-%H%M%S")
@@ -261,6 +342,11 @@ def main():
             json.dump(res, f, ensure_ascii=False, indent=1)
         resumen(res)
         print("límite de FPS ahora:", fps_actual())
+    elif a.modo == "estudio":
+        ruta = f"{SALIDA}/estudio.jsonl"
+        with open(ruta, "a") as f:
+            estudio(pag, sis, a.etiqueta, a.veces, f)
+        tabla()
     else:
         ruta = f"{SALIDA}/{marca}-vigilar.jsonl"
         with open(ruta, "w") as f:

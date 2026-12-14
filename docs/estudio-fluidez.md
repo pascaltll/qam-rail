@@ -1,0 +1,31 @@
+# Estudio: que los menús abran fluidos con un juego
+
+**Pregunta:** ¿en qué condiciones se abren sin tirón el menú izquierdo de Steam, el panel de QAM Rail y el QAM de Steam, y sirve una animación de entrada para que la espera no se note?
+
+## Lo que ya se sabe (14 dic 2026, Metro 2033, ROG Ally RC71L, muestras pequeñas)
+- Los peores parones (hasta 1,9 s) salen con la gráfica al 99 %; con 40 FPS bajó a ~70 % y quedaron en 56–160 ms.
+- En los parones sin script no había maquetado, memoria ni CPU detrás: queda la composición (no visto directamente).
+- Aparte hay un parón de ~1 s cada 21,2 s de origen desconocido (puede ser de la propia medición): descartarlo o explicarlo.
+
+## Cómo se mide
+`scripts/tirones.py estudio --etiqueta <condición> --veces 8` (unos 2 min): 8 aperturas de cada menú, intercaladas.
+Anota peor parón, causa probable, uso y reloj de la gráfica, vatios y si está enchufada. `scripts/tirones.py tabla` resume.
+Misma escena del juego en todas las condiciones.
+
+## Fase 1 · Condiciones
+| Etiqueta | Límite FPS | Potencia |
+|---|---|---|
+| fps60-15w | 60 | 15 W |
+| fps40-15w | 40 | 15 W |
+| fps60-25w | 60 | 25 W |
+| fps40-25w | 40 | 25 W |
+
+Después, si hace falta: fps30-15w, y sin juego (referencia).
+
+## Fase 2 · Animación de entrada
+Comparar, en la peor y la mejor condición: como está / sin animación / entrada más lenta.
+Ojo: si el parón es de composición, la animación **también se congela**; una entrada lenta solo disimula esperas de script o de carga.
+Además de los tiempos, la persona puntúa a ciegas cuál se siente mejor.
+
+## Qué cuenta como fluido
+Peor parón típico ≤ 50 ms y menos del 10 % de aperturas por encima de 100 ms.
