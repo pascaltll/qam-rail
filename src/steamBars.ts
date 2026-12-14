@@ -47,12 +47,13 @@ function noteBars(c: BarClasses): string[] {
     const l = `${sel(c.footer)} > ${sel(c.legend)}`;
     out.push(`${l}{border-radius:4px!important;color:${INK}!important;background-image:radial-gradient(#cdc3ac 1px,transparent 1.3px)!important;background-size:14px 14px!important;box-shadow:0 2px 6px rgba(0,0,0,.4)!important}`,
       `${l} *{color:${INK}!important;font-family:qrHand,sans-serif!important;letter-spacing:0!important}`,
-      `${l} svg{filter:grayscale(1) invert(1)}`);
+      // Los glifos son <img>; los blancos (Xbox, LB, RB) se invierten a tinta. Los de color (A, B, Y) se quedan.
+      `${l} img:not([src*="color_button"]){filter:invert(1) grayscale(1)}`);
   }
   if (c.header) {
     const g = `${sel(c.header)} > :not(:first-child):not(:last-child)`;
     out.push(`${g}{color:${INK}!important;font-family:qrHand,sans-serif!important}`, `${g} svg{color:${INK}!important;fill:${INK}}`,
-      `${sel(c.header)} > :not(:first-child)::before{border-radius:3px!important;box-shadow:0 2px 6px rgba(0,0,0,.35)}`);
+      `${sel(c.header)} > :not(:first-child)::before{border-radius:0!important;left:-1px!important;right:-1px!important}`);
   }
   return out;
 }
