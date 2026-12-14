@@ -37,8 +37,20 @@ Carga fija nivel 220, enchufada, perfil quiet. Aperturas con parón >100 ms sobr
 | 15 W | 0 | 0 | 3 |
 | 25 W | 2 | 1 | 1 |
 
-Datos: `~/qam-tirones/matriz-20261214-091750/`. Las rampas de esa tanda **no valen para comparar FPS**: el límite siguió activo
-(40 a 10 W, 60 a 15 y 25 W). Pendiente: que `carga.py rampa` lo quite de verdad. Temperatura máxima: 66 °C gráfica, 78 °C CPU.
+Datos: `~/qam-tirones/matriz-20261214-091750/`. Sus rampas no valen (el límite siguió activo).
+
+## Resultado 4 · rendimiento por potencia (rampa sin límite, 14-12-2026)
+| Carga gráfica | 10 W | 15 W | 25 W |
+|---|---|---|---|
+| 50 | 232 | 291 | 509 |
+| 90 | 140 | 174 | 296 |
+| 140 | 91 | 108 | 187 |
+| 220 | 59 | 71 | 121 |
+| 320 | 40 | 50 | 85 |
+
+FPS. Reloj de la gráfica: 800 MHz fijo a 10 W, ~950 a 15 W, ~1650 a 25 W. A 25 W, ocupar 8 núcleos baja de 295 a 222 FPS;
+a 15 W, de 172 a 142. Máximo 73 °C y 6800 rpm. La memoria en uso (256 MB a 2 GB) no cambia nada.
+Datos: `~/qam-tirones/matriz-20261214-095008/`.
 
 ## Cómo se mide
 `scripts/tirones.py estudio --etiqueta <condición> --veces 8` (unos 2 min): 8 aperturas de cada menú, intercaladas.
