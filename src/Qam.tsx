@@ -2,7 +2,7 @@ import { HELP } from "./help";
 import { Focusable, Navigation } from "@decky/ui";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type FC, type ReactNode } from "react";
 
-import { barSkin, SIZE_ZOOM, appearanceVersion, outlineShadow, scheduleAppearanceRefresh, subscribeAppearance, surfaceStyle, themeFont, uiPrefs } from "./appearance";
+import { barSkin, noteSkin, SIZE_ZOOM, appearanceVersion, outlineShadow, scheduleAppearanceRefresh, subscribeAppearance, surfaceStyle, themeFont, uiPrefs } from "./appearance";
 
 import { activatePlugin, DECKY_TAB } from "./colores";
 import { findPlugin, hostablePlugins } from "./decky";
@@ -33,6 +33,7 @@ import { activeHomeMode, homePlugins, loadHomeModes, modeDef, onHomeModesChange,
 import { HomeModeBar, PinEditor } from "./QamHomeModes";
 import { situation } from "./situation";
 import { PANEL_H, panelHeight, panelView } from "./panelSize";
+import { noteCss } from "./note";
 import { StatusLine } from "./StatusLine";
 import { dressBars } from "./steamBars";
 import { display, onDisplayChange, refreshDisplay } from "./display";
@@ -628,6 +629,7 @@ export const QamApp: FC<{ log: (m: string) => void; onNative: (tab?: number) => 
     <Focusable
       ref={rootEl}
       data-qrail-root="1"
+      {...((noteSkin() ? { "data-note": "1" } : {}) as Record<string, unknown>)}
       // Leyenda inferior de Steam (antes «A Seleccionar · B Atrás» genérico): lo que hace cada botón en el panel.
       onOKActionDescription="Elegir"
       onCancelActionDescription={side ? "Cerrar columna" : "Cerrar panel"}
@@ -643,6 +645,7 @@ export const QamApp: FC<{ log: (m: string) => void; onNative: (tab?: number) => 
       // B con una columna abierta (este donde este el foco): cierra la columna, no el panel.
       onCancel={(e: CustomEvent) => { if (helpRef.current) { e.stopPropagation(); setHelp(null); return; } if (hostedRef.current) { e.stopPropagation(); closePlugin(); } }}
       style={{ position: "relative", top: -lift, width: 486, height: viewH, fontFamily: themeFont() ? `${themeFont()}, ${FONT}` : FONT, color: COLORS.text }}>
+      {noteSkin() && <style>{noteCss()}</style>}
       {side?.kind === "plugin" && <PluginColumn name={side.name} onClose={closePlugin} onFallback={fallbackPlugin} />}
       {side?.kind === "friend" && (
         <FriendColumn accountId={side.id} game={game} notify={notify} onClose={closePlugin}
@@ -672,6 +675,7 @@ export const QamApp: FC<{ log: (m: string) => void; onNative: (tab?: number) => 
           onGamepadDirection={onBodyDir}
           // B dentro de la seccion: vuelve al icono del riel (no cierra el panel).
           onCancel={(e: CustomEvent) => { e.stopPropagation(); if (hostedRef.current) closePlugin(); else focusRail(section); }}
+          {...({ "data-qr-page": "1" } as Record<string, unknown>)}
           style={{ flex: 1, minWidth: 0, boxSizing: "border-box", padding: 14, borderRadius: 28, ...surfaceStyle(lowPower()), boxShadow: outlineShadow(), overflowY: "auto", display: "flex", flexDirection: "column", gap: 10, position: "relative", scrollPaddingBlock: 14 }}>
           <FluencyBanner />
           <VoiceBar notify={notify} />
@@ -696,6 +700,7 @@ export const QamApp: FC<{ log: (m: string) => void; onNative: (tab?: number) => 
           // Izquierda = entrar en la seccion abierta.
           onGamepadDirection={(e: { detail?: { button?: number }; stopPropagation?: () => void }) => { if (e.detail?.button === BTN.LEFT) { e.stopPropagation?.(); focusBody(); } }}
           // Cápsula a la medida de sus iconos, centrada en el alto del panel.
+          {...({ "data-qr-tabs": "1" } as Record<string, unknown>)}
           style={{ width: 64, alignSelf: "center", maxHeight: panelH, boxSizing: "border-box", padding: "9px 0", borderRadius: 32, ...surfaceStyle(lowPower()), boxShadow: outlineShadow(), display: "flex", flexDirection: "column", alignItems: "center", gap: 4 }}
           flow-children="column"
         >
@@ -747,7 +752,7 @@ const Pane: FC<{ active: boolean; children: ReactNode }> = ({ active, children }
 const PaneTitle: FC<{ text: string; status?: boolean }> = ({ text, status }) => (
   <div style={{ padding: "2px 4px 0", position: "relative" }}>
     {status && <div style={{ position: "absolute", top: 2, right: 6 }}><StatusLine /></div>}
-    <div style={{ fontSize: 24, fontWeight: 800, lineHeight: "28px", letterSpacing: -0.3, color: COLORS.text, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{text}</div>
+    <div data-qr-title="1" style={{ fontSize: 24, fontWeight: 800, lineHeight: "28px", letterSpacing: -0.3, color: COLORS.text, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{text}</div>
     <div style={{ width: 44, height: 3, borderRadius: 2, marginTop: 5, background: COLORS.accent }} />
   </div>
 );
@@ -765,6 +770,7 @@ const RailButton: FC<{
       preferredFocus={first}
       noFocusRing
       aria-label={s.label}
+      {...((active ? { "data-qr-tab": "1", "data-on": "1" } : { "data-qr-tab": "1" }) as Record<string, unknown>)}
       onGamepadFocus={() => { setFocused(true); if (guard()) onSelect(); }}
       onGamepadBlur={() => setFocused(false)}
       onActivate={tap}

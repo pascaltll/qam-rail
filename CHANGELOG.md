@@ -1,5 +1,8 @@
 # Cambios
 
+## dev.210
+- Estilo «Libreta» (Apariencia › Estilo): hoja con margen y perforaciones, letra a mano, contornos a pluma, raíl en pestañas y franjas como tiras de papel. Sin menú de Steam ni columnas todavía.
+
 ## dev.209
 - LB/RB: la franja de instrucciones ya no parpadea ni salta al cambiar de sección (el foco no se queda en el aire).
 - Se quita la línea fina sobre la columna de instrucciones.

@@ -122,7 +122,7 @@ export const AppearanceCard: FC = () => {
       <Card title="Personalizar">
         <Label>Estilo</Label>
         <Row gap={6}>
-          {([["clasico", "Clásico"], ["barras", "Barras"]] as Array<[Skin, string]>).map(([id, l]) => (
+          {([["clasico", "Clásico"], ["barras", "Barras"], ["libreta", "Libreta"]] as Array<[Skin, string]>).map(([id, l]) => (
             <Chip key={id} active={(u.skin ?? "clasico") === id} onClick={() => setUiPrefs({ skin: id })}>{l}</Chip>
           ))}
         </Row>
@@ -132,7 +132,7 @@ export const AppearanceCard: FC = () => {
           <ColorDot c={null} on={!u.accent} onTap={() => setUiPrefs({ accent: null })} />
           {accentChoices(u.accent).map((c) => <ColorDot key={c} c={c} on={u.accent === c} onTap={() => setUiPrefs({ accent: c })} />)}
         </Focusable>
-        {u.skin === "barras" && (
+        {(u.skin === "barras" || u.skin === "libreta") && (
           <ToggleRow label="Vestir las barras de Steam" note="estado arriba e instrucciones abajo, con los colores del panel" on={u.bars !== false} onToggle={() => setUiPrefs({ bars: u.bars === false })} />
         )}
         <Label>Tamaño</Label>

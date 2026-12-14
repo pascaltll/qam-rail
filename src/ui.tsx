@@ -133,8 +133,8 @@ export function useDrag(min: number, max: number, step: number, onChange: (v: nu
  * como el raíl; el relleno es un velo suave del acento con un tirador fino (no pisa el texto). `children` son marcas.
  */
 export const BarFace: FC<{ icon: string; label: string; value: string; pct: number; bg: string; children?: ReactNode }> = ({ icon, label, value, pct, bg, children }) => (
-  <div style={{ position: "relative", height: 46, borderRadius: ctrlRadius(23), overflow: "hidden", background: bg }}>
-    <div style={{ position: "absolute", left: 4, top: 4, bottom: 4, width: `max(16px, calc(${pct}% - 8px))`, borderRadius: Math.max(4, ctrlRadius(23) - 4), background: withAlpha(COLORS.accent, 0.18) }}>
+  <div data-qr-ink="1" style={{ position: "relative", height: 46, borderRadius: ctrlRadius(23), overflow: "hidden", background: bg }}>
+    <div data-qr-fill="1" style={{ position: "absolute", left: 4, top: 4, bottom: 4, width: `max(16px, calc(${pct}% - 8px))`, borderRadius: Math.max(4, ctrlRadius(23) - 4), background: withAlpha(COLORS.accent, 0.18) }}>
       {/* Dos marcas, arriba y abajo: un tirador entero atravesaba el nombre a media barra. */}
       {[{ top: 0 }, { bottom: 0 }].map((at, i) => <div key={i} style={{ position: "absolute", right: 3, width: 4, height: 8, borderRadius: 2, background: COLORS.accent, ...at }} />)}
     </div>
@@ -149,7 +149,7 @@ export const BarFace: FC<{ icon: string; label: string; value: string; pct: numb
 
 /** Rótulo de grupo del estilo «Barras»: pequeño, en el acento (el mismo del subrayado del título). */
 export const SectionTag: FC<{ children: ReactNode }> = ({ children }) => (
-  <div style={{ color: COLORS.accent, fontSize: 11, fontWeight: 800, letterSpacing: ".14em", textTransform: "uppercase", margin: "3px 8px -3px" }}>{children}</div>
+  <div data-qr-tag="1" style={{ color: COLORS.accent, fontSize: 11, fontWeight: 800, letterSpacing: ".14em", textTransform: "uppercase", margin: "3px 8px -3px" }}>{children}</div>
 );
 
 /** Deslizador propio: izquierda/derecha del mando cambian el valor en `step`; con el dedo se arrastra sobre la pista. */
@@ -507,6 +507,7 @@ export const Segments: FC<{ opts: SegOpt[]; value: number | string | null; onPic
         const b = e.detail?.button;
         if (b === DIR_LEFT) move(-1); else if (b === DIR_RIGHT) move(1); else passVertical(e);
       }}
+      {...({ "data-qr-ink": "1" } as Record<string, unknown>)}
       style={{ display: "grid", gridTemplateColumns: `repeat(${Math.max(1, cols)}, minmax(0, 1fr))`, gap: 2, padding: 3, borderRadius: round, background: COLORS.track, ...focusRing(focused) }}>
       {opts.map((o) => {
         const on = o.value === shown;

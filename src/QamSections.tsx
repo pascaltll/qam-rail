@@ -47,7 +47,7 @@ export const Card: FC<{ title?: string; right?: ReactNode; children: ReactNode; 
   const depth = useContext(CardDepth);
   return (
   <CardDepth.Provider value={depth + 1}>
-  <div style={{ ...cardStyle, ...(depth > 0 ? { borderRadius: nestedRadius(currentPalette().cardRadius, currentPalette().radiusSm) } : {}) }} {...(help ? { "data-qr-help": help } : {})}>
+  <div data-qr-ink="1" style={{ ...cardStyle, ...(depth > 0 ? { borderRadius: nestedRadius(currentPalette().cardRadius, currentPalette().radiusSm) } : {}) }} {...(help ? { "data-qr-help": help } : {})}>
     {title && (
       <div style={{ display: "flex", alignItems: "center", gap: 8, minHeight: 20 }}>
         <span style={{ fontSize: 12, fontWeight: 700, letterSpacing: 0.3, color: COLORS.muted, flexGrow: 1, textTransform: labelCase() }}>{title}</span>
@@ -133,7 +133,7 @@ export const GameCard: FC<{ name: string; appid: number; watts: number | null; d
   return (
     <>
       <SectionTag>Este juego</SectionTag>
-      <div style={{ ...cardStyle, flexDirection: "row", alignItems: "center", gap: 10, padding: "8px 10px", borderRadius: ctrlRadius(32), flexShrink: 0 }}>
+      <div data-qr-ink="1" style={{ ...cardStyle, flexDirection: "row", alignItems: "center", gap: 10, padding: "8px 10px", borderRadius: ctrlRadius(32), flexShrink: 0 }}>
         <div style={{ borderRadius: ctrlRadius(22), overflow: "hidden", display: "flex", flexShrink: 0 }}><AlbumArt srcs={appArt(appid)} size={44} /></div>
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ fontSize: 14, fontWeight: 700, lineHeight: 1.2 }}>{name}</div>
@@ -152,7 +152,7 @@ const NIGHT_ICON = "M3 18h18M7 18a5 5 0 0 1 10 0M12 6v3M5 11l2 2M19 11l-2 2M8 22
 const Mosaic: FC<{ icon: string; label: string; state: string; on: boolean; onTap: () => void }> = ({ icon, label, state, on, onTap }) => {
   const [f, setF] = useState(false);
   return (
-    <DialogButton data-qr="item" onClick={onTap} onGamepadFocus={() => setF(true)} onGamepadBlur={() => setF(false)}
+    <DialogButton data-qr="item" {...({ "data-qr-ink": "1" } as Record<string, unknown>)} onClick={onTap} onGamepadFocus={() => setF(true)} onGamepadBlur={() => setF(false)}
       style={{
         flex: 1, minWidth: 0, height: 62, padding: "7px 14px", borderRadius: ctrlRadius(22), display: "flex", flexDirection: "column", alignItems: "flex-start", justifyContent: "space-between", textAlign: "left",
         background: on ? withAlpha(COLORS.accent, 0.22) : COLORS.card, color: COLORS.text, boxShadow: on ? `inset 0 0 0 1px ${withAlpha(COLORS.accent, 0.55)}` : "none", ...focusRing(f),
@@ -1033,7 +1033,7 @@ export const MusicCard: FC<{ onOpen: () => void; onAlbum?: (appid: number) => vo
     return (
       <>
         <SectionTag>Sonando</SectionTag>
-        <div style={{ ...cardStyle, gap: 0, padding: "8px 10px", borderRadius: ctrlRadius(32), flexShrink: 0 }}>
+        <div data-qr-ink="1" style={{ ...cardStyle, gap: 0, padding: "8px 10px", borderRadius: ctrlRadius(32), flexShrink: 0 }}>
           <Row gap={10}>
             <Focusable data-qr="item" noFocusRing aria-label="Abrir música" onActivate={open} onClick={open} onGamepadFocus={() => setF(true)} onGamepadBlur={() => setF(false)}
               style={{ flex: 1, minWidth: 0, display: "flex", alignItems: "center", gap: 10, borderRadius: ctrlRadius(22), ...focusRing(f) }}>

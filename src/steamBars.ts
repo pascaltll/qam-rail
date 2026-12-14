@@ -3,7 +3,9 @@
 // Los nombres de clase de Steam cambian con sus versiones: se buscan por su clave; si no aparecen, no se toca nada.
 import { findClassModule, findSP } from "@decky/ui";
 
-import { barSkin, currentPalette, subscribeAppearance, uiPrefs } from "./appearance";
+import handFont from "../assets/PatrickHand-Regular.ttf";
+import { INK } from "./note";
+import { barSkin, noteSkin, currentPalette, subscribeAppearance, uiPrefs } from "./appearance";
 import { tickEvery } from "./ticker";
 
 export const BARS_ID = "qam-rail-barras";
@@ -12,7 +14,7 @@ export interface BarClasses { header?: string; footer?: string; legend?: string 
 const sel = (c: string) => c.trim().split(/\s+/).map((x) => `.${x}`).join("");
 
 /** Puro (probado): la hoja de estilo. Cada franja se viste solo si se encontró su clase. */
-export function barsCss(c: BarClasses, panel: string): string {
+export function barsCss(c: BarClasses, panel: string, note = false): string {
   const out: string[] = [];
   if (c.footer && c.legend) {
     const f = sel(c.footer), l = sel(c.legend);
@@ -34,7 +36,25 @@ export function barsCss(c: BarClasses, panel: string): string {
       // El avatar llenaba todo el alto de la cápsula: un poco más pequeño, con aire alrededor.
       `${h} > :last-child > *{transform:scale(.86)}`);
   }
+  if (note) out.push(...noteBars(c));
   return out.join("\n");
+}
+
+/** «Libreta»: las franjas son tiras de papel; la letra y los iconos blancos de Steam pasan a tinta. */
+function noteBars(c: BarClasses): string[] {
+  const out = [`@font-face{font-family:qrHand;src:url("${handFont}")}`];
+  if (c.footer && c.legend) {
+    const l = `${sel(c.footer)} > ${sel(c.legend)}`;
+    out.push(`${l}{border-radius:4px!important;color:${INK}!important;background-image:radial-gradient(#cdc3ac 1px,transparent 1.3px)!important;background-size:14px 14px!important;box-shadow:0 2px 6px rgba(0,0,0,.4)!important}`,
+      `${l} *{color:${INK}!important;font-family:qrHand,sans-serif!important;letter-spacing:0!important}`,
+      `${l} svg{filter:grayscale(1) invert(1)}`);
+  }
+  if (c.header) {
+    const g = `${sel(c.header)} > :not(:first-child):not(:last-child)`;
+    out.push(`${g}{color:${INK}!important;font-family:qrHand,sans-serif!important}`, `${g} svg{color:${INK}!important;fill:${INK}}`,
+      `${sel(c.header)} > :not(:first-child)::before{border-radius:3px!important;box-shadow:0 2px 6px rgba(0,0,0,.35)}`);
+  }
+  return out;
 }
 
 export const dressBars = (): boolean => barSkin() && uiPrefs().bars !== false;
@@ -56,7 +76,7 @@ function apply(): void {
     const doc = (findSP() as Window | undefined)?.document;
     if (!doc) return;
     const old = doc.getElementById(BARS_ID);
-    const css = dressBars() ? barsCss(findClasses(), currentPalette().panel) : "";
+    const css = dressBars() ? barsCss(findClasses(), currentPalette().panel, noteSkin()) : "";
     if (!css) { old?.remove(); return; }
     if (old) { if (old.textContent !== css) old.textContent = css; return; }
     const st = doc.createElement("style");

@@ -8,6 +8,7 @@
 import type { CSSProperties } from "react";
 
 import { callPanel } from "./panelBridge";
+import { NOTE_PALETTE } from "./note";
 import { findQamTree, qamDocumentOf } from "./qamDoc";
 
 export type AppearanceMode = "panel" | "accent" | "rail" | `own:${string}`;
@@ -231,7 +232,7 @@ export type Density = "compacta" | "normal" | "amplia";
 export type Size = "pequena" | "normal" | "grande";
 export const SIZE_ZOOM: Record<Size, number> = { pequena: 0.92, normal: 1, grande: 1.1 };
 /** Estilo = forma de los controles; va aparte de los colores, así cualquiera combina con cualquiera. */
-export type Skin = "clasico" | "barras";
+export type Skin = "clasico" | "barras" | "libreta";
 export interface UiPrefs { radius: Radius; density: Density; accent: string | null; size?: Size; mine?: MyTheme; skin?: Skin; bars?: boolean }
 export const DENSITY: Record<Density, { pad: string; gap: number; pane: number }> = {
   compacta: { pad: "9px 12px", gap: 7, pane: 8 },
@@ -242,7 +243,10 @@ const LS_UI = "qam-rail:ui-prefs";
 const DEF_UI: UiPrefs = { radius: "tema", density: "normal", accent: null };
 let ui: UiPrefs = (() => { try { return { ...DEF_UI, ...JSON.parse(window.localStorage?.getItem(LS_UI) ?? "{}") }; } catch { return { ...DEF_UI }; } })();
 export const uiPrefs = (): UiPrefs => ui;
-export const barSkin = (): boolean => ui.skin === "barras";
+// «Libreta» comparte la distribución de «Barras» (mosaicos, cápsulas, panel alto, franjas) y cambia la piel.
+export const barSkin = (): boolean => ui.skin === "barras" || ui.skin === "libreta";
+export const noteSkin = (): boolean => ui.skin === "libreta";
+const paint = (m: AppearanceMode, s: AppearanceSource): Palette => (ui.skin === "libreta" ? { ...NOTE_PALETTE } : withPrefs(buildPalette(m, s), ui));
 
 /** Puro (probado): la paleta con lo que eligió el usuario encima. */
 export function withPrefs(p: Palette, u: UiPrefs): Palette {
@@ -256,7 +260,7 @@ export function withPrefs(p: Palette, u: UiPrefs): Palette {
 
 let mode: AppearanceMode = readMode();
 let source: AppearanceSource = loadCache();
-let palette: Palette = withPrefs(buildPalette(mode, source), ui);
+let palette: Palette = paint(mode, source);
 let version = 0;
 const subs = new Set<() => void>();
 
@@ -269,12 +273,12 @@ export const subscribeAppearance = (f: () => void) => { subs.add(f); return () =
 export function setUiPrefs(p: Partial<UiPrefs>): void {
   ui = { ...ui, ...p };
   try { window.localStorage?.setItem(LS_UI, JSON.stringify(ui)); } catch { /* nada */ }
-  palette = withPrefs(buildPalette(mode, source), ui);
+  palette = paint(mode, source);
   version++; subs.forEach((f) => f());
 }
 
 function commit(nextMode: AppearanceMode, nextSource: AppearanceSource): void {
-  const next = withPrefs(buildPalette(nextMode, nextSource), ui);
+  const next = paint(nextMode, nextSource);
   const changed = JSON.stringify(next) !== JSON.stringify(palette);
   mode = nextMode;
   source = nextSource;
