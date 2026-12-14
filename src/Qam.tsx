@@ -336,7 +336,7 @@ export const QamApp: FC<{ log: (m: string) => void; onNative: (tab?: number) => 
     // El control enfocado se va a ocultar: el foco pasa antes al icono del raíl. Sin foco, Steam redibujaba su franja
     // de instrucciones («Menú · Atrás») durante 0,1 s y la columna saltaba en cada LB/RB.
     const was = zone.current;
-    takeFocus(railEls.current[id] ?? null);
+    takeFocus(railEls.current[sectionRef.current] ?? null); // el de la sección actual: el raíl rechaza los demás
     setSection(id);
     // Se queda en la misma zona: si estabas en el contenido, al primer elemento de la nueva seccion.
     window.setTimeout(() => (was === "body" ? focusBody() : focusRail(id)), 90);
