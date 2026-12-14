@@ -1,5 +1,8 @@
 # Cambios
 
+## dev.198
+- Apariencia › Estilo: «Clásico» (el de siempre) o «Barras», aparte de los colores. En «Barras», potencia, brillo y volumen son barras con icono, nombre y valor dentro: ocupan mucho menos.
+
 ## dev.197
 - TDP: el impulso del menú es una subida temporal que no se guarda y caduca sola; antes se escribía como valor normal y podía quedarse puesta. Una petición con un número enorme ya no tumba el servicio. Los cambios de otros programas se vigilan en los tres límites. Sin instalar ni probar en el equipo.
 

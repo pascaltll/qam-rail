@@ -1,4 +1,4 @@
-import { DENSITY, currentPalette, uiPrefs } from "./appearance";
+import { DENSITY, barSkin, currentPalette, uiPrefs } from "./appearance";
 import { useTap } from "./tap";
 import { ensureCss, pressFx } from "./fx";
 import { DialogButton, Focusable } from "@decky/ui";
@@ -128,6 +128,23 @@ export function useDrag(min: number, max: number, step: number, onChange: (v: nu
   };
 }
 
+/**
+ * Estilo «Barras»: la barra entera es el control, con icono, nombre y valor dentro. El relleno es el acento
+ * translúcido (el texto se lee igual en temas claros y oscuros) y un filo de acento marca el valor exacto.
+ * `children` son marcas sobre la pista (consumo real, zona sugerida).
+ */
+export const BarFace: FC<{ icon: string; label: string; value: string; pct: number; bg: string; children?: ReactNode }> = ({ icon, label, value, pct, bg, children }) => (
+  <div style={{ position: "relative", height: 46, borderRadius: ctrlRadius(16), overflow: "hidden", background: bg }}>
+    <div style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: `${pct}%`, background: withAlpha(COLORS.accent, 0.32), borderRight: `3px solid ${COLORS.accent}`, boxSizing: "border-box" }} />
+    {children}
+    <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", gap: 10, padding: "0 14px", pointerEvents: "none" }}>
+      <Icon d={icon} size={18} color={COLORS.text} />
+      <span style={{ flexGrow: 1, fontSize: 13, fontWeight: 600, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{label}</span>
+      <span style={{ fontSize: 17, fontWeight: 700 }}>{value}</span>
+    </div>
+  </div>
+);
+
 /** Deslizador propio: izquierda/derecha del mando cambian el valor en `step`; con el dedo se arrastra sobre la pista. */
 export const XSlider: FC<{
   label: string;
@@ -147,11 +164,13 @@ export const XSlider: FC<{
   const nudge = (dir: number) => onChange(Math.min(max, Math.max(min, Math.round((value + dir * step) / step) * step)));
   const drag = useDrag(min, max, step, onChange);
   const base = useCardStyle();
+  const bar = barSkin();
+  const text = format ? format(value) : `${Math.round(value)}${suffix}`;
   return (
     <Focusable
       data-qr="item"
       data-qr-h="1"
-      style={{ ...base, ...focusRing(focused) }}
+      style={bar ? { borderRadius: ctrlRadius(16), flexShrink: 0, ...focusRing(focused) } : { ...base, ...focusRing(focused) }}
       noFocusRing
       onActivate={noActivate}
       onGamepadFocus={() => setFocused(true)}
@@ -163,10 +182,13 @@ export const XSlider: FC<{
         else passVertical(e);
       }}
     >
+      {bar ? (
+        <div {...drag} style={drag.style}><BarFace icon={icon} label={label} value={text} pct={pct} bg={String(base.background ?? COLORS.track)} /></div>
+      ) : (<>
       <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
         <Icon d={icon} size={18} color={COLORS.muted} />
         <span style={{ flexGrow: 1, fontSize: 13, color: COLORS.muted, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{label}</span>
-        <span style={{ fontSize: big ? 22 : 13, fontWeight: 700 }}>{format ? format(value) : `${Math.round(value)}${suffix}`}</span>
+        <span style={{ fontSize: big ? 22 : 13, fontWeight: 700 }}>{text}</span>
       </div>
       {/* Zona de toque alta (36 px) con la pista gruesa centrada y un pulgar grande: fácil de agarrar con el dedo (dev.132). */}
       <div {...drag} style={{ ...drag.style, position: "relative", height: 36, margin: "-8px 0 -8px" }}>
@@ -175,6 +197,7 @@ export const XSlider: FC<{
         <div style={{ position: "absolute", left: `${pct}%`, top: 5, width: 26, height: 26, marginLeft: -13, borderRadius: "50%", background: "#fff", pointerEvents: "none",
           boxShadow: focused ? `0 0 0 5px ${withAlpha(COLORS.accent, 0.27)}, 0 2px 6px rgba(0,0,0,0.45)` : "0 2px 6px rgba(0,0,0,0.45)" }} />
       </div>
+      </>)}
     </Focusable>
   );
 };

@@ -230,7 +230,9 @@ export type Radius = "tema" | "rectas" | "redondas";
 export type Density = "compacta" | "normal" | "amplia";
 export type Size = "pequena" | "normal" | "grande";
 export const SIZE_ZOOM: Record<Size, number> = { pequena: 0.92, normal: 1, grande: 1.1 };
-export interface UiPrefs { radius: Radius; density: Density; accent: string | null; size?: Size; mine?: MyTheme }
+/** Estilo = forma de los controles; va aparte de los colores, así cualquiera combina con cualquiera. */
+export type Skin = "clasico" | "barras";
+export interface UiPrefs { radius: Radius; density: Density; accent: string | null; size?: Size; mine?: MyTheme; skin?: Skin }
 export const DENSITY: Record<Density, { pad: string; gap: number; pane: number }> = {
   compacta: { pad: "9px 12px", gap: 7, pane: 8 },
   normal: { pad: "12px 14px", gap: 9, pane: 10 },
@@ -240,6 +242,7 @@ const LS_UI = "qam-rail:ui-prefs";
 const DEF_UI: UiPrefs = { radius: "tema", density: "normal", accent: null };
 let ui: UiPrefs = (() => { try { return { ...DEF_UI, ...JSON.parse(window.localStorage?.getItem(LS_UI) ?? "{}") }; } catch { return { ...DEF_UI }; } })();
 export const uiPrefs = (): UiPrefs => ui;
+export const barSkin = (): boolean => ui.skin === "barras";
 
 /** Puro (probado): la paleta con lo que eligió el usuario encima. */
 export function withPrefs(p: Palette, u: UiPrefs): Palette {

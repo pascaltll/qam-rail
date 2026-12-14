@@ -4,7 +4,7 @@ import { useEffect, useState, useSyncExternalStore, type FC } from "react";
 import {
   MY_DEFAULT, hslToHex, myPalette, appearanceMode, appearanceSource, appearanceVersion, cssLoaderThemes, currentPalette, refreshAppearance,
   OWN_THEMES, setAppearanceMode, setThemeBgEnabled, setUiPrefs, themeBgEnabled, subscribeAppearance, uiPrefs,
-  type AppearanceMode, type CssTheme, type Density, type MyTheme, type Radius, type Size,
+  type AppearanceMode, type CssTheme, type Density, type MyTheme, type Radius, type Size, type Skin,
 } from "./appearance";
 import { fxStyle, setFxStyle, type FxStyle } from "./fx";
 import { Card, Fold, Label, small } from "./QamSections";
@@ -120,6 +120,12 @@ export const AppearanceCard: FC = () => {
       </Card>
 
       <Card title="Personalizar">
+        <Label>Estilo</Label>
+        <Row gap={6}>
+          {([["clasico", "Clásico"], ["barras", "Barras"]] as Array<[Skin, string]>).map(([id, l]) => (
+            <Chip key={id} active={(u.skin ?? "clasico") === id} onClick={() => setUiPrefs({ skin: id })}>{l}</Chip>
+          ))}
+        </Row>
         <Label>Acento</Label>
         {/* Una sola fila: el del tema, doce tonos y, si se eligió antes otro color, ese. */}
         <Focusable style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
