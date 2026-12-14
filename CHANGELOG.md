@@ -1,5 +1,8 @@
 # Cambios
 
+## dev.205
+- Estilo «Barras»: la franja de estado y la de instrucciones de Steam van en cápsula con el color del panel. Se apaga en Apariencia › «Vestir las barras de Steam»; al cerrar el plugin Steam queda como estaba.
+
 ## dev.204
 - Barras: el tirador ya no atraviesa el nombre (dos marcas, arriba y abajo).
 

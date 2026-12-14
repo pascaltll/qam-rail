@@ -4,6 +4,7 @@ import { geomReport } from "./geom";
 import { bridgeDiag, rpc } from "./panelBridge";
 import { runningGame } from "./game";
 import { probeMusic, startMusicWatch } from "./music";
+import { startSteamBars } from "./steamBars";
 import { startThemeEcoWatch, syncThemeEco } from "./themeEco";
 import { featureOn, featuresOff, onFeaturesChange } from "./calm";
 import { coloresInstalled } from "./colores";
@@ -106,7 +107,7 @@ export default definePlugin(() => {
   let stopPerf = (): void => {};
   whenActive(() => { stopPerf = startPerfLog(); });
   // Lo de fondo arranca cuando Steam ya cargo y se asento (no al encender ni al pasar desde Escritorio).
-  let stopMusic = () => {}, stopThemeEco = () => {}, stopDisplay = () => {}, stopGame = () => {};
+  let stopMusic = () => {}, stopThemeEco = () => {}, stopDisplay = () => {}, stopGame = () => {}, stopBars = () => {};
   const cancelBoot = whenSettled(() => whenActive(() => {
     confirmTimer = window.setTimeout(() => void channelOk().catch(() => null), 20000); // el arranque aguantó: cuenta como bueno
     const b = bootInfo();
@@ -114,6 +115,7 @@ export default definePlugin(() => {
     void sessionBegin(b);
     void restoreBoost(); // si Steam se cayo con el impulso del menu puesto
     stopGame = startGameWatch();
+    stopBars = startSteamBars();
     syncBackground();
     offFeatures = onFeaturesChange(syncBackground);
     const off = featuresOff();
@@ -256,6 +258,7 @@ export default definePlugin(() => {
       if (routeOn) { try { routerHook.removeRoute(BIG_KEYBOARD_ROUTE); } catch { /* nada */ } }
       try { unhookKb(); } catch { /* nada */ }
       stopScreen();
+      stopBars();
       cancelBoot();
       window.clearTimeout(confirmTimer);
       if (active) {

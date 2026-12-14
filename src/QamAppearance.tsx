@@ -132,6 +132,9 @@ export const AppearanceCard: FC = () => {
           <ColorDot c={null} on={!u.accent} onTap={() => setUiPrefs({ accent: null })} />
           {accentChoices(u.accent).map((c) => <ColorDot key={c} c={c} on={u.accent === c} onTap={() => setUiPrefs({ accent: c })} />)}
         </Focusable>
+        {u.skin === "barras" && (
+          <ToggleRow label="Vestir las barras de Steam" note="estado arriba e instrucciones abajo, con los colores del panel" on={u.bars !== false} onToggle={() => setUiPrefs({ bars: u.bars === false })} />
+        )}
         <Label>Tamaño</Label>
         <Row gap={6}>
           {([["pequena", "Pequeño"], ["normal", "Normal"], ["grande", "Grande"]] as Array<[Size, string]>).map(([id, l]) => (

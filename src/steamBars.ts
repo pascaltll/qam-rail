@@ -1,0 +1,72 @@
+// Estilo «Barras»: viste las dos franjas de Steam (estado arriba, instrucciones abajo) con los colores del panel.
+// Es solo una hoja de estilo en la ventana de Big Picture: al apagarlo o cerrar el plugin se quita y Steam queda igual.
+// Los nombres de clase de Steam cambian con sus versiones: se buscan por su clave; si no aparecen, no se toca nada.
+import { findClassModule, findSP } from "@decky/ui";
+
+import { barSkin, currentPalette, subscribeAppearance, uiPrefs } from "./appearance";
+import { tickEvery } from "./ticker";
+
+export const BARS_ID = "qam-rail-barras";
+export interface BarClasses { header?: string; footer?: string; legend?: string }
+
+const sel = (c: string) => c.trim().split(/\s+/).map((x) => `.${x}`).join("");
+
+/** Puro (probado): la hoja de estilo. Cada franja se viste solo si se encontró su clase. */
+export function barsCss(c: BarClasses, panel: string): string {
+  const out: string[] = [];
+  if (c.footer && c.legend) {
+    const f = sel(c.footer), l = sel(c.legend);
+    out.push(`${f}{background:transparent!important;backdrop-filter:none!important}`,
+      `${f} > ${l}{margin:2px 8px 4px!important;width:auto!important;height:36px!important;box-sizing:border-box;border-radius:18px;background:${panel};box-shadow:inset 0 0 0 1px rgba(255,255,255,.07)}`);
+  }
+  if (c.header) {
+    // El primer hijo es el hueco de la izquierda: la cápsula va solo detrás de los iconos de estado.
+    const h = sel(c.header), g = `${h} > :not(:first-child)`;
+    out.push(`${g}{position:relative!important;isolation:isolate}`,
+      `${g}::before{content:"";position:absolute;left:0;right:0;top:4px;bottom:4px;background:${panel};z-index:-1}`,
+      `${h} > :nth-child(2)::before{border-radius:16px 0 0 16px;left:-6px}`,
+      `${h} > :last-child::before{border-radius:0 16px 16px 0;right:2px}`);
+  }
+  return out.join("\n");
+}
+
+export const dressBars = (): boolean => barSkin() && uiPrefs().bars !== false;
+
+type Mod = Record<string, string>;
+let classes: BarClasses | null = null;
+function findClasses(): BarClasses {
+  if (classes?.header && classes.footer) return classes;
+  try {
+    const top = findClassModule((m: Mod) => !!(m.Header && m.DashboardBar)) as Mod | undefined;
+    const bottom = findClassModule((m: Mod) => !!(m.BasicFooter && m.FooterLegend)) as Mod | undefined;
+    classes = { header: top?.Header, footer: bottom?.BasicFooter, legend: bottom?.FooterLegend };
+  } catch { classes = {}; }
+  return classes;
+}
+
+function apply(): void {
+  try {
+    const doc = (findSP() as Window | undefined)?.document;
+    if (!doc) return;
+    const old = doc.getElementById(BARS_ID);
+    const css = dressBars() ? barsCss(findClasses(), currentPalette().panel) : "";
+    if (!css) { old?.remove(); return; }
+    if (old) { if (old.textContent !== css) old.textContent = css; return; }
+    const st = doc.createElement("style");
+    st.id = BARS_ID;
+    st.textContent = css;
+    doc.head.appendChild(st);
+  } catch { /* sin ventana todavía */ }
+}
+
+/** Mantiene las franjas al día (cambio de tema o de estilo; Steam puede rehacer la ventana). */
+export function startSteamBars(): () => void {
+  apply();
+  const off = subscribeAppearance(apply);
+  const stop = tickEvery(apply, 5000, { name: "barras" });
+  return () => {
+    off();
+    stop();
+    try { (findSP() as Window | undefined)?.document.getElementById(BARS_ID)?.remove(); } catch { /* nada */ }
+  };
+}
