@@ -28,6 +28,18 @@ Aperturas con parón > 100 ms (peor típico):
 
 Ninguna variante mejora a la de Steam; la lenta empeora. No se cambia la animación: manda la carga de la gráfica.
 
+## Resultado 3 · potencia × límite de FPS (benchmark propio, 14-12-2026)
+Carga fija nivel 220, enchufada, perfil quiet. Aperturas con parón >100 ms sobre 24 (3 menús × 8). Una sola tanda.
+
+| Potencia | 30 FPS | 40 FPS | 60 FPS |
+|---|---|---|---|
+| 10 W | 1 | 10 | 13 |
+| 15 W | 0 | 0 | 3 |
+| 25 W | 2 | 1 | 1 |
+
+Datos: `~/qam-tirones/matriz-20261214-091750/`. Las rampas de esa tanda **no valen para comparar FPS**: el límite siguió activo
+(40 a 10 W, 60 a 15 y 25 W). Pendiente: que `carga.py rampa` lo quite de verdad. Temperatura máxima: 66 °C gráfica, 78 °C CPU.
+
 ## Cómo se mide
 `scripts/tirones.py estudio --etiqueta <condición> --veces 8` (unos 2 min): 8 aperturas de cada menú, intercaladas.
 Anota peor parón, causa probable, uso y reloj de la gráfica, vatios y si está enchufada. `scripts/tirones.py tabla` resume.
