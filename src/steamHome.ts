@@ -31,6 +31,8 @@ export const PIECES = {
   slider: ["SliderTrack", "SliderControlAndNotches"],
   dropdown: ["DropDownControlButton"],
   downloads: ["DownloadsPage", "RemoteClientDownloadsSelector"],
+  context: ["BasicContextMenuContainer"],
+  toast: ["GamepadToastPopup"],
   news: ["PartnerEventMediumImage_Container", "PartnerEventMediumImage_Title"],
 } as const;
 export type HomeClasses = Partial<Record<keyof typeof PIECES, Record<string, string>>>;

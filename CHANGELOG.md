@@ -1,5 +1,8 @@
 # Cambios
 
+## dev.215
+- Libreta: diálogos, menús desplegables y avisos de Steam en papel. Se apaga en Apariencia › «Vestir diálogos y avisos».
+
 ## dev.214
 - Libreta: Ajustes y Descargas en papel y tinta. Se apaga en Apariencia › «Vestir Ajustes y Descargas».
 

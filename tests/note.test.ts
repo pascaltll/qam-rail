@@ -8,6 +8,7 @@ import { menuCss } from "../src/steamMenu";
 import { homeCss } from "../src/steamHome";
 import { gameCss } from "../src/steamGame";
 import { pagesCss } from "../src/steamPages";
+import { dialogCss, toastCss } from "../src/steamDialogs";
 
 describe("estilo Libreta", () => {
   it("la hoja del panel solo toca el panel con data-note", () => {
@@ -54,5 +55,17 @@ describe("Ajustes y Descargas en Libreta", () => {
     const css = pagesCss({ settings: { PagedSettingsDialog: "st" }, downloads: { DownloadsPage: "dl" }, header: { Header: "h" }, field: { Field: "f" } });
     for (const l of css.split("\n").filter((x) => !x.startsWith("@"))) expect(l).toMatch(/\.st|\.dl/);
     expect(pagesCss({})).toBe("");
+  });
+});
+
+describe("Diálogos y avisos en Libreta", () => {
+  it("los diálogos no tocan el panel de QAM Rail", () => {
+    const css = dialogCss({ context: { BasicContextMenuContainer: "cm" } });
+    for (const l of css.split("\n").filter((x) => x.startsWith(".ModalOverlayContent"))) expect(l).toContain(":not(:has([data-qrail-root]))");
+    expect(css).toContain(".cm .contextMenuItem.gpfocus");
+  });
+  it("sin la clase del aviso no se escribe nada", () => {
+    expect(toastCss({})).toBe("");
+    expect(toastCss({ toast: { GamepadToastPopup: "tp" } })).toContain(".tp>*");
   });
 });
