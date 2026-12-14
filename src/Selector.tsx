@@ -6,6 +6,7 @@ import handFont from "../assets/PatrickHand-Regular.ttf";
 import titleFont from "../assets/Kalam-Bold.ttf";
 import { appearanceVersion, noteSkin, subscribeAppearance, uiPrefs } from "./appearance";
 import { takeFocus, BTN } from "./nav";
+import { StatusLine } from "./StatusLine";
 import { INK, PAPER, tuneNote } from "./note";
 import { placeOf, playedText, recentGames, type SelectorGame, type SelectorStore } from "./selectorModel";
 
@@ -14,6 +15,7 @@ export const selectorOn = (): boolean => noteSkin() && uiPrefs().selector === tr
 const CSS = `
 @font-face{font-family:qrHand;src:url("${handFont}")}@font-face{font-family:qrTitle;src:url("${titleFont}")}
 .qs{position:relative;width:100%;height:100%;overflow:hidden;color:${INK};font-family:qrHand,sans-serif;background:${PAPER} radial-gradient(#cdc3ac 1px,transparent 1.3px);background-size:16px 16px}
+.qs-top{position:absolute;right:0;top:2px;height:34px;padding:0 16px;display:flex;align-items:center;background:${PAPER};z-index:12;font-size:15px}
 .qs-bg{position:absolute;left:0;top:0;width:100%;height:330px;object-fit:cover;-webkit-mask-image:linear-gradient(#000 40%,transparent)}
 .qs-card{position:absolute;left:50%;top:62px;width:220px;margin-left:-110px;box-sizing:border-box;padding:9px 9px 12px;background:#fffdf7;box-shadow:0 6px 16px rgba(0,0,0,.34);transform-origin:50% 0;transition:transform 180ms ease,opacity 180ms ease}
 .qs-card[data-on]{box-shadow:0 18px 30px rgba(0,0,0,.42),0 0 0 2px ${INK}}
@@ -65,6 +67,7 @@ export const Selector: FC<{ games?: SelectorGame[] }> = ({ games: given }) => {
       onTouchEnd={(e) => { const x = touch.current; touch.current = null; if (x === null) return; const dx = e.changedTouches[0].clientX - x; if (Math.abs(dx) > 40) move(dx > 0 ? -Math.ceil(Math.abs(dx) / 160) : Math.ceil(Math.abs(dx) / 160)); }}>
       <style>{tuneNote(CSS, uiPrefs())}</style>
       {g && <Pic key={g.id} urls={g.heroes} className="qs-bg" />}
+      <div className="qs-top"><StatusLine /></div>
       <Focusable ref={box} noFocusRing preferredFocus onActivate={act} {...props} style={{ position: "absolute", inset: 0 }}>
         {Array.from({ length: total }, (_, i) => i).filter((i) => Math.abs(i - at) <= 3).map((i) => {
           const game = games[i], p = placeOf(i - at);
