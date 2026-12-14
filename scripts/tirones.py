@@ -5,11 +5,13 @@ memoria, CPU) y dice la causa probable. Deja siempre un registro en ~/qam-tirone
   tirones.py comparar [--veces 6]              abre y cierra solo nuestro panel y el QAM de Steam (--fps N: además limitado)
   tirones.py vigilar [--minutos 10]            no toca nada: anota los parones mientras usas la consola
   tirones.py estudio --etiqueta fps40-15w      abre los tres menús varias veces y suma los datos a estudio.jsonl
+  tirones.py animacion [--limites 60,40]       menú izquierdo: compara animaciones (actual, ninguna, solo deslizar, lenta)
+  tirones.py ciegas                            las cuatro a ciegas; el orden queda en el registro
   tirones.py tabla                             resume el estudio por condición y menú (docs/estudio-fluidez.md)
 
 «comparar» abre menús encima de lo que haya en pantalla. El límite de FPS se devuelve al valor que tenía.
 No guarda nada escrito por el usuario: solo tiempos, cargas y nombres de funciones."""
-import argparse, base64, glob, json, os, signal, socket, statistics, struct, subprocess, sys, threading, time, urllib.request
+import argparse, base64, glob, json, os, random, signal, socket, statistics, struct, subprocess, sys, threading, time, urllib.request
 
 PARON_MS = 50  # un fotograma más largo que esto se nota
 SALIDA = os.path.expanduser("~/qam-tirones")
@@ -222,6 +224,99 @@ def tabla():
         print(f"{f['etiqueta'][:16]:16} {f['menu']:16} {f['n']:3} {f['mediana']:8} {f['p90']:6} {f['max']:6} {f['pct_100']:6}% {f['gpu'] or '-':>5} {f['mhz'] or '-':>5} {f['watts'] or '-':>4}")
 
 
+# ---------------- animación del menú izquierdo ----------------
+CURVA = "cubic-bezier(.16,.86,.43,.99)"
+# Steam anima a la vez «transform» (0,3 s) y «width» (0,32 s, que obliga a remaquetar). "" = como viene.
+ANIMACIONES = {
+    "actual": "",
+    "ninguna": "transition:none",
+    "solo deslizar": f"transition:transform .3s {CURVA}",
+    "lenta": "transition:transform .55s cubic-bezier(.2,.7,.2,1)",
+}
+DOC_MENU = 'DFL.getGamepadNavigationTrees().find(x=>/MainNavMenu/.test(String(x.id??x.m_ID))).m_Root.m_element.ownerDocument'
+# La pieza que se desliza se busca por lo que anima (los nombres de clase de Steam cambian).
+PONER = """((regla)=>{const d=%s,w=d.defaultView;d.getElementById('qam-tirones-anim')?.remove();
+if(!window.__tirCls){const e=[...d.querySelectorAll('*')].find(x=>{const t=w.getComputedStyle(x).transition;return t.includes('transform 0.3s')&&t.includes('width')});
+if(!e)return null;window.__tirCls=[...e.classList][0]}
+if(regla){const s=d.createElement('style');s.id='qam-tirones-anim';s.textContent='.'+window.__tirCls+'{'+regla+'!important}';d.head.appendChild(s)}
+return w.getComputedStyle(d.getElementsByClassName(window.__tirCls)[0]).transition})(%s)"""
+QUITAR = "(()=>{%s.getElementById('qam-tirones-anim')?.remove();delete window.__tirCls;return true})()" % DOC_MENU
+# Fotogramas que llega a pintar la ventana del menú en los 600 ms que dura la entrada.
+CONTAR = """(()=>{const w=%s.defaultView;const t=[];const a=performance.now();const f=()=>{t.push(performance.now()-a);if(t[t.length-1]<600)w.requestAnimationFrame(f)};
+w.requestAnimationFrame(f);window.__tirF=t;return true})()""" % DOC_MENU
+
+
+def animacion_poner(pag, nombre):
+    return pag.js(PONER % (DOC_MENU, json.dumps(ANIMACIONES[nombre])))
+
+
+def animaciones(pag, sis, veces, fps, registro):
+    abrir, cerrar = menus()["menú izquierdo"]
+    nombres = list(ANIMACIONES)
+    for i in range(veces):
+        for nombre in (nombres if i % 2 == 0 else nombres[::-1]):
+            if animacion_poner(pag, nombre) is None:
+                raise SystemExit("no encuentro la pieza animada del menú (¿cambió Steam?)")
+            pag.js(OBSERVAR)
+            time.sleep(0.4)
+            pag.js(RECOGER)
+            pag.js(CONTAR)
+            t0 = time.time() * 1000
+            pag.js(abrir)
+            time.sleep(1.5)
+            r = pag.js(RECOGER) or {"parones": [], "loafs": []}
+            cuadros = pag.js("window.__tirF") or []
+            pag.js(PARAR)
+            top = max(informe(r["parones"], r["loafs"], sis.muestras), key=lambda p: p["dur"], default=None)
+            gpu = [m["gpu"] for m in sis.muestras if m["t"] >= t0 and m["gpu"] is not None]
+            registro.write(json.dumps({"etiqueta": f"fps{fps}" if fps else "tal cual", "menu": "anim " + nombre, "peor": top["dur"] if top else 0,
+                                       "gpu": round(statistics.mean(gpu)) if gpu else None, "cuadros": len(cuadros)}, ensure_ascii=False) + "\n")
+            registro.flush()
+            pag.js(cerrar)
+            time.sleep(2)
+
+
+def prueba_animacion(pag, sis, lista, veces, registro):
+    original = limite_leer(pag)
+    try:
+        for fps in lista or [None]:
+            if fps:
+                limite_poner(pag, fps)
+                time.sleep(5)
+            animaciones(pag, sis, veces, fps, registro)
+    finally:
+        pag.js(QUITAR)
+        if lista:
+            limite_poner(pag, original[0], original[1])
+        print("límite de FPS:", limite_leer(pag), "· animación del menú: la de Steam")
+
+
+def a_ciegas(pag, ruta):
+    """Cada animación, tres veces seguidas y en orden al azar; la persona dice qué número le gustó más."""
+    orden = random.sample(list(ANIMACIONES), len(ANIMACIONES))
+    abrir, cerrar = menus()["menú izquierdo"]
+    try:
+        for nombre in orden:
+            animacion_poner(pag, nombre)
+            for _ in range(3):
+                pag.js(abrir)
+                time.sleep(1.6)
+                pag.js(cerrar)
+                time.sleep(1.2)
+            time.sleep(4)  # pausa larga: cambia de grupo
+    finally:
+        pag.js(QUITAR)
+    with open(ruta, "w") as f:
+        json.dump({i + 1: n for i, n in enumerate(orden)}, f, ensure_ascii=False)
+
+
+def tabla_animacion():
+    filas = [json.loads(x) for x in _leer(f"{SALIDA}/animacion.jsonl").splitlines() if x.strip()]
+    for f in filas_resumen(filas):
+        cuadros = [x["cuadros"] for x in filas if x["etiqueta"] == f["etiqueta"] and x["menu"] == f["menu"]]
+        print(f"{f['etiqueta']:9} {f['menu']:20} n={f['n']:2} peor típico {f['mediana']:4} ms · máx {f['max']:4} · >100ms {f['pct_100']:3}% · fotogramas en 0,6 s {statistics.median(cuadros):.0f} · gpu {f['gpu']}%")
+
+
 def informe(parones, loafs, muestras):
     out = []
     for p in parones:
@@ -356,7 +451,7 @@ def vigilar(pag, sis, minutos, registro, lista=(), bloque=3):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("modo", choices=("comparar", "vigilar", "estudio", "tabla"))
+    ap.add_argument("modo", choices=("comparar", "vigilar", "estudio", "tabla", "animacion", "ciegas"))
     ap.add_argument("--veces", type=int, default=6)
     ap.add_argument("--etiqueta", default="", help="estudio: nombre de la condición, p. ej. fps40-15w")
     ap.add_argument("--limites", default="", help="estudio y vigilar: límites de FPS que se ponen solos, p. ej. 60,40,30 (al acabar vuelve el tuyo)")
@@ -382,6 +477,14 @@ def main():
             json.dump(res, f, ensure_ascii=False, indent=1)
         resumen(res)
         print("límite de FPS ahora:", fps_actual())
+    elif a.modo == "animacion":
+        ruta = f"{SALIDA}/animacion.jsonl"
+        with open(ruta, "a") as f:
+            prueba_animacion(pag, sis, limites, a.veces, f)
+        tabla_animacion()
+    elif a.modo == "ciegas":
+        ruta = f"{SALIDA}/{marca}-ciegas.json"
+        a_ciegas(pag, ruta)
     elif a.modo == "estudio":
         ruta = f"{SALIDA}/estudio.jsonl"
         with open(ruta, "a") as f:
