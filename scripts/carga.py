@@ -175,8 +175,7 @@ class Escena:
         self.u1i(self.nivel, nivel)
         self.u1f(self.t, self.n * 0.016)
         self.rect(-1.0, -1.0, 1.0, 1.0)
-        self.pg.display.flip()
-        self.finish()
+        self.pg.display.flip()  # sin glFinish: si la CPU espera cada fotograma, la gráfica no sube de reloj
 
     def salir(self):
         for e in self.pg.event.get():
