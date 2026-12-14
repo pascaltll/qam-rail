@@ -5,7 +5,7 @@ Estado a 14 de diciembre de 2026 (reloj de la Ally). Léelo primero; el detalle 
 ## Dónde quedó
 | Parte | Estado |
 |---|---|
-| Plugin dev en la Ally | `0.55.0-dev.221`, canal `dev` activo; estilo «Libreta» elegido (Apariencia › Estilo) |
+| Plugin dev en la Ally | `0.55.0-dev.222`, canal `dev` activo; estilo «Libreta» elegido (Apariencia › Estilo) |
 | Plugin estable en la Ally | `0.54.4`, en pausa (no conoce el servicio de TDP) |
 | Servicio de TDP | `dev.197`, instalado y en marcha (`qam-tdp.service`) |
 | Control de TDP de Panel de Control | Apagado (lo lleva nuestro servicio) |
@@ -33,7 +33,7 @@ Estado a 14 de diciembre de 2026 (reloj de la Ally). Léelo primero; el detalle 
 3. Hecho (dev.200): mosaicos en Inicio. Noche con icono propio (dev.201).
 4. Hecho (dev.202–204): tarjetas «Este juego» y «Sonando», cápsula serena (rellenos suaves, nombres completos).
 5. Hecho (dev.205–209): franjas de Steam en cápsula; panel alto con juego y estado junto al título; instrucciones en columna con el panel abierto; LB/RB sin salto. Pendiente: lupa de la biblioteca fuera de la cápsula; probar con columna abierta y con temas de CSS Loader.
-6. Hecho (dev.210–215): estilo «Libreta» (panel, raíl, franjas, menú de Steam, Inicio, biblioteca, ficha del juego, Ajustes, Descargas, diálogos y avisos; `note.ts`, `steamMenu.ts`, `steamHome.ts`, `steamGame.ts`, `steamPages.ts`, `steamDialogs.ts`). Sección «Temas» (dev.216). Selector de Inicio propio, etapa 1 (dev.217, `Selector.tsx`; maquetas en `../maquetas/qam-rail-libreta/`). Selector táctil de apps y gota del borde en Libreta (dev.218). Velo de tinta sin desenfoque (dev.219). Franja de botones arriba, junto a la lupa (dev.220; con juego va a la izquierda del panel; sin confirmar al tacto. Tras recargar con un juego abierto el tema no se pone hasta abrir el panel). Guía de estética: `docs/estilo-libreta.md`. Pendiente: probar con mando y dedo, cuaderno del selector (X: logros, capturas, actividad), columnas de plugins, versión oscura «Pizarra».
+6. Hecho (dev.210–215): estilo «Libreta» (panel, raíl, franjas, menú de Steam, Inicio, biblioteca, ficha del juego, Ajustes, Descargas, diálogos y avisos; `note.ts`, `steamMenu.ts`, `steamHome.ts`, `steamGame.ts`, `steamPages.ts`, `steamDialogs.ts`). Sección «Temas» (dev.216). Selector de Inicio propio, etapa 1 (dev.217, `Selector.tsx`; maquetas en `../maquetas/qam-rail-libreta/`). Selector táctil de apps y gota del borde en Libreta (dev.218). Velo de tinta sin desenfoque (dev.219). Franja de botones arriba, junto a la lupa (dev.220; con juego va a la izquierda del panel; sin confirmar al tacto. Tras recargar con un juego abierto el tema no se pone hasta abrir el panel). Con juego, Inicio por secciones (dev.222; 241→88 elementos, aparece ~20 ms antes, mismo peor parón). Guía de estética: `docs/estilo-libreta.md`. Pendiente: probar con mando y dedo, cuaderno del selector (X: logros, capturas, actividad), columnas de plugins, versión oscura «Pizarra».
 
 ### Otras ideas pendientes
 - Mosaicos y demás ideas inspiradas en el tema Cromo: maqueta en `~/Games/QAM/maquetas/qam-rail-cromo/` (solo inspiración, sin copiar código; no todo cabe en 903×509).
