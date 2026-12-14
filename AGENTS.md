@@ -25,6 +25,7 @@ Para retomar: `docs/retomar.md`. Antes de tocar interfaz o temas: `docs/estilo-l
 - **Tirones de la interfaz:** `python3 scripts/tirones.py comparar` (abre menús solo) o `vigilar --minutos 30` (solo lee). Cruza cada parón con script, maquetado, gráfica, memoria y CPU; registros en `~/qam-tirones/`.
 - **Benchmark propio:** `python3 scripts/carga.py rampa` (satura gráfica, memoria y CPU por escalones; `fija --nivel N` para medir menús encima; `--prueba` sin pantalla). Se para a 95 °C.
 - **Prueba de resistencia:** `python3 scripts/resistencia.py --minutos 30 [--vatios 10,15,25]` (benchmark que imita juegos + menús solos; informe en `~/qam-tirones/resistencia-*/informe.md`). No tocar la consola.
+- **Cuaderno de pruebas (web local):** `python3 scripts/panel.py` → http://127.0.0.1:8765 (pasadas, versiones, qué mejora y qué empeora). Se compara cada pasada con la anterior de iguales condiciones.
 - **Test completo:** `python3 scripts/matriz.py --vatios 10,15,25 --limites 60,40,30` (cambia la potencia con Panel de Control, rampa y menús; datos en `~/qam-tirones/matriz-*/`). No tocar la consola mientras corre.
 - CPU por página de la interfaz de Steam (CEF, puerto 8080): `python3 ~/homebrew/plugins/qam-rail-dev/steam-cpu.py 10`.
 - X: pantalla `:0` (XWayland de gamescope). Steam depura por CEF en `127.0.0.1:8080`. **Las apps de escritorio (navegadores) viven en la capa X, no en CEF: `bp_nav.py` y `captura.py` no las ven. Antes de probar un navegador lee `docs/capa-x.md`.**

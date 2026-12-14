@@ -1,6 +1,7 @@
 # Cambios
 
 ## dev.229
+- Cuaderno de pruebas: `scripts/panel.py`, web local con las pasadas por versión, peso y tiempos por versión, botón claro/oscuro y gráficas (solo este equipo, sin nada de internet).
 - Fuga: cada apertura del panel dejaba en Steam un árbol de navegación con sus ~228 elementos (81 acumulados en una tarde); ahora se dan de baja al cerrarlo.
 - Benchmark: modo «escenas» (perfiles que imitan juegos) y `scripts/resistencia.py`, prueba larga que usa los menús y apunta fallos, parones y fugas.
 - Chat: lo ya visto se conserva en memoria (nunca en disco) aunque Steam descargue el historial, y al abrir «Chats» se pide el de las conversaciones recientes.

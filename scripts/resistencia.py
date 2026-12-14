@@ -7,7 +7,7 @@ y apunta todo lo que falle (pantallas que no abren o no cierran, errores de la i
 
 No toques la consola mientras corre (B en el benchmark lo para). No abre chats (marcaría mensajes como leídos) ni escribe nada.
 Deja ~/qam-tirones/resistencia-<fecha>/ con registro.jsonl e informe.md."""
-import argparse, glob, json, os, signal, sys, time
+import argparse, glob, json, os, signal, subprocess, sys, time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from tirones import (CERRAR_PANEL, DOC, MENU, OBSERVAR, PARAR, RECOGER, SALIDA, Pagina, Sistema, _leer, informe,
@@ -60,6 +60,17 @@ def veredicto(fallos, errores, fugas):
 
 
 # ---------------- en el equipo ----------------
+def codigo():
+    """Qué código se está midiendo: la versión instalada y el commit del repositorio."""
+    try:
+        version = json.loads(_leer(os.path.expanduser("~/homebrew/plugins/qam-rail-dev/package.json")))["version"]
+    except (ValueError, KeyError):
+        version = ""
+    raiz = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    git = subprocess.run(["git", "-C", raiz, "log", "-1", "--format=%h"], capture_output=True, text=True)
+    return {"version": version.split("-")[-1], "commit": git.stdout.strip()}
+
+
 def memoria_steam():
     total = 0
     for p in glob.glob("/proc/[0-9]*"):
@@ -100,7 +111,7 @@ class Prueba:
         if peor:
             self.parones.setdefault(nombre, []).append(round(peor["dur"]))
             if peor["dur"] > 250:
-                self.apunta("parón", que=nombre, ms=round(peor["dur"]), causa=peor["causa"], **ctx)
+                self.apunta("parón", que=nombre, ms=round(peor["dur"]), causa=peor["causa"], script=peor.get("script", ""), script_ms=peor.get("script_ms", 0), **ctx)
 
     def vuelta(self, ctx):
         self.medir("abrir panel", "window.__qamRail.cmd('abrir').then(()=>true)", ctx)
@@ -153,6 +164,8 @@ def main():
         signal.signal(s, lambda *_: sys.exit(0))
     carpeta = f"{SALIDA}/resistencia-{time.strftime('%Y%m%d-%H%M%S')}"
     os.makedirs(carpeta)
+    with open(f"{carpeta}/meta.json", "w") as f:
+        json.dump(codigo(), f)
     pag = Pagina()
     antes_fps, antes_pl1 = limite_leer(pag), _leer(PL1).strip()
     antes_pdc = pdc(pag, "get_tdp_state") if vatios else None
