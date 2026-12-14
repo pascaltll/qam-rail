@@ -5,6 +5,7 @@ vi.mock("@decky/ui", () => ({ findClassModule: () => undefined, findSP: () => un
 import { noteCss } from "../src/note";
 import { barsCss } from "../src/steamBars";
 import { menuCss } from "../src/steamMenu";
+import { homeCss } from "../src/steamHome";
 
 describe("estilo Libreta", () => {
   it("la hoja del panel solo toca el panel con data-note", () => {
@@ -26,4 +27,13 @@ describe("menú de Steam en Libreta", () => {
     expect(css).toContain(".m .i.a{");
     expect(menuCss({})).toBe("");
   });
+});
+
+describe("Inicio y biblioteca en Libreta", () => {
+  it("cada regla queda dentro de Inicio o biblioteca", () => {
+    const css = homeCss({ home: { RecentSection: "rs" }, library: { GamepadLibrary: "lib" }, tabs: { GamepadTabbedPage: "gp", TabTitle: "tt" } });
+    for (const l of css.split("\n").filter((x) => !x.startsWith("@"))) expect(l).toMatch(/\.rs|\.lib/);
+    expect(css).toContain("body:has(.rs,.lib) .gp{");
+  });
+  it("sin las dos pantallas no toca nada", () => { expect(homeCss({ home: { RecentSection: "rs" } })).toBe(""); });
 });

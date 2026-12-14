@@ -1,5 +1,8 @@
 # Cambios
 
+## dev.212
+- Libreta: Inicio y biblioteca en papel y tinta, con LB/RB legibles, letra a mano y trazo en la carátula elegida. Se apaga en Apariencia › «Vestir Inicio y biblioteca».
+
 ## dev.211
 - Libreta: el menú izquierdo de Steam como hoja rayada (se apaga en Apariencia › «Vestir el menú de Steam»).
 

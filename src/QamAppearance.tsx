@@ -136,6 +136,9 @@ export const AppearanceCard: FC = () => {
           <ToggleRow label="Vestir las barras de Steam" note="estado arriba e instrucciones abajo, con los colores del panel" on={u.bars !== false} onToggle={() => setUiPrefs({ bars: u.bars === false })} />
         )}
         {u.skin === "libreta" && (
+          <ToggleRow label="Vestir Inicio y biblioteca" note="papel y tinta en esas dos pantallas de Steam" on={u.home !== false} onToggle={() => setUiPrefs({ home: u.home === false })} />
+        )}
+        {u.skin === "libreta" && (
           <ToggleRow label="Vestir el menú de Steam" note="el menú del botón Steam como hoja rayada" on={u.menu !== false} onToggle={() => setUiPrefs({ menu: u.menu === false })} />
         )}
         <Label>Tamaño</Label>
