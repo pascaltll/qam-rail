@@ -156,9 +156,12 @@ export const SocialSection: FC<{
   game: RunningGame | null; notify: (t: string) => void; onOpenFriend: (id: number) => void; onOpenGroup: (id: string) => void; onNative: () => void;
   /** Avisos de Steam como una pestaña más (antes tenían su propio icono en el riel). */
   notices?: ReactNode; unseen?: number;
-}> = ({ game, notify, onOpenFriend, onOpenGroup, onNative, notices, unseen = 0 }) => {
+  /** Cada vez que cambia (> 0), se abre la pestaña de avisos. */
+  openNotices?: number;
+}> = ({ game, notify, onOpenFriend, onOpenGroup, onNative, notices, unseen = 0, openNotices = 0 }) => {
   const friends = useFriends();
   const [tab, setTab] = useState<Tab>(game ? "together" : "friends");
+  useEffect(() => { if (openNotices) setTab("notices"); }, [openNotices]);
   const [showOffline, setShowOffline] = useState(false);
   const self = me();
   const [myState, setMy] = useState<Persona>(self?.state ?? Persona.Online);

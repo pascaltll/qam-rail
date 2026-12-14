@@ -1,5 +1,9 @@
 # Cambios
 
+## dev.225
+- «Sin franjas de Steam» (Temas, encendido por defecto): desaparecen la cabecera y las instrucciones de botones; el panel y el menú izquierdo usan todo el alto.
+- Inicio del panel gana una fila: buscar (abre la búsqueda de Steam, con su caja), avisos y tu cuenta.
+
 ## dev.224
 - «Libreta» en las columnas de plugins: el texto blanco quedaba invisible sobre crema y los bloques seguían oscuros. Ahora se entinta según lo que cada plugin pinta; las fichas de color se respetan.
 - El menú izquierdo llega hasta abajo: con la franja de botones arriba, el hueco inferior sobraba.

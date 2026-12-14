@@ -35,7 +35,7 @@ import { situation } from "./situation";
 import { PANEL_H, panelHeight, panelView } from "./panelSize";
 import { noteCss, tuneNote } from "./note";
 import { StatusLine } from "./StatusLine";
-import { dressBars } from "./steamBars";
+import { dressBars, hideBars } from "./steamBars";
 import { display, onDisplayChange, refreshDisplay } from "./display";
 import { crumb } from "./crumbs";
 import { DIR, ctrlRef, focusBegin, focusFlush, focusMove, focusSection, focusTap } from "./focusLog";
@@ -91,6 +91,7 @@ export const QamApp: FC<{ log: (m: string) => void; onNative: (tab?: number) => 
     setSectionRaw(id);
   }, []);
   const [appsTab, setAppsTab] = useState<"apps" | "steam" | "plugins">("apps");
+  const [noticesAsk, setNoticesAsk] = useState(0);
   const [store, setStore] = useState(false);
   const [appOpt, setAppOpt] = useState<string | null>(null);
   const [bright, setBright] = useState(0.5);
@@ -483,6 +484,13 @@ export const QamApp: FC<{ log: (m: string) => void; onNative: (tab?: number) => 
     case "home":
       body = (
         <Fade k={mode}>
+          {hideBars() && (
+            <Focusable flow-children="horizontal" style={{ display: "flex", gap: 8 }}>
+              <Chip icon={SEARCH_ICON} onClick={() => { onClose(); window.setTimeout(() => go("/search"), 250); }}>Buscar</Chip>
+              <Chip icon={BELL_ICON} badge={unseen} onClick={() => { setNoticesAsk((n) => n + 1); setSection("social"); }}>Avisos</Chip>
+              <Chip icon={ICONS2.users} onClick={() => setSection("social")}>Tu cuenta</Chip>
+            </Focusable>
+          )}
           {/* Con un juego abierto pero viendo el Inicio normal (A sobre Inicio): que se note y se pueda volver. */}
           {game && mode === "normal" && <Chip icon={ICONS2.play} active onClick={toggleNormal}>{`Volver al Inicio de ${game.name}`}</Chip>}
           {!(mode === "game" && game && homeMode !== "pelicula") && <OpenAppsStrip notify={notify} after={onClose} />}
@@ -576,7 +584,7 @@ export const QamApp: FC<{ log: (m: string) => void; onNative: (tab?: number) => 
       break;
     case "social":
       body = <SocialSection game={game} notify={notify} onOpenFriend={openFriend} onOpenGroup={openGroup} onNative={() => onNative(TAB.friends)}
-        unseen={unseen} notices={<NoticesSection notify={notify} onNative={() => onNative(TAB.notifications)} />} />;
+        unseen={unseen} openNotices={noticesAsk} notices={<NoticesSection notify={notify} onNative={() => onNative(TAB.notifications)} />} />;
       break;
     case "themes":
       body = (
@@ -624,7 +632,7 @@ export const QamApp: FC<{ log: (m: string) => void; onNative: (tab?: number) => 
   if (!visited.current.includes(section)) visited.current = [...visited.current, section];
   const rail = SECTIONS.map((s) => (s.id === "home" && mode === "game" ? { ...s, icon: GAME_ICON } : s));
 
-  const { lift, height: viewH } = panelView(barSkin(), dressBars(), mode === "game" && !!game, panelH);
+  const { lift, height: viewH } = panelView(barSkin(), dressBars(), hideBars() || (mode === "game" && !!game), panelH);
   const tall = lift > 0;
   // Con un juego el panel sube hasta el borde: la franja de botones se aparta a su izquierda.
   useEffect(() => {
@@ -763,6 +771,9 @@ const PaneTitle: FC<{ text: string; status?: boolean }> = ({ text, status }) => 
     <div style={{ width: 44, height: 3, borderRadius: 2, marginTop: 5, background: COLORS.accent }} />
   </div>
 );
+
+const SEARCH_ICON = "M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16.5 16.5L21 21";
+const BELL_ICON = "M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10 21a2 2 0 0 0 4 0";
 
 const RailButton: FC<{
   s: (typeof SECTIONS)[number]; active: boolean; first: boolean;

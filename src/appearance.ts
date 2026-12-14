@@ -233,7 +233,7 @@ export type Size = "pequena" | "normal" | "grande";
 export const SIZE_ZOOM: Record<Size, number> = { pequena: 0.92, normal: 1, grande: 1.1 };
 /** Estilo = forma de los controles; va aparte de los colores, así cualquiera combina con cualquiera. */
 export type Skin = "clasico" | "barras" | "libreta";
-export interface UiPrefs { radius: Radius; density: Density; accent: string | null; size?: Size; mine?: MyTheme; skin?: Skin; bars?: boolean; menu?: boolean; home?: boolean; game?: boolean; pages?: boolean; dialogs?: boolean; paper?: "puntos" | "rayas" | "liso"; marker?: "amarillo" | "verde" | "rosa" | "azul"; hand?: boolean; selector?: boolean; apps?: boolean; veil?: boolean; footerTop?: boolean; foldGame?: boolean }
+export interface UiPrefs { radius: Radius; density: Density; accent: string | null; size?: Size; mine?: MyTheme; skin?: Skin; bars?: boolean; menu?: boolean; home?: boolean; game?: boolean; pages?: boolean; dialogs?: boolean; paper?: "puntos" | "rayas" | "liso"; marker?: "amarillo" | "verde" | "rosa" | "azul"; hand?: boolean; selector?: boolean; apps?: boolean; veil?: boolean; footerTop?: boolean; foldGame?: boolean; noBars?: boolean }
 export const DENSITY: Record<Density, { pad: string; gap: number; pane: number }> = {
   compacta: { pad: "9px 12px", gap: 7, pane: 8 },
   normal: { pad: "12px 14px", gap: 9, pane: 10 },

@@ -91,6 +91,34 @@ function noteBars(c: BarClasses): string[] {
 }
 
 export const dressBars = (): boolean => barSkin() && uiPrefs().bars !== false;
+/** Sin las franjas de Steam: la pantalla entera para el contenido y los menús. */
+export const hideBars = (): boolean => dressBars() && uiPrefs().noBars !== false;
+
+/** Puro (probado): fuera las instrucciones; la cabecera se recoge y solo vuelve al buscar, que es donde vive la caja. */
+export function noBarsCss(c: BarClasses, library?: string, tabbed?: string, tabRow?: string): string {
+  const out: string[] = [];
+  const away = ":root:root body:not([data-qrail-search])";
+  if (c.footer) out.push(`:root:root body ${sel(c.footer)}{display:none!important}`);
+  if (c.header) out.push(`${away} ${sel(c.header)}{transform:translateY(-100%)!important;opacity:0!important;pointer-events:none!important}`);
+  if (c.header && library) out.push(`${away} ${sel(library)}{padding-top:0!important}`);
+  // La biblioteca se corre 40 px hacia arriba (bajo la cabecera) y reservaba 40 abajo.
+  if (c.footer && tabbed) out.push(`:root:root body ${sel(tabbed)}{top:0!important;bottom:0!important}`);
+  // Y la fila de pestañas guardaba 40 px de relleno para la cabecera.
+  if (c.header && tabRow) out.push(`${away} ${sel(tabRow)}{padding-top:0!important}`);
+  return out.join("\n");
+}
+
+/** Marca el cuerpo mientras se está en la búsqueda. Devuelve cómo dejar de mirar. */
+function watchSearch(): () => void {
+  type H = { location?: { pathname?: string }; listen?: (f: (l: { pathname?: string }) => void) => () => void };
+  try {
+    const h = (window as unknown as { SteamUIStore?: { WindowStore?: { GamepadUIMainWindowInstance?: { m_history?: H } } } }).SteamUIStore?.WindowStore?.GamepadUIMainWindowInstance?.m_history;
+    const mark = (path?: string) => spDoc()?.body?.toggleAttribute("data-qrail-search", !!path?.startsWith("/search"));
+    mark(h?.location?.pathname);
+    const off = h?.listen?.((l) => mark(l.pathname));
+    return () => { off?.(); spDoc()?.body?.removeAttribute("data-qrail-search"); };
+  } catch { return () => {}; }
+}
 
 type Mod = Record<string, string>;
 let classes: BarClasses | null = null;
@@ -128,7 +156,7 @@ export const dressPages = (): boolean => noteSkin() && uiPrefs().pages !== false
 export const dressMenu = (): boolean => noteSkin() && uiPrefs().menu !== false;
 
 function apply(): void {
-  try { sheet(spDoc(), BARS_ID, dressBars() ? barsCss(findClasses(), currentPalette().panel, noteSkin(), uiPrefs().footerTop !== false) : ""); } catch { /* sin ventana todavía */ }
+  try { sheet(spDoc(), BARS_ID, dressBars() ? [barsCss(findClasses(), currentPalette().panel, noteSkin(), uiPrefs().footerTop !== false), hideBars() ? noBarsCss(findClasses(), homeClasses().library?.GamepadLibrary, homeClasses().tabs?.GamepadTabbedPage, homeClasses().tabs?.TabHeaderRowWrapper) : ""].join("\n") : ""); } catch { /* sin ventana todavía */ }
   try { sheet(spDoc(), HOME_ID, dressHome() ? homeCss(homeClasses()) : ""); } catch { /* sin ventana todavía */ }
   try { sheet(spDoc(), GAME_ID, dressGame() ? gameCss(homeClasses()) : ""); } catch { /* sin ventana todavía */ }
   try { sheet(spDoc(), PAGES_ID, dressPages() ? pagesCss(homeClasses()) : ""); } catch { /* sin ventana todavía */ }
@@ -138,7 +166,7 @@ function apply(): void {
   const look = edgeLook(noteSkin() && uiPrefs().apps !== false, uiPrefs().marker);
   if (JSON.stringify(look) !== sentLook) { sentLook = JSON.stringify(look); void Promise.resolve(sendLook?.(look)).catch(() => { sentLook = ""; }); }
   try { sheet(spDoc(), VEIL_ID, noteSkin() && uiPrefs().veil !== false ? veilCss(homeClasses()) : ""); } catch { /* sin ventana todavía */ }
-  try { const d = menuDocument(); sheet(d, MENU_ID, dressMenu() ? menuCss(menuClasses(d), dressBars() && uiPrefs().footerTop !== false) : ""); } catch { /* sin menú todavía */ }
+  try { const d = menuDocument(); sheet(d, MENU_ID, dressMenu() ? menuCss(menuClasses(d), dressBars() && uiPrefs().footerTop !== false, hideBars()) : ""); } catch { /* sin menú todavía */ }
 }
 
 /** Mantiene las franjas al día (cambio de tema o de estilo; Steam puede rehacer la ventana). */
@@ -148,9 +176,11 @@ export function startSteamBars(edge?: (look: number[][]) => unknown): () => void
   apply();
   const off = subscribeAppearance(apply);
   const stop = tickEvery(apply, 5000, { name: "barras" });
+  const offSearch = watchSearch();
   return () => {
     off();
     stop();
+    offSearch();
     try { sheet(spDoc(), BARS_ID, ""); sheet(spDoc(), HOME_ID, ""); sheet(spDoc(), GAME_ID, ""); sheet(spDoc(), PAGES_ID, ""); sheet(spDoc(), DIALOGS_ID, ""); sheet(spDoc(), VEIL_ID, ""); sheet(toastDocument(), TOAST_ID, ""); sheet(menuDocument(), MENU_ID, ""); } catch { /* nada */ }
   };
 }
