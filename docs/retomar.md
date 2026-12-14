@@ -5,7 +5,7 @@ Estado a 14 de diciembre de 2026 (reloj de la Ally). Léelo primero; el detalle 
 ## Dónde quedó
 | Parte | Estado |
 |---|---|
-| Plugin dev en la Ally | `0.55.0-dev.200`, canal `dev` activo; estilo «Barras» elegido para probar (Apariencia › Estilo) |
+| Plugin dev en la Ally | `0.55.0-dev.201`, canal `dev` activo; estilo «Barras» elegido para probar (Apariencia › Estilo) |
 | Plugin estable en la Ally | `0.54.4`, en pausa (no conoce el servicio de TDP) |
 | Servicio de TDP | `dev.197`, instalado y en marcha (`qam-tdp.service`) |
 | Control de TDP de Panel de Control | Apagado (lo lleva nuestro servicio) |
@@ -30,7 +30,7 @@ Estado a 14 de diciembre de 2026 (reloj de la Ally). Léelo primero; el detalle 
 ### Estilo «Barras» (se elige en Apariencia, aparte de los colores)
 1. Hecho (dev.198): potencia, brillo y volumen.
 2. Hecho (dev.199): selectores en píldora (FPS, situación, presets, Manual/Descargas). Pendiente: botón VRR.
-3. Hecho (dev.200): mosaicos en Inicio. Pendiente: iconos propios para Noche y No molestar.
+3. Hecho (dev.200): mosaicos en Inicio. Noche con icono propio (dev.201).
 4. Tarjetas «Este juego» y «Sonando».
 
 ### Otras ideas pendientes

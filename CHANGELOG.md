@@ -1,5 +1,8 @@
 # Cambios
 
+## dev.201
+- «Noche» tiene icono propio (sol poniéndose): antes era el mismo sol que «Brillo».
+
 ## dev.200
 - Estilo «Barras»: Inicio con mosaicos (Wi‑Fi, Bluetooth, No molestar, Avión, Noche y Silencio) arriba, seguidos de brillo, volumen y potencia. «Clásico» no cambia.
 

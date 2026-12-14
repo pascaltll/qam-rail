@@ -123,6 +123,8 @@ export const Shortcut: FC<{ label: string; hint?: string; onOpen: () => void; ic
 };
 
 // ---------------- Conexiones ----------------
+// Luz nocturna: sol poniéndose (el sol entero es «Brillo» y la luna es «No molestar»).
+const NIGHT_ICON = "M3 18h18M7 18a5 5 0 0 1 10 0M12 6v3M5 11l2 2M19 11l-2 2M8 22h8";
 /** Mosaico del estilo «Barras»: icono, nombre y estado; encendido = velo y aro de acento (sobrio, sin bloque macizo). */
 const Mosaic: FC<{ icon: string; label: string; state: string; on: boolean; onTap: () => void }> = ({ icon, label, state, on, onTap }) => {
   const [f, setF] = useState(false);
@@ -154,7 +156,7 @@ export const QuickToggles: FC<{ c: Conn; night?: Switch | null; mute?: Switch; f
         </Row>
         <Row gap={8}>
           <Mosaic icon={ICONS2.plane} label="Avión" on={c.plane} state={yes(c.plane)} onTap={() => c.setPlane(!c.plane)} />
-          {night && <Mosaic icon={ICONS.sun} label="Noche" on={night.on} state={yes(night.on)} onTap={night.toggle} />}
+          {night && <Mosaic icon={NIGHT_ICON} label="Noche" on={night.on} state={yes(night.on)} onTap={night.toggle} />}
           {mute && <Mosaic icon={ICONS.volume} label="Silencio" on={mute.on} state={yes(mute.on)} onTap={mute.toggle} />}
         </Row>
       </>
@@ -166,7 +168,7 @@ export const QuickToggles: FC<{ c: Conn; night?: Switch | null; mute?: Switch; f
     <Tile icon={ICONS.bluetooth} label="Bluetooth" on={c.bt} onTap={() => c.setBt(!c.bt)} />
     <Tile icon={ICONS2.moon} label="No molestar" on={c.dnd} onTap={() => c.setDnd(!c.dnd)} />
     {full ? <Tile icon={ICONS2.plane} label="Avión" on={c.plane} onTap={() => c.setPlane(!c.plane)} />
-      : night && <Tile icon={ICONS.sun} label="Noche" on={night.on} onTap={night.toggle} />}
+      : night && <Tile icon={NIGHT_ICON} label="Noche" on={night.on} onTap={night.toggle} />}
   </Row>
   );
 };
