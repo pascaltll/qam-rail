@@ -50,12 +50,14 @@ No admite rutas ni órdenes. Máximo 512 bytes por petición y 500 juegos.
 - Escritura de los tres límites; 25 W de turbo; el valor seguía tras una suspensión de ~2 s.
 - Perfil por juego (Metro 2033): se crea, al cerrar vuelve la general y al reabrir se aplica solo.
 - Valor distinto en batería y con cargador dentro del juego (confirmado por Carlos).
+- Impulso del menú como subida temporal (7 → 8 → 7 W) e historial en `journalctl` (dev.197).
+- Suspensión de unas 4 h: el equipo conservó el valor (no hubo que reescribirlo).
 
 ## Sin confirmar
-- Que se reponga el valor cuando el equipo lo pierde (suspensión larga, reinicio).
+- Que se reponga el valor cuando el equipo lo pierde (reinicio, o una suspensión en la que el firmware lo cambie).
 - «Como en Steam» en el equipo.
 - Que sin juego el valor quede fijo al desenchufar (dev.195).
-- Todo lo nuevo de dev.196: historial, caducidad del juego, deshacer una escritura, perfil del sistema y (dev.197, sin instalar) subidas temporales.
+- Caducidad del juego, deshacer una escritura y reposición al cambiar el perfil del sistema.
 
 ## Limitaciones conocidas
 - **El juego lo detecta la interfaz de QAM Rail.** Si el plugin está apagado, en pausa (canal estable) o caído, a los 120 s se da el juego por cerrado.
