@@ -7,6 +7,7 @@ import { barsCss } from "../src/steamBars";
 import { menuCss } from "../src/steamMenu";
 import { homeCss } from "../src/steamHome";
 import { gameCss } from "../src/steamGame";
+import { edgeLook, switcherNoteCss } from "../src/switcherNote";
 import { tuneNote } from "../src/note";
 import { pagesCss } from "../src/steamPages";
 import { dialogCss, toastCss } from "../src/steamDialogs";
@@ -80,5 +81,13 @@ describe("Ajustes de Libreta", () => {
     expect(out).toContain("#a6e36b");
     expect(out).toContain('"Motiva Sans",sans-serif');
     expect(out).toContain("@font-face{font-family:qrHand;");
+  });
+});
+
+describe("Libreta en la capa de apps", () => {
+  it("el selector cuelga de su marca y la gota usa rotulador y tinta", () => {
+    expect(switcherNoteCss()).toContain("[data-qsw-note] [data-qsw-card]");
+    expect(edgeLook(true, "verde")).toEqual([[166, 227, 107], [42, 38, 33]]);
+    expect(edgeLook(false)).toEqual([]);
   });
 });

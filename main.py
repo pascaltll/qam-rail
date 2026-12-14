@@ -672,7 +672,7 @@ class Plugin:
         finally:
             self._edge_busy = False
 
-    async def pad_edges(self, on=None, table=None) -> dict:
+    async def pad_edges(self, on=None, table=None, look=None) -> dict:
         """Gestos de borde del táctil (apagados por defecto): «on» y «table» {borde: acción}. Devuelve el estado guardado."""
         cfg = dict(self._touch_file())
         ed = dict(cfg.get("edges") or {})
@@ -680,6 +680,11 @@ class Plugin:
             ed["on"] = bool(on)
         if isinstance(table, dict):
             ed["table"] = {k: v for k, v in table.items() if k in ("top", "bottom", "left", "right") and v in ("none", "qam", "keyboard", "switcher", "recents", "back", "home", "notifications")}
+        if isinstance(look, list):   # [color de la gota, color al confirmar]; lista vacía = el de siempre
+            ok = len(look) == 2 and all(isinstance(c, list) and len(c) == 3 and all(isinstance(v, int) and 0 <= v <= 255 for v in c) for c in look)
+            ed.pop("look", None)
+            if ok:
+                ed["look"] = look
         cfg["edges"] = ed
         try:
             with open(_path("touch-scroll.json"), "w", encoding="utf-8") as fh:

@@ -4,6 +4,9 @@ import { useCallback, useEffect, useRef, useState, type FC } from "react";
 
 import { createCloser } from "./kbModel";
 import { fxStyle } from "./fx";
+import { noteSkin, uiPrefs } from "./appearance";
+import { tuneNote } from "./note";
+import { switcherNoteCss } from "./switcherNote";
 import { createFooterHider } from "./kbFooter";
 import { createShield, effectiveOpacity, waitSettled } from "./kbShield";
 import { backToSteam, desktopFront, loadRunning, openDesktopApp, qamEvent, runningAppsCached } from "./qamDesktop";
@@ -18,7 +21,8 @@ const Card: FC<{ card: SwitcherCard; autoFocus: boolean; onPick: (c: SwitcherCar
   const tap = useTap(() => onPick(card));
   const [f, setF] = useState(false);
   return (
-    <Focusable data-qr="item" noFocusRing autoFocus={autoFocus} onActivate={tap} onClick={(e: unknown) => { (e as { stopPropagation?: () => void })?.stopPropagation?.(); tap(e); }}
+    <Focusable data-qr="item" noFocusRing autoFocus={autoFocus} onActivate={tap}
+      {...((card.current ? { "data-qsw-card": "1", "data-on": "1" } : f ? { "data-qsw-card": "1", "data-focus": "1" } : { "data-qsw-card": "1" }) as Record<string, unknown>)} onClick={(e: unknown) => { (e as { stopPropagation?: () => void })?.stopPropagation?.(); tap(e); }}
       onGamepadFocus={() => setF(true)} onGamepadBlur={() => setF(false)}
       style={{ width: 190, padding: "22px 12px 16px", borderRadius: 26, boxSizing: "border-box", display: "flex", flexDirection: "column", alignItems: "center", gap: 14,
         background: f || card.current ? "rgba(255,255,255,0.16)" : "rgba(255,255,255,0.08)", boxShadow: card.current ? `inset 0 0 0 2px ${COLORS.accent}` : "none", ...focusRing(f) }}>
@@ -90,9 +94,11 @@ export const SwitcherPage: FC = () => {
 
   if (stale) return <div />;
   const shownIn = !pre && !closing;
+  const note = noteSkin() && uiPrefs().apps !== false;
   return (
-    <div ref={hooked} onClick={() => closer.request()}
+    <div ref={hooked} onClick={() => closer.request()} {...((note ? { "data-qsw-note": "1" } : {}) as Record<string, unknown>)}
       style={{ position: "fixed", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", background: "transparent" }}>
+      {note && <style>{tuneNote(switcherNoteCss(), uiPrefs())}</style>}
       <Focusable onCancel={(e: CustomEvent) => { e.stopPropagation(); closer.request(); }} onCancelActionDescription="Cerrar" flow-children="row"
         style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", gap: 18, padding: 32, boxSizing: "border-box",
           background: shownIn ? "radial-gradient(ellipse at center, rgba(8,10,16,0.82), rgba(4,5,9,0.93))" : "rgba(0,0,0,0)", transition: lite ? "none" : `background ${OUT_MS}ms ease` }}>

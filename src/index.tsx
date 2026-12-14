@@ -5,6 +5,7 @@ import { bridgeDiag, rpc } from "./panelBridge";
 import { runningGame } from "./game";
 import { probeMusic, startMusicWatch } from "./music";
 import { startSteamBars } from "./steamBars";
+import { padEdges } from "./qamDesktop";
 import { startThemeEcoWatch, syncThemeEco } from "./themeEco";
 import { featureOn, featuresOff, onFeaturesChange } from "./calm";
 import { coloresInstalled } from "./colores";
@@ -121,7 +122,7 @@ export default definePlugin(() => {
     void sessionBegin(b);
     void restoreBoost(); // si Steam se cayo con el impulso del menu puesto
     stopGame = startGameWatch();
-    stopBars = startSteamBars();
+    stopBars = startSteamBars((look) => padEdges(null, null, look));
     syncBackground();
     offFeatures = onFeaturesChange(syncBackground);
     const off = featuresOff();

@@ -1,5 +1,9 @@
 # Cambios
 
+## dev.218
+- Libreta en la capa de apps: el selector táctil muestra cada app como una foto pegada con cinta y la «gota» del gesto de borde usa el color del rotulador (tinta al confirmar). Se apaga en Temas › «Selector de apps y gesto de borde». La gota, sin confirmar en el equipo.
+- Guía de estilo en `docs/estilo-libreta.md` y prueba que impide colores fuera de la paleta.
+
 ## dev.217
 - Libreta: Inicio propio con selector de juegos centrado (A juega o instala, X abre la ficha, cruceta o dedo para pasar, al final la biblioteca). Se activa en Temas › «Inicio propio»; apagado por defecto y, si falla, vuelve el de Steam. Sin confirmar con mando.
 

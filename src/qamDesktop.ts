@@ -33,7 +33,7 @@ export const padTouch = callable<[on?: boolean | null, full?: boolean | null, te
 
 /** Táctil de las apps de escritorio: «no» → «scroll» (dedo = rueda, dos dedos = zoom) → «completo» (toque, mantener y arrastrar propios). */
 export const touchLabel = (t: { on: boolean; full: boolean }): string => (!t.on ? "no" : t.full ? "completo" : "scroll");
-export const padEdges = callable<[on?: boolean | null, table?: Record<string, string> | null], { on: boolean; table: Record<string, string> }>("pad_edges");
+export const padEdges = callable<[on?: boolean | null, table?: Record<string, string> | null, look?: number[][] | null], { on: boolean; table: Record<string, string> }>("pad_edges");
 export const padMouse = callable<[on?: boolean | null], PadState>("pad_mouse");
 export const desktopKill = callable<[key: string], { ok: boolean; error?: string | null }>("desktop_kill");
 export interface DeskOpts { ok: boolean; browser?: "chromium" | "firefox" | "other" | null; scale: number; touch: boolean; fullscreen: boolean; native?: boolean }

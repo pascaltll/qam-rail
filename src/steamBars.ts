@@ -1,3 +1,4 @@
+import { edgeLook } from "./switcherNote";
 import { tuneNote } from "./note";
 // Estilo «Barras»: viste las dos franjas de Steam (estado arriba, instrucciones abajo) con los colores del panel.
 // Es solo una hoja de estilo en la ventana de Big Picture: al apagarlo o cerrar el plugin se quita y Steam queda igual.
@@ -79,6 +80,9 @@ function findClasses(): BarClasses {
 }
 
 /** Pone, actualiza o quita nuestra hoja en un documento de Steam. */
+let sentLook = "";
+/** Lo pone quien arranca (así este módulo no depende del puente con el backend). */
+let sendLook: ((look: number[][]) => unknown) | null = null;
 function sheet(doc: Document | null | undefined, id: string, raw: string): void {
   if (!doc) return;
   const css = noteSkin() ? tuneNote(raw, uiPrefs()) : raw;
@@ -105,11 +109,16 @@ function apply(): void {
   try { sheet(spDoc(), PAGES_ID, dressPages() ? pagesCss(homeClasses()) : ""); } catch { /* sin ventana todavía */ }
   try { sheet(spDoc(), DIALOGS_ID, dressDialogs() ? dialogCss(homeClasses()) : ""); } catch { /* sin ventana todavía */ }
   try { const t = toastDocument(); if (t) sheet(t, TOAST_ID, dressDialogs() ? toastCss(homeClasses()) : ""); } catch { /* sin avisos todavía */ }
+  // La «gota» del gesto de borde se pinta en la capa X: se le dicen los colores solo cuando cambian.
+  const look = edgeLook(noteSkin() && uiPrefs().apps !== false, uiPrefs().marker);
+  if (JSON.stringify(look) !== sentLook) { sentLook = JSON.stringify(look); void Promise.resolve(sendLook?.(look)).catch(() => { sentLook = ""; }); }
   try { const d = menuDocument(); sheet(d, MENU_ID, dressMenu() ? menuCss(menuClasses(d)) : ""); } catch { /* sin menú todavía */ }
 }
 
 /** Mantiene las franjas al día (cambio de tema o de estilo; Steam puede rehacer la ventana). */
-export function startSteamBars(): () => void {
+export function startSteamBars(edge?: (look: number[][]) => unknown): () => void {
+  sendLook = edge ?? null;
+  sentLook = "";
   apply();
   const off = subscribeAppearance(apply);
   const stop = tickEvery(apply, 5000, { name: "barras" });
