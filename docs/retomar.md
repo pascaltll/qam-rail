@@ -5,7 +5,7 @@ Estado a 14 de diciembre de 2026 (reloj de la Ally). Léelo primero; el detalle 
 ## Dónde quedó
 | Parte | Estado |
 |---|---|
-| Plugin dev en la Ally | `0.55.0-dev.197`, canal `dev` activo |
+| Plugin dev en la Ally | `0.55.0-dev.198`, canal `dev` activo; estilo «Barras» elegido para probar (Apariencia › Estilo) |
 | Plugin estable en la Ally | `0.54.4`, en pausa (no conoce el servicio de TDP) |
 | Servicio de TDP | `dev.197`, instalado y en marcha (`qam-tdp.service`) |
 | Control de TDP de Panel de Control | Apagado (lo lleva nuestro servicio) |
@@ -26,6 +26,12 @@ Estado a 14 de diciembre de 2026 (reloj de la Ally). Léelo primero; el detalle 
 4. Condiciones de prioridad 2 de `servicio-tdp.md`: otros gestores, fallos repetidos, devolver la potencia al quitar, descargas de Steam.
 5. Modo descargas y límite por temperatura.
 6. Fase 3: TDP automático por fps.
+
+### Estilo «Barras» (se elige en Apariencia, aparte de los colores)
+1. Hecho (dev.198): potencia, brillo y volumen.
+2. Selectores en píldora para FPS y modos.
+3. Mosaicos en Inicio.
+4. Tarjetas «Este juego» y «Sonando».
 
 ### Otras ideas pendientes
 - Mosaicos y demás ideas inspiradas en el tema Cromo: maqueta en `~/Games/QAM/maquetas/qam-rail-cromo/` (solo inspiración, sin copiar código; no todo cabe en 903×509).
