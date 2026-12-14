@@ -46,6 +46,7 @@ export function homeCss(c: HomeClasses): string {
   rule([c.recent?.RecentGamesHeaderLabel], (a) => `${ink(`${home} ${a}`)}\n${home} ${a}{opacity:1!important;width:fit-content;padding:0 8px;font-family:qrTitle,sans-serif!important;background:linear-gradient(transparent 40%,#ffd630 40%,#ffd630 90%,transparent 90%)}`);
   rule([c.marquee?.Content], (a) => ink(`${home} ${a}`));
   rule([c.events?.EventTime], (a) => ink(`${home} ${a}`));
+  rule([c.cover?.PortraitMessage], (a) => ink(`${home} ${a}`)); // «Last two weeks», bajo la carátula
   rule([c.tabs?.TabTitle], (a) => ink(`${both} ${a}`));
   rule([c.tabs?.TabCount], (a) => ink(`${both} ${a}`));
   rule([c.grid?.AppGridSectionLabel], (a) => ink(`${lib} ${a}`));
