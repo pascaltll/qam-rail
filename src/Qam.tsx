@@ -2,7 +2,7 @@ import { HELP } from "./help";
 import { Focusable, Navigation } from "@decky/ui";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type FC, type ReactNode } from "react";
 
-import { SIZE_ZOOM, appearanceVersion, outlineShadow, scheduleAppearanceRefresh, subscribeAppearance, surfaceStyle, themeFont, uiPrefs } from "./appearance";
+import { barSkin, SIZE_ZOOM, appearanceVersion, outlineShadow, scheduleAppearanceRefresh, subscribeAppearance, surfaceStyle, themeFont, uiPrefs } from "./appearance";
 
 import { activatePlugin, DECKY_TAB } from "./colores";
 import { findPlugin, hostablePlugins } from "./decky";
@@ -479,14 +479,14 @@ export const QamApp: FC<{ log: (m: string) => void; onNative: (tab?: number) => 
               kind={(t) => <GameKindCard gameKey={game.key} name={game.name} t={t} notify={notify} compact />}
               display={<QuickDisplay gameKey={game.key} notify={notify} onMore={() => { setSection("display"); window.setTimeout(() => focusBody(), 90); }} />}
               plugins={freqRow("Plugins para jugar")}
-              music={<MusicCard dock onlyActive onOpen={() => openMusic()} onAlbum={openMusic} />} />
+              music={<MusicCard dock compact onlyActive onOpen={() => openMusic()} onAlbum={openMusic} />} />
           ) : (
             <HomeNormal log={log} bright={brightCard} vol={volCard}
               kind={inGame && game ? <GameKindAuto gameKey={game.key} name={game.name} log={log} notify={notify} /> : undefined}
               toggles={<QuickToggles c={conn} night={{ on: night.on, toggle: night.toggle }} mute={{ on: vol === 0, toggle: toggleMute }} />}
               plugins={freqRow("Plugins frecuentes")}
               apps={<AppRow apps={apps.pinned.length ? apps.pinned : apps.more} notify={notify} onAll={() => { setAppsTab("apps"); setSection("apps"); }} after={onClose} />}
-              music={<MusicCard dock onOpen={() => openMusic()} onAlbum={openMusic} />} />
+              music={<MusicCard dock={!barSkin()} compact={barSkin()} onOpen={() => openMusic()} onAlbum={openMusic} />} />
           )}
           {mode === "game" && game && homeMode !== "pelicula" && <OpenAppsStrip notify={notify} after={onClose} />}
         </Fade>

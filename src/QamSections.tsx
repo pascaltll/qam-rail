@@ -31,7 +31,7 @@ import { DeskMenu } from "./QamDeskMenu";
 import { display } from "./display";
 import { loadPins, loadRunning, openDesktopApp, pinsCached, runningAppsCached, runningCached, type Pin } from "./qamDesktop";
 import { tickEvery } from "./ticker";
-import { CardDepth, COLORS, Chip, ICONS, ICONS2, Icon, Keep, Row, Segments, ToggleRow, XSlider, cardStyle, nestedRadius, labelCase, colorFor, focusRing, ctrlRadius, withAlpha } from "./ui";
+import { CardDepth, COLORS, Chip, ICONS, ICONS2, Icon, Keep, Row, Segments, ToggleRow, XSlider, cardStyle, nestedRadius, labelCase, SectionTag, colorFor, focusRing, ctrlRadius, withAlpha } from "./ui";
 
 export const small = { fontSize: 12, get color() { return COLORS.muted; }, lineHeight: "16px" };
 
@@ -131,14 +131,17 @@ export const GameCard: FC<{ name: string; appid: number; watts: number | null; d
     drawW === null ? null : `usa ${Math.round(drawW)} W`,
   ].filter(Boolean).join(" · ");
   return (
-    <div style={{ ...cardStyle, flexDirection: "row", alignItems: "center", gap: 10, padding: "8px 10px" }}>
-      <AlbumArt srcs={appArt(appid)} size={44} />
-      <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ fontSize: 14, fontWeight: 700, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{name}</div>
-        <div style={{ ...small, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{info}</div>
+    <>
+      <SectionTag>Este juego</SectionTag>
+      <div style={{ ...cardStyle, flexDirection: "row", alignItems: "center", gap: 10, padding: "8px 10px", borderRadius: ctrlRadius(32), flexShrink: 0 }}>
+        <div style={{ borderRadius: ctrlRadius(22), overflow: "hidden", display: "flex", flexShrink: 0 }}><AlbumArt srcs={appArt(appid)} size={44} /></div>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div style={{ fontSize: 14, fontWeight: 700, lineHeight: 1.2 }}>{name}</div>
+          <div style={small}>{info}</div>
+        </div>
+        <div style={{ flex: "0 0 84px" }}><Chip compact onClick={onAdjust}>Ajustar</Chip></div>
       </div>
-      <div style={{ flex: "0 0 84px" }}><Chip compact onClick={onAdjust}>Ajustar</Chip></div>
-    </div>
+    </>
   );
 };
 
@@ -151,7 +154,7 @@ const Mosaic: FC<{ icon: string; label: string; state: string; on: boolean; onTa
   return (
     <DialogButton data-qr="item" onClick={onTap} onGamepadFocus={() => setF(true)} onGamepadBlur={() => setF(false)}
       style={{
-        flex: 1, minWidth: 0, height: 62, padding: "7px 10px", borderRadius: ctrlRadius(16), display: "flex", flexDirection: "column", alignItems: "flex-start", justifyContent: "space-between", textAlign: "left",
+        flex: 1, minWidth: 0, height: 62, padding: "7px 14px", borderRadius: ctrlRadius(22), display: "flex", flexDirection: "column", alignItems: "flex-start", justifyContent: "space-between", textAlign: "left",
         background: on ? withAlpha(COLORS.accent, 0.22) : COLORS.card, color: COLORS.text, boxShadow: on ? `inset 0 0 0 1px ${withAlpha(COLORS.accent, 0.55)}` : "none", ...focusRing(f),
       }}>
       <Icon d={icon} size={18} color={on ? COLORS.accent : COLORS.muted} />
@@ -973,7 +976,7 @@ export const PluginIcons: FC<{ plugins: HostedPlugin[]; onOpen: (name: string) =
  * `dock`: sonando (o en pausa) se queda anclado abajo de Inicio mientras te desplazas (solo en Inicio).
  * `onlyActive`: sin musica no se muestra nada (Inicio con juego).
  */
-export const MusicCard: FC<{ onOpen: () => void; onAlbum?: (appid: number) => void; dock?: boolean; onlyActive?: boolean }> = ({ onOpen, onAlbum, dock = false, onlyActive = false }) => {
+export const MusicCard: FC<{ onOpen: () => void; onAlbum?: (appid: number) => void; dock?: boolean; onlyActive?: boolean; compact?: boolean }> = ({ onOpen, onAlbum, dock = false, onlyActive = false, compact = false }) => {
   const [, t] = useState(0);
   const dockRef = useRef<HTMLDivElement | null>(null);
   // Anclado: el contenedor que se desplaza deja hueco abajo para que lo enfocado no quede tapado por el reproductor.
@@ -1023,24 +1026,27 @@ export const MusicCard: FC<{ onOpen: () => void; onAlbum?: (appid: number) => vo
   }
   const playing = st.status === PLAYING;
   const dur = st.lengthMs / 1000;
-  // Estilo «Barras», en Inicio: «Sonando» en una fila (portada, pista y pausa); el resto, en la columna de música.
-  if (dock && barSkin()) {
+  // Estilo «Barras», en Inicio: «Sonando» en una cápsula dentro de la página (no flota ni tapa nada), con el nombre tal cual.
+  if ((dock || compact) && barSkin()) {
     const open = () => (onAlbum ? onAlbum(st.appid) : onOpen());
     const cover = albumById(st.appid);
     return (
-      <div ref={dockRef} data-qr-dock="1" style={{ ...cardStyle, gap: 0, padding: "8px 10px", position: "sticky", bottom: 0, zIndex: 4, ...dockSurface(lowPower()) }}>
-        <Row gap={10}>
-          <Focusable data-qr="item" noFocusRing aria-label="Abrir música" onActivate={open} onClick={open} onGamepadFocus={() => setF(true)} onGamepadBlur={() => setF(false)}
-            style={{ flex: 1, minWidth: 0, display: "flex", alignItems: "center", gap: 10, borderRadius: 10, ...focusRing(f) }}>
-            <AlbumArt srcs={cover ? albumArt(cover) : []} size={44} />
-            <div style={{ minWidth: 0, flexGrow: 1 }}>
-              <div style={{ fontSize: 13, fontWeight: 700, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{soundtrackName(st.appid)}</div>
-              <div style={{ ...small, whiteSpace: "nowrap" }}>{playing ? "Sonando" : "En pausa"} · pista {st.track + 1}</div>
-            </div>
-          </Focusable>
-          <PlayerBtn icon={playing ? ICONS2.pause : ICONS2.play} big label={playing ? "Pausa" : "Reproducir"} onTap={() => music.toggle()} />
-        </Row>
-      </div>
+      <>
+        <SectionTag>Sonando</SectionTag>
+        <div style={{ ...cardStyle, gap: 0, padding: "8px 10px", borderRadius: ctrlRadius(32), flexShrink: 0 }}>
+          <Row gap={10}>
+            <Focusable data-qr="item" noFocusRing aria-label="Abrir música" onActivate={open} onClick={open} onGamepadFocus={() => setF(true)} onGamepadBlur={() => setF(false)}
+              style={{ flex: 1, minWidth: 0, display: "flex", alignItems: "center", gap: 10, borderRadius: ctrlRadius(22), ...focusRing(f) }}>
+              <div style={{ borderRadius: ctrlRadius(22), overflow: "hidden", display: "flex", flexShrink: 0 }}><AlbumArt srcs={cover ? albumArt(cover) : []} size={44} /></div>
+              <div style={{ minWidth: 0, flexGrow: 1 }}>
+                <div style={{ fontSize: 13, fontWeight: 700, lineHeight: 1.2 }}>{soundtrackName(st.appid)}</div>
+                <div style={small}>{playing ? "Sonando" : "En pausa"} · pista {st.track + 1}</div>
+              </div>
+            </Focusable>
+            <PlayerBtn icon={playing ? ICONS2.pause : ICONS2.play} big label={playing ? "Pausa" : "Reproducir"} onTap={() => music.toggle()} />
+          </Row>
+        </div>
+      </>
     );
   }
   const mmss = (x: number) => `${Math.floor(x / 60)}:${String(Math.floor(x % 60)).padStart(2, "0")}`;

@@ -4,7 +4,7 @@ import { barSkin } from "./appearance";
 import type { RunningGame } from "./game";
 import { PowerCard } from "./QamTdp";
 import { lowPower, useTdp, type UseTdp } from "./tdpControl";
-import { COLORS, Deferred, Icon } from "./ui";
+import { COLORS, Deferred, Icon, SectionTag } from "./ui";
 
 const small = { fontSize: 12, get color() { return COLORS.muted; } };
 const fmt = (n: number) => (Math.round(n * 10) / 10).toString().replace(".", ",");
@@ -35,7 +35,7 @@ export const HomeNormal: FC<{
   return (
     <>
       {/* Estilo «Barras»: lo de un toque arriba (mosaicos y barras); la potencia debajo. */}
-      {barSkin() && <>{toggles}{bright}{vol}</>}
+      {barSkin() && <>{toggles}<SectionTag>Ajustes</SectionTag>{bright}{vol}</>}
       <PowerCard t={t} variant="compact" />
       {/* Una barra por fila: con el mando Izquierda/Derecha cambian el valor, así que la vecina de la misma fila no se alcanzaba. */}
       {!barSkin() && <>{bright}{vol}{toggles}</>}
@@ -59,7 +59,7 @@ export const HomeGame: FC<{
   const t = useTdp(log, { liveMs: 3000 });
   return (
     <>
-      {barSkin() && card ? <>{card(t)}{bright}{vol}</> : (
+      {barSkin() && card ? <>{card(t)}{music}<SectionTag>Ajustes</SectionTag>{bright}{vol}</> : (
       <div style={{ display: "flex", alignItems: "center", gap: 10, height: 34 }}>
         <div style={{ width: 34, height: 34, borderRadius: 12, background: COLORS.blue, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
           <Icon d="M6 12h4M8 10v4M15 11h.01M18 13h.01M7 6h10a4 4 0 0 1 4 4v4a4 4 0 0 1-4 4h-1l-2-2h-4l-2 2H7a4 4 0 0 1-4-4v-4a4 4 0 0 1 4-4z" size={19} color="#fff" />
@@ -77,7 +77,7 @@ export const HomeGame: FC<{
         {display}
         {plugins}
       </Deferred>
-      {music}
+      {!(barSkin() && card) && music}
     </>
   );
 };

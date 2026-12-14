@@ -48,7 +48,7 @@ export const PowerBar: FC<{
   };
   if (label !== undefined) { // estilo «Barras»
     return (
-      <Focusable data-qr="item" data-qr-h="1" noFocusRing {...pad} style={{ borderRadius: ctrlRadius(16), ...focusRing(focused) }}>
+      <Focusable data-qr="item" data-qr-h="1" noFocusRing {...pad} style={{ borderRadius: ctrlRadius(23), ...focusRing(focused) }}>
         <div {...drag} style={drag.style}>
           <BarFace icon={ICONS.bolt} label={label} value={`${Math.round(value)} W`} pct={p} bg={COLORS.track}>
             {band && <div style={{ position: "absolute", bottom: 0, height: 4, background: COLORS.ok, left: `${pct(band.floor, min, max)}%`, width: `${Math.max(2, pct(band.ceil, min, max) - pct(band.floor, min, max))}%` }} />}
@@ -129,7 +129,7 @@ const PowerCardInner: FC<{ t: UseTdp; variant?: "full" | "compact"; showDraw?: b
   const bar = barSkin();
 
   return (
-    <div style={{ ...cardStyle, gap: 8 }}>
+    <div style={bar ? { display: "flex", flexDirection: "column", gap: 8 } : { ...cardStyle, gap: 8 }}>
       {!bar && <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
         <Icon d={ICONS.bolt} size={16} color={COLORS.muted} />
         <span style={{ ...small, fontSize: 13, flexGrow: 1 }}>{title}</span>

@@ -129,20 +129,26 @@ export function useDrag(min: number, max: number, step: number, onChange: (v: nu
 }
 
 /**
- * Estilo «Barras»: la barra entera es el control, con icono, nombre y valor dentro. El relleno es el acento
- * translúcido (el texto se lee igual en temas claros y oscuros) y un filo de acento marca el valor exacto.
- * `children` son marcas sobre la pista (consumo real, zona sugerida).
+ * Estilo «Barras» (cápsula serena): la barra entera es el control, con icono, nombre y valor dentro. Forma de cápsula
+ * como el raíl; el relleno es un velo suave del acento con un tirador fino (no pisa el texto). `children` son marcas.
  */
 export const BarFace: FC<{ icon: string; label: string; value: string; pct: number; bg: string; children?: ReactNode }> = ({ icon, label, value, pct, bg, children }) => (
-  <div style={{ position: "relative", height: 46, borderRadius: ctrlRadius(16), overflow: "hidden", background: bg }}>
-    <div style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: `${pct}%`, background: withAlpha(COLORS.accent, 0.32), borderRight: `3px solid ${COLORS.accent}`, boxSizing: "border-box" }} />
+  <div style={{ position: "relative", height: 46, borderRadius: ctrlRadius(23), overflow: "hidden", background: bg }}>
+    <div style={{ position: "absolute", left: 4, top: 4, bottom: 4, width: `max(16px, calc(${pct}% - 8px))`, borderRadius: Math.max(4, ctrlRadius(23) - 4), background: withAlpha(COLORS.accent, 0.18) }}>
+      <div style={{ position: "absolute", right: 3, top: 9, bottom: 9, width: 4, borderRadius: 2, background: COLORS.accent }} />
+    </div>
     {children}
-    <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", gap: 10, padding: "0 14px", pointerEvents: "none" }}>
+    <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", gap: 10, padding: "0 18px", pointerEvents: "none" }}>
       <Icon d={icon} size={18} color={COLORS.text} />
       <span style={{ flexGrow: 1, fontSize: 13, fontWeight: 600, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{label}</span>
       <span style={{ fontSize: 17, fontWeight: 700 }}>{value}</span>
     </div>
   </div>
+);
+
+/** Rótulo de grupo del estilo «Barras»: pequeño, en el acento (el mismo del subrayado del título). */
+export const SectionTag: FC<{ children: ReactNode }> = ({ children }) => (
+  <div style={{ color: COLORS.accent, fontSize: 11, fontWeight: 800, letterSpacing: ".14em", textTransform: "uppercase", margin: "3px 8px -3px" }}>{children}</div>
 );
 
 /** Deslizador propio: izquierda/derecha del mando cambian el valor en `step`; con el dedo se arrastra sobre la pista. */
@@ -170,7 +176,7 @@ export const XSlider: FC<{
     <Focusable
       data-qr="item"
       data-qr-h="1"
-      style={bar ? { borderRadius: ctrlRadius(16), flexShrink: 0, ...focusRing(focused) } : { ...base, ...focusRing(focused) }}
+      style={bar ? { borderRadius: ctrlRadius(23), flexShrink: 0, ...focusRing(focused) } : { ...base, ...focusRing(focused) }}
       noFocusRing
       onActivate={noActivate}
       onGamepadFocus={() => setFocused(true)}

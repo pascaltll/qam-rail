@@ -1,5 +1,8 @@
 # Cambios
 
+## dev.203
+- Estilo «Barras», cápsula serena: formas redondeadas como el raíl, rellenos suaves con tirador fino, potencia sin caja alrededor, rótulos en el acento y «Sonando» dentro de la página (ya no tapa controles). Los nombres se muestran completos. «Clásico» no cambia.
+
 ## dev.202
 - Estilo «Barras»: con un juego abierto, Inicio empieza por la tarjeta «Este juego» (carátula, límite de FPS, vatios y «Ajustar»); «Sonando» pasa a una fila con portada, pista y pausa. «Clásico» no cambia. Sin revisar en la Ally.
 
