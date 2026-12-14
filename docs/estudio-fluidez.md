@@ -12,6 +12,12 @@
 Anota peor parón, causa probable, uso y reloj de la gráfica, vatios y si está enchufada. `scripts/tirones.py tabla` resume.
 Misma escena del juego en todas las condiciones.
 
+## Dos formas de medir (los FPS se ponen solos y al acabar vuelve el tuyo)
+- **Controlada:** `estudio --limites 60,40,30 --veces 8`. Quieto en una escena exigente unos 6 min; los menús se abren solos.
+- **Jugando:** `vigilar --limites 60,40,30 --bloque 4 --minutos 24`. Juegas y abres el menú con el botón; el límite cambia cada bloque.
+
+La potencia no se cambia sola: con el TDP de Panel de Control apagado no se aplicaría de forma fiable; se anotan los vatios medidos.
+
 ## Fase 1 · Condiciones
 | Etiqueta | Límite FPS | Potencia |
 |---|---|---|

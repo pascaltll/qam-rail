@@ -297,12 +297,47 @@ def resumen(res):
               f" · gráfica {statistics.mean(gpu) if gpu else 0:.0f}% · causas {causas}")
 
 
-def vigilar(pag, sis, minutos, registro):
+# ---------------- límite de FPS de Steam (el mismo ajuste que escribe el panel; comprobado: cambia la carga de la gráfica) ----------------
+def limite_leer(pag):
+    return pag.js("['gamescope_app_target_framerate','gamescope_disable_framelimit'].map(n=>settingsStore.GetClientSetting(n)[0])")
+
+
+def limite_poner(pag, meta, sin_limite=False):
+    pag.js(f"(()=>{{settingsStore.GetClientSetting('gamescope_app_target_framerate')[1]({int(meta)});"
+           f"settingsStore.GetClientSetting('gamescope_disable_framelimit')[1]({'true' if sin_limite else 'false'});return true}})()")
+
+
+def turnos(lista, pasadas):
+    """Pura: alterna las condiciones (ida y vuelta) para que un cambio de escena no caiga siempre en la misma."""
+    return [v for i in range(pasadas) for v in (lista if i % 2 == 0 else lista[::-1])]
+
+
+def estudio_fps(pag, sis, lista, veces, registro):
+    original = limite_leer(pag)
+    try:
+        for fps in turnos(lista, 2):
+            limite_poner(pag, fps)
+            time.sleep(5)
+            estudio(pag, sis, f"fps{fps}", max(1, veces // 2), registro)
+    finally:
+        limite_poner(pag, original[0], original[1])
+        print("límite de FPS devuelto a", limite_leer(pag))
+
+
+def vigilar(pag, sis, minutos, registro, lista=(), bloque=3):
     fin = time.time() + minutos * 60
+    original = limite_leer(pag) if lista else None
+    cambio, turno = 0.0, 0
     pag.js(OBSERVAR)
     n = 0
     try:
         while time.time() < fin:
+            if lista and time.time() >= cambio:
+                fps = lista[turno % len(lista)]
+                turno, cambio = turno + 1, time.time() + bloque * 60
+                limite_poner(pag, fps)
+                registro.write(json.dumps({"bloque": fps, "ini": time.time() * 1000}) + "\n")
+                registro.flush()
             time.sleep(2)
             r = pag.js(RECOGER)
             if r is None:
@@ -314,6 +349,8 @@ def vigilar(pag, sis, minutos, registro):
                 registro.flush()
     finally:
         pag.js(PARAR)
+        if original:
+            limite_poner(pag, original[0], original[1])
     return n
 
 
@@ -322,13 +359,16 @@ def main():
     ap.add_argument("modo", choices=("comparar", "vigilar", "estudio", "tabla"))
     ap.add_argument("--veces", type=int, default=6)
     ap.add_argument("--etiqueta", default="", help="estudio: nombre de la condición, p. ej. fps40-15w")
+    ap.add_argument("--limites", default="", help="estudio y vigilar: límites de FPS que se ponen solos, p. ej. 60,40,30 (al acabar vuelve el tuyo)")
+    ap.add_argument("--bloque", type=float, default=3, help="vigilar con --limites: minutos por límite")
     ap.add_argument("--fps", type=int, default=0, help="además, limitar a N FPS al abrir (con xprop no se notó efecto)")
     ap.add_argument("--minutos", type=float, default=10)
     a = ap.parse_args()
     if a.modo == "tabla":
         return tabla()
-    if a.modo == "estudio" and not a.etiqueta:
-        ap.error("estudio necesita --etiqueta")
+    limites = [int(x) for x in a.limites.split(",") if x.strip()]
+    if a.modo == "estudio" and not (a.etiqueta or limites):
+        ap.error("estudio necesita --etiqueta o --limites")
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))  # que los «finally» devuelvan el límite de FPS
     os.makedirs(SALIDA, exist_ok=True)
     marca = time.strftime("%Y%m%d-%H%M%S")
@@ -345,12 +385,15 @@ def main():
     elif a.modo == "estudio":
         ruta = f"{SALIDA}/estudio.jsonl"
         with open(ruta, "a") as f:
-            estudio(pag, sis, a.etiqueta, a.veces, f)
+            if limites:
+                estudio_fps(pag, sis, limites, a.veces, f)
+            else:
+                estudio(pag, sis, a.etiqueta, a.veces, f)
         tabla()
     else:
         ruta = f"{SALIDA}/{marca}-vigilar.jsonl"
         with open(ruta, "w") as f:
-            print("parones anotados:", vigilar(pag, sis, a.minutos, f))
+            print("parones anotados:", vigilar(pag, sis, a.minutos, f, limites, a.bloque))
     sis.vivo = False
     print("registro:", ruta)
 

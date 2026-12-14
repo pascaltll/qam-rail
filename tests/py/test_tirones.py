@@ -3,7 +3,7 @@ import os
 import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", "scripts"))
-from tirones import clasificar, filas_resumen  # noqa: E402
+from tirones import clasificar, filas_resumen, turnos  # noqa: E402
 
 P = {"ini": 1000, "dur": 100}
 
@@ -28,4 +28,5 @@ assert causa(muestras=[m(9999999)]).startswith("sin lecturas")
 filas = [{"etiqueta": "a", "menu": "m", "peor": p, "gpu": 50} for p in (0, 60, 120, 900)]
 r = filas_resumen(filas)[0]
 assert (r["n"], r["mediana"], r["max"], r["pct_100"], r["gpu"], r["watts"]) == (4, 90, 900, 50, 50, None)
+assert turnos([60, 40, 30], 2) == [60, 40, 30, 30, 40, 60]
 print("OK")
