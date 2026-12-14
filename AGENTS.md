@@ -23,6 +23,7 @@ Para retomar: `docs/retomar.md`. Antes de tocar interfaz o temas: `docs/estilo-l
 - **Capa X (apps de escritorio, menús, teclado grande sobre la app): `python3 scripts/capax.py`** (compuesto: gamescope + interfaz de Steam; `--lista`, `--ventana`, `--steam`, `--gamescope`; ver `docs/capa-x.md`). `captura.py` solo ve la capa CEF.
 - Un solo comando para reunir todo: `bash ~/homebrew/plugins/qam-rail-dev/informe.sh` → `~/qam-informe.txt`.
 - **Tirones de la interfaz:** `python3 scripts/tirones.py comparar` (abre menús solo) o `vigilar --minutos 30` (solo lee). Cruza cada parón con script, maquetado, gráfica, memoria y CPU; registros en `~/qam-tirones/`.
+- **Benchmark propio:** `python3 scripts/carga.py rampa` (satura gráfica, memoria y CPU por escalones; `fija --nivel N` para medir menús encima; `--prueba` sin pantalla). Se para a 95 °C.
 - CPU por página de la interfaz de Steam (CEF, puerto 8080): `python3 ~/homebrew/plugins/qam-rail-dev/steam-cpu.py 10`.
 - X: pantalla `:0` (XWayland de gamescope). Steam depura por CEF en `127.0.0.1:8080`. **Las apps de escritorio (navegadores) viven en la capa X, no en CEF: `bp_nav.py` y `captura.py` no las ven. Antes de probar un navegador lee `docs/capa-x.md`.**
 
