@@ -25,7 +25,8 @@ export const PIECES = {
   play: ["PlayButtonContainer", "PlayButton"],
   body: ["Body", "ScrollToTopButton"],
   section: ["AppDetailsSectionContainer", "BodyGutter"],
-  settings: ["PagedSettingsDialog", "PagedSettingsDialog_PageListColumn"],
+  // Hay dos módulos de ajustes; el que se ve en la consola es el que trae «ScaledChildren».
+  settings: ["PagedSettingsDialog", "PagedSettingsDialog_PageListColumn", "ScaledChildren"],
   field: ["Field", "FieldLabel"],
   dropdown: ["DropDownControlButton"],
   downloads: ["DownloadsPage", "RemoteClientDownloadsSelector"],
