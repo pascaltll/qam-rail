@@ -17,7 +17,7 @@ export function barsCss(c: BarClasses, panel: string): string {
   if (c.footer && c.legend) {
     const f = sel(c.footer), l = sel(c.legend);
     out.push(`${f}{background:transparent!important;backdrop-filter:none!important}`,
-      `${f} > ${l}{margin:2px 8px 4px!important;width:auto!important;height:36px!important;box-sizing:border-box;padding:0 8px!important;align-items:center!important;border-radius:18px;background:${panel};box-shadow:inset 0 0 0 1px rgba(255,255,255,.07)}`);
+      `${f} > ${l}{margin:2px 8px 4px!important;width:auto!important;height:36px!important;box-sizing:border-box;padding:0!important;align-items:center!important;border-radius:18px;background:${panel};box-shadow:inset 0 0 0 1px rgba(255,255,255,.07)}`);
   }
   if (c.header) {
     // El primer hijo es el hueco de la izquierda: la cápsula va solo detrás de los iconos de estado.
