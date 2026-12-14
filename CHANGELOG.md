@@ -1,5 +1,12 @@
 # Cambios
 
+## dev.223
+Repaso de «Libreta» pantalla por pantalla.
+- El bloque de estado de arriba tiene el mismo alto, papel y esquinas que la franja de botones.
+- El dato bajo las carátulas (tamaño al ordenar) se leía blanco sobre crema: ahora es una etiqueta en tinta.
+- La marca azul de la sección elegida (Ajustes y menú izquierdo) se quita o pasa al morado del panel.
+- Con un juego abierto, tras recargar, el tema no se ponía hasta abrir el panel: el arranque exigía una ventana de Steam con foco; ahora vale la principal (sin confirmar con un juego).
+
 ## dev.222
 - Con un juego abierto, «Inicio» va por secciones plegadas (Potencia, Brillo y volumen, Pantalla, Sonando, Plugins), una abierta a la vez; lo plegado no se monta. Cabe sin desplazarse. Se apaga en Temas › «Con juego, Inicio por secciones».
 

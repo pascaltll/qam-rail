@@ -29,7 +29,7 @@ export function pagesCss(c: HomeClasses): string {
     if (s.PagedSettingsDialog_PageListColumn) out.push(`${set} ${sel(s.PagedSettingsDialog_PageListColumn)}{background:#efe8d6!important;border-right:2px solid rgba(196,68,68,.55)}`);
     if (s.PagedSettingsDialog_PageListItem) {
       const i = `${set} ${sel(s.PagedSettingsDialog_PageListItem)}`;
-      out.push(`${i}{background:transparent!important}`, `${i}.Active,${i}[aria-selected="true"],${i}.gpfocus{background:#ffd630!important}`);
+      out.push(`${i}{background:transparent!important;border-left-color:transparent!important}`, `${i}.Active,${i}[aria-selected="true"],${i}.gpfocus{background:#ffd630!important}`);
     }
     if (c.field?.Field) {
       const f = `${set} ${sel(c.field.Field)}`;

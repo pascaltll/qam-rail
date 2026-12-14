@@ -83,7 +83,9 @@ function noteBars(c: BarClasses): string[] {
   if (c.header) {
     const g = `${sel(c.header)} > :not(:first-child):not(:last-child)`;
     out.push(`${g}{color:${INK}!important;font-family:qrHand,sans-serif!important}`, `${g} svg{color:${INK}!important;fill:${INK}}`,
-      `${sel(c.header)} > :not(:first-child)::before{border-radius:0!important;left:-1px!important;right:-1px!important}`);
+      `${sel(c.header)} > :not(:first-child)::before{top:6px!important;bottom:6px!important;border-radius:0!important;left:-1px!important;right:-1px!important;background-image:radial-gradient(#cdc3ac 1px,transparent 1.3px)!important;background-size:14px 14px!important}`,
+      `${sel(c.header)} > :nth-child(2)::before{border-radius:4px 0 0 4px!important;left:-6px!important}`,
+      `${sel(c.header)} > :last-child::before{border-radius:0 4px 4px 0!important;right:2px!important}`);
   }
   return out;
 }

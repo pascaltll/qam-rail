@@ -7,7 +7,7 @@ import titleFont from "../assets/Kalam-Bold.ttf";
 import { INK, PAPER } from "./note";
 
 export const MENU_ID = "qam-rail-menu";
-export interface MenuClasses { Menu?: string; Item?: string; ItemOuter?: string; Active?: string }
+export interface MenuClasses { Menu?: string; Item?: string; ItemOuter?: string; Active?: string; ActiveDot?: string }
 
 const sel = (c: string) => c.trim().split(/\s+/).map((x) => `.${x}`).join("");
 
@@ -27,6 +27,8 @@ export function menuCss(c: MenuClasses): string {
   ];
   // La página en la que estás: subrayado a pluma, en el morado del panel.
   if (c.Active) out.push(`${i}${sel(c.Active)}{box-shadow:inset 0 -3px 0 #6a3fd6!important}`);
+  // La marca de la página actual, en el morado del panel en vez del azul de Steam.
+  if (c.ActiveDot) out.push(`${m} ${sel(c.ActiveDot)}{background:#6a3fd6!important}`);
   return out.join("\n");
 }
 
@@ -39,7 +41,7 @@ export function menuClasses(doc: Document | null): MenuClasses {
   try {
     const m = findClassModule((x: Mod) => !!(x.ItemOuter && x.ItemIcon && x.ActiveDot && x.Menu)
       && doc.getElementsByClassName(String(x.Menu).split(" ")[0]).length > 0) as Mod | undefined;
-    classes = m ? { Menu: m.Menu, Item: m.Item, ItemOuter: m.ItemOuter, Active: m.Active } : {};
+    classes = m ? { Menu: m.Menu, Item: m.Item, ItemOuter: m.ItemOuter, Active: m.Active, ActiveDot: m.ActiveDot } : {};
   } catch { classes = {}; }
   return classes;
 }

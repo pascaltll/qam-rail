@@ -69,6 +69,8 @@ export function homeCss(c: HomeClasses): string {
   // Cabecera: crema más oscuro, pestaña elegida con rotulador y LB/RB en tinta.
   rule([c.header?.Header], (a) => `${inLib} ${a}::before{background:#efe8d6!important;backdrop-filter:none!important}${inLib} ${a} input,${inLib} ${a} input::placeholder{color:#6c6458!important;font-family:qrHand,sans-serif!important}${both} ${a} svg{color:${INK}}`);
   rule([c.tabs?.TabHeaderRowWrapper], (a) => `${inLib} ${a}::before{background:#efe8d6!important;backdrop-filter:none!important;box-shadow:0 2px 0 rgba(42,38,33,.55)}\n${inLib} ${a} img:not([src*="color_button"]){filter:invert(1) grayscale(1)}\n${inLib} ${a} [role="tab"][aria-selected="true"]{background:linear-gradient(transparent 20%,#ffd630 20%,#ffd630 82%,transparent 82%)!important}`);
+  // El dato bajo la carátula al ordenar (tamaño, horas…): etiqueta de papel con tinta.
+  rule([c.cover?.LibraryItemBoxSubscript], (a) => `${ink(`${lib} ${a}`)}\n${lib} ${a}{background:#efe8d6!important}`);
   // La carátula elegida, con trazo de tinta.
   rule([c.cover?.LibraryItemBox], (a) => `${both} ${a}.gpfocus,${both} ${a}.gpfocuswithin{outline:3px solid ${INK}!important;outline-offset:3px}`);
   return out.join("\n");

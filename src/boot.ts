@@ -24,7 +24,7 @@ export function missingForReady(w: Any): string[] {
   if (typeof (w.settingsStore as Any | undefined)?.GetClientSetting !== "function") miss.push("ajustes");
   const ui = w.SteamUIStore as Any | undefined;
   let win: unknown = null;
-  try { win = (ui?.GetFocusedWindowInstance as (() => unknown) | undefined)?.call(ui) ?? null; } catch { win = null; }
+  try { win = (ui?.GetFocusedWindowInstance as (() => unknown) | undefined)?.call(ui) ?? (ui?.WindowStore as Any | undefined)?.GamepadUIMainWindowInstance ?? null; } catch { win = null; }
   if (!win) miss.push("ventana");
   const doc = (w.document as Document | undefined);
   if (doc && doc.readyState !== "complete") miss.push("documento");

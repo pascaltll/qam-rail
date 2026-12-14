@@ -16,6 +16,8 @@ describe("arranque de Steam", () => {
       SteamUIStore: { GetFocusedWindowInstance: () => ({}) },
     };
     expect(missingForReady(w)).toEqual([]);
+    // Con un juego delante ninguna ventana de Steam tiene el foco: basta la principal.
+    expect(missingForReady({ ...w, SteamUIStore: { GetFocusedWindowInstance: () => null, WindowStore: { GamepadUIMainWindowInstance: {} } } })).toEqual([]);
     expect(missingForReady({ ...w, friendStore: { currentUserSteamID: { GetAccountID: () => 0 } } })).toEqual(["usuario"]);
   });
 });
