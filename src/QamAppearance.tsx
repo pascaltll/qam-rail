@@ -118,6 +118,7 @@ export const AppearanceCard: FC = () => {
           <Label>Rotulador</Label>
           <Dots colors={(Object.keys(MARKERS) as Array<keyof typeof MARKERS>).map((m) => ({ key: m, c: MARKERS[m][0], on: (u.marker ?? "amarillo") === m, tap: () => setUiPrefs({ marker: m }) }))} />
           <ToggleRow label="Letra a mano" on={u.hand !== false} onToggle={() => setUiPrefs({ hand: u.hand === false })} />
+          <ToggleRow label="Inicio propio" note="selector de juegos centrado; sustituye al Inicio de Steam" on={u.selector === true} onToggle={() => setUiPrefs({ selector: u.selector !== true })} />
         </Card>
       )}
 

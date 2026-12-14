@@ -27,6 +27,7 @@ import { situation } from "./situation";
 import { addEventListener, definePlugin, removeEventListener, routerHook, toaster } from "@decky/api";
 import { BigKeyboardPage } from "./BigKeyboardPage";
 import { SwitcherPage } from "./SwitcherPage";
+import { HomeSwitch } from "./Selector";
 import { SWITCHER_ROUTE, installSwitcherHook, toggleSwitcher } from "./switcher";
 import { BIG_KEYBOARD_ROUTE, closeBigKeyboard, installKbHook, openBigKeyboard, toggleBigKeyboard } from "./bigKeyboard";
 import { Navigation, staticClasses } from "@decky/ui";
@@ -66,6 +67,7 @@ export default definePlugin(() => {
   const onSwitcher = (): void => { toggleSwitcher(); };   // gesto de borde «ver apps» (lo avisa el backend)
   let swListening = false;
   let swRoute = false;
+  let homePatch: unknown = null;
   let unhookSw: () => void = () => undefined;
   // Prueba de transiciones (dev.84): el backend pide abrir/cerrar el QAM de Steam y el teclado grande, y mide lo que tarda.
   const onTrans = (what: string): void => {
@@ -87,6 +89,10 @@ export default definePlugin(() => {
     try { addEventListener("qam_kb", onKbCombo); kbListening = true; } catch { /* sin eventos: queda el chip «Teclado» */ }
     try { unhookSw = installSwitcherHook(); } catch { /* sin gancho: solo falta la prueba por CDP */ }
     try { addEventListener("qam_switcher", onSwitcher); swListening = true; } catch { /* sin eventos: no hay cambiador por gesto */ }
+    // Inicio propio (apagado por defecto): envuelve el Inicio de Steam y decide cuál se ve.
+    try {
+      homePatch = routerHook.addPatch("/library/home", (route: any) => ({ ...route, children: <HomeSwitch>{route.children}</HomeSwitch> }));
+    } catch { /* sin parche: se queda el Inicio de Steam */ }
     try { routerHook.addRoute(SWITCHER_ROUTE, SwitcherPage, { exact: true }); swRoute = true; } catch { /* sin ruta: no hay cambiador */ }
     try { addEventListener("qam_trans", onTrans); transListening = true; } catch { /* sin eventos: no hay prueba de transiciones */ }
     try { unhookKb = installKbHook(); } catch { /* sin gancho: solo falta la prueba por CDP */ }
@@ -249,6 +255,7 @@ export default definePlugin(() => {
     content: <Content />,
     icon: <FaThLarge />,
     onDismount() {
+      if (homePatch) { try { routerHook.removePatch("/library/home", homePatch as never); } catch { /* nada */ } }
       stopLink();
       if (swListening) { try { removeEventListener("qam_switcher", onSwitcher); } catch { /* nada */ } }
       try { unhookSw(); } catch { /* nada */ }

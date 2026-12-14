@@ -1,5 +1,8 @@
 # Cambios
 
+## dev.217
+- Libreta: Inicio propio con selector de juegos centrado (A juega o instala, X abre la ficha, cruceta o dedo para pasar, al final la biblioteca). Se activa en Temas › «Inicio propio»; apagado por defecto y, si falla, vuelve el de Steam. Sin confirmar con mando.
+
 ## dev.216
 - Sección propia «Temas» en la barra: estilo, qué vestir de Steam y, en Libreta, papel (puntos, rayas, liso), color del rotulador y letra a mano. «Apariencia» sale de «Más».
 
