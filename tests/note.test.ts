@@ -6,6 +6,7 @@ import { noteCss } from "../src/note";
 import { barsCss } from "../src/steamBars";
 import { menuCss } from "../src/steamMenu";
 import { homeCss } from "../src/steamHome";
+import { gameCss } from "../src/steamGame";
 
 describe("estilo Libreta", () => {
   it("la hoja del panel solo toca el panel con data-note", () => {
@@ -36,4 +37,13 @@ describe("Inicio y biblioteca en Libreta", () => {
     expect(css).toContain("body:has(.rs,.lib) .gp{");
   });
   it("sin las dos pantallas no toca nada", () => { expect(homeCss({ home: { RecentSection: "rs" } })).toBe(""); });
+});
+
+describe("ficha del juego en Libreta", () => {
+  it("cuelga de la ficha y respeta el botón de jugar", () => {
+    const css = gameCss({ details: { AppDetailsRoot: "adr" }, play: { PlayButtonContainer: "pb" }, body: { Body: "bd" } });
+    for (const l of css.split("\n").filter((x) => !x.startsWith("@"))) expect(l).toContain(".adr");
+    expect(css).toContain(":not(.pb *)");
+    expect(gameCss({})).toBe("");
+  });
 });

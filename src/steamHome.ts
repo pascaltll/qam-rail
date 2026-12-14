@@ -20,6 +20,11 @@ export const PIECES = {
   cover: ["LibraryItemBox", "Portrait"],
   slide: ["TransitionGroup", "ContentWrapper"],
   header: ["Header", "DashboardBar"],
+  details: ["AppDetailsRoot", "AppDetailsContent"],
+  playbar: ["PlayBar", "StickyHeader"],
+  play: ["PlayButtonContainer", "PlayButton"],
+  body: ["Body", "ScrollToTopButton"],
+  section: ["AppDetailsSectionContainer", "BodyGutter"],
 } as const;
 export type HomeClasses = Partial<Record<keyof typeof PIECES, Record<string, string>>>;
 
@@ -61,7 +66,7 @@ export function homeCss(c: HomeClasses): string {
 
 let classes: HomeClasses | null = null;
 export function homeClasses(): HomeClasses {
-  if (classes?.home && classes.library) return classes;
+  if (classes?.home && classes.library && classes.details) return classes;
   const found: HomeClasses = {};
   for (const [name, keys] of Object.entries(PIECES)) {
     try {

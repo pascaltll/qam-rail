@@ -1,5 +1,8 @@
 # Cambios
 
+## dev.213
+- Libreta: la ficha del juego en papel bajo la imagen; «Jugar» conserva su verde. Se apaga en Apariencia › «Vestir la ficha del juego».
+
 ## dev.212
 - Libreta: Inicio y biblioteca en papel y tinta, con LB/RB legibles, letra a mano y trazo en la carátula elegida. Se apaga en Apariencia › «Vestir Inicio y biblioteca».
 
