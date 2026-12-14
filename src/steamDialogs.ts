@@ -24,8 +24,9 @@ export function dialogCss(c: HomeClasses): string {
   const box = sel(c.context?.BasicContextMenuContainer);
   if (box) {
     const m = `.BasicUIContextMenu ${box}`;
-    out.push(`${m}{${card};overflow:hidden}`, `${m} *:not(img){${ink}}`,
-      `${m} .contextMenuItem{background:transparent!important}`,
+    // Sin tarjeta en el contenedor (es más alto que la lista): el papel va en cada opción.
+    out.push(`${m}{background:transparent!important;box-shadow:none!important}`, `${m} *:not(img){${ink}}`,
+      `${m} .contextMenuItem{background:${PAPER}!important;box-shadow:none!important;border-left:2px solid ${INK};border-right:2px solid ${INK}}`,
       `${m} .contextMenuItem.gpfocus{background:#ffd630!important}`);
   }
   return out.join("\n");
