@@ -135,7 +135,7 @@ if(prev&&!oculto&&t-prev>%d&&T.parones.length<500)T.parones.push({ini:prev,dur:t
 oculto=bp.visibilityState!=='visible';prev=t;w.requestAnimationFrame(tick)};w.requestAnimationFrame(tick);
 for(const win of [w,window]){try{const o=new win.PerformanceObserver(l=>{for(const e of l.getEntries()){if(T.loafs.length>=500)return;
 T.loafs.push({ini:e.startTime+Date.now()-win.performance.now(),dur:e.duration,estilo:e.styleAndLayoutStart?e.startTime+e.duration-e.styleAndLayoutStart:0,
-scripts:(e.scripts||[]).map(s=>({quien:[s.invoker,s.sourceFunctionName,(s.sourceURL||'').split('?')[0].split('/').slice(-2).join('/')].filter(Boolean).join(' '),ms:s.duration}))})}});
+scripts:(e.scripts||[]).map(s=>({quien:[s.invoker,s.sourceFunctionName,((u)=>{const m=/plugins\\/([^\\/]+)\\//.exec(u);return m?'plugin '+decodeURIComponent(m[1]):u.split('?')[0].split('/').slice(-2).join('/')})(s.sourceURL||'')].filter(Boolean).join(' '),ms:s.duration}))})}});
 o.observe({type:'long-animation-frame'});T.obs.push(o)}catch(e){}}
 T.parar=()=>{T.vivo=false;T.obs.forEach(o=>o.disconnect());bp.removeEventListener('visibilitychange',vis)};return true})()""" % (DOC, PARON_MS)
 RECOGER = "(()=>{const T=window.__tir;return T?{parones:T.parones.splice(0),loafs:T.loafs.slice()}:null})()"
