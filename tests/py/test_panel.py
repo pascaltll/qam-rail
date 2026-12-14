@@ -33,4 +33,7 @@ assert [(x["version"], x["kb"]) for x in h] == [("dev.1", 20), ("dev.2", 30)]
 assert version_en(150, h) == "dev.1" and version_en(50, h) == "" and version_en(999, h) == "dev.2"
 t = tiempos(h, [(150, "panel", 10), (160, "panel", 30), (10, "panel", 999)], [{**p, "version": "dev.2"}, {**p, "version": "dev.1", "minutos": 4}])
 assert t[0]["versiones"] == {"dev.1": {"panel": 20}} and t[1]["versiones"] == {"dev.2": {"abrir panel": 550}}
+v = lambda n: {**p, "version": n}
+assert avance([{**antes, "version": "dev.1"}, {**v("dev.1"), "id": "c"}])["acciones"][0]["estado"] == "variación"
+assert avance([{**antes, "version": "dev.1"}, {**v("dev.2"), "id": "c"}])["acciones"][0]["estado"] == "mejora"
 print("ok")

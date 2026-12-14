@@ -62,10 +62,13 @@ def avance(pasadas):
         return {"actual": None, "referencia": None, "acciones": []}
     ult = pasadas[-1]
     ref = next((p for p in reversed(pasadas[:-1]) if comparable(p, ult)), None)
+    # Con el mismo código, una diferencia es ruido de la medida, no un avance.
+    mismo = bool(ref) and ref.get("version") not in (None, "?") and ref.get("version") == ult.get("version")
     out = []
     for nombre, v in sorted(ult["acciones"].items(), key=lambda x: -x[1]["mediana"]):
         antes = ref["acciones"].get(nombre, {}).get("mediana") if ref else None
-        out.append({"nombre": nombre, **v, "antes": antes, "estado": estado(antes, v["mediana"])})
+        e = estado(antes, v["mediana"])
+        out.append({"nombre": nombre, **v, "antes": antes, "estado": "variación" if mismo and e in ("mejora", "empeora") else e})
     return {"actual": ult["id"], "referencia": ref["id"] if ref else None, "acciones": out}
 
 

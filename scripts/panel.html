@@ -89,9 +89,9 @@ if(U){const mem=U.salud.memoria_mb||[0,0],arb=U.salud.arboles||[0,0];
  if(U.avisos.length)$("avisos").innerHTML=`<div class="tarjeta" style="margin-top:12px"><ul>${U.avisos.map(x=>`<li class="mal">${esc(x)}</li>`).join("")}</ul></div>`}
 
 // parones: punto = mediana, raya hasta el peor, aro = la pasada comparable anterior
-const marca={mejora:["▼ mejora","bien"],empeora:["▲ empeora","mal"],igual:["= igual",""],"sin referencia":["· sin comparar",""]};
+const marca={mejora:["▼ mejora","bien"],empeora:["▲ empeora","mal"],igual:["= igual",""],"sin referencia":["· sin comparar",""],"variación":["≈ variación",""]};
 const ref=P.find(p=>p.id===A.referencia);
-$("contra").textContent=ref?`Comparada con ${ref.version} (${ref.cuando}).`:"Aún no hay otra pasada con las mismas condiciones para comparar: esta queda como punto de partida.";
+$("contra").textContent=ref?`Comparada con ${ref.version} (${ref.cuando}).`+(U&&ref.version===U.version?" Es el mismo código: las diferencias son variación de la medida, no avances.":""):"Aún no hay otra pasada con las mismas condiciones para comparar: esta queda como punto de partida.";
 $("ley-par").innerHTML=`<span><i style="background:var(--serie)"></i>mediana</span><span>— hasta el peor</span>${ref?'<span><i style="border:2px solid var(--suave)"></i>antes</span>':""}<span>┆ meta ${D.meta_ms} ms</span>`;
 if(A.acciones.length){const W=940,iz=170,de=170,h=28,H=A.acciones.length*h+30,max=Math.ceil(Math.max(...A.acciones.map(a=>Math.max(a.peor,a.antes||0)))/200)*200,x=v=>iz+v/max*(W-iz-de);
  let s=`<svg viewBox="0 0 ${W} ${H}" style="min-width:620px" role="img" aria-label="Parones por acción">`;
