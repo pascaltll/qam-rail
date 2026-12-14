@@ -217,8 +217,8 @@ def estudio(pag, sis, etiqueta, veces, registro):
             time.sleep(2)
 
 
-def tabla():
-    filas = [json.loads(linea) for linea in _leer(f"{SALIDA}/estudio.jsonl").splitlines() if linea.strip()]
+def tabla(ruta=None):
+    filas = [json.loads(linea) for linea in _leer(ruta or f"{SALIDA}/estudio.jsonl").splitlines() if linea.strip()]
     print(f"{'condición':16} {'menú':16} {'n':>3} {'mediana':>8} {'p90':>6} {'máx':>6} {'>100ms':>7} {'gpu%':>5} {'MHz':>5} {'W':>4}")
     for f in filas_resumen(filas):
         print(f"{f['etiqueta'][:16]:16} {f['menu']:16} {f['n']:3} {f['mediana']:8} {f['p90']:6} {f['max']:6} {f['pct_100']:6}% {f['gpu'] or '-':>5} {f['mhz'] or '-':>5} {f['watts'] or '-':>4}")

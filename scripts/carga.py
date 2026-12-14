@@ -43,7 +43,7 @@ def conclusiones(res):
     for fase in dict.fromkeys(r["fase"] for r in res):
         g = [r for r in res if r["fase"] == fase]
         caida = next((r for r in g if r["fps"] < OBJETIVO_FPS * 0.95), None)
-        que = {"gráfica": "nivel", "memoria": "mem", "cpu+gráfica": "cpu"}[fase]
+        que = {"fija": "nivel", "gráfica": "nivel", "memoria": "mem", "cpu+gráfica": "cpu"}[fase]
         out.append(f"{fase}: baja de {OBJETIVO_FPS} FPS con {que}={caida[que]} ({caida['fps']} FPS)" if caida else f"{fase}: aguanta {OBJETIVO_FPS} FPS en todos los escalones")
     tope = max((r.get("mhz", 0) for r in res), default=0)
     recorte = [r for r in res if r.get("gpu", 0) >= 95 and r.get("mhz", tope) < 0.85 * tope]
@@ -210,7 +210,7 @@ def escalon(escena, sensores, e, calentar, procesos):
                 lecturas.append(s)
         if ahora - inicio >= calentar:
             ms.append(dura)
-        if dura > 500 and len(ms) > 3:
+        if dura > (5000 if e["fase"] == "fija" else 500) and len(ms) > 3:
             motivo = "un fotograma tardó más de medio segundo"
         if escena.salir():
             motivo = "cerrado por la persona"
@@ -260,7 +260,7 @@ def main():
         except Exception as e:  # sin Steam: se mide con el límite que haya
             print("no se pudo quitar el límite de FPS:", e)
     if a.modo == "fija":
-        pasos = [{"fase": "gráfica", "nivel": a.nivel, "mem": a.memoria, "cpu": 0, "segundos": a.minutos * 60}]
+        pasos = [{"fase": "fija", "nivel": a.nivel, "mem": a.memoria, "cpu": 0, "segundos": a.minutos * 60}]
     else:
         pasos = plan(1 if a.prueba else a.segundos)
         if a.prueba:
