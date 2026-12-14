@@ -20,7 +20,7 @@ export function menuCss(c: MenuClasses): string {
     `${m}{border-radius:0 6px 6px 0!important;background-color:${PAPER}!important;background-image:linear-gradient(90deg,transparent 30px,rgba(196,68,68,.55) 30px,rgba(196,68,68,.55) 32px,transparent 32px),radial-gradient(circle at 15px 28px,#2b2e32 5.5px,transparent 6.5px)!important;background-size:100% 100%,32px 56px!important;background-repeat:no-repeat,repeat-y!important}`,
     `${m} ${sel(c.ItemOuter)}{border-bottom:1px solid #b9cbe0}`,
     `${i}{padding-left:44px!important;background:transparent!important;color:${INK}!important}`,
-    `${i} *{color:${INK}!important;font-family:qrHand,sans-serif!important;letter-spacing:0!important;text-transform:none!important}`,
+    `${i} *{color:${INK}!important;font-family:qrHand,sans-serif!important;letter-spacing:0!important;text-transform:none!important;line-height:1.4!important}`,
     // Donde está el mando: rotulador amarillo y letra de título.
     `${i}.gpfocus,${i}:focus,${i}:hover{background:linear-gradient(transparent 18%,#ffd630 18%,#ffd630 84%,transparent 84%)!important}`,
     `${i}.gpfocus *,${i}:focus *{font-family:qrTitle,qrHand,sans-serif!important}`,
