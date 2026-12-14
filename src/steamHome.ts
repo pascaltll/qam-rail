@@ -33,6 +33,7 @@ export const PIECES = {
   downloads: ["DownloadsPage", "RemoteClientDownloadsSelector"],
   context: ["BasicContextMenuContainer"],
   toast: ["GamepadToastPopup"],
+  glass: ["BackgroundGlass", "DrawBackground"],
   news: ["PartnerEventMediumImage_Container", "PartnerEventMediumImage_Title"],
 } as const;
 export type HomeClasses = Partial<Record<keyof typeof PIECES, Record<string, string>>>;

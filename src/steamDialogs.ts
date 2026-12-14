@@ -6,6 +6,7 @@ import type { HomeClasses } from "./steamHome";
 
 export const DIALOGS_ID = "qam-rail-dialogos";
 export const TOAST_ID = "qam-rail-avisos";
+export const VEIL_ID = "qam-rail-velo";
 const sel = (c?: string) => (c ? c.trim().split(/\s+/).map((x) => `.${x}`).join("") : "");
 const fonts = [`@font-face{font-family:qrHand;src:url("${handFont}")}`, `@font-face{font-family:qrTitle;src:url("${titleFont}")}`];
 const ink = `color:${INK}!important;-webkit-text-fill-color:${INK}!important;text-shadow:none!important;font-family:qrHand,sans-serif!important`;
@@ -30,6 +31,12 @@ export function dialogCss(c: HomeClasses): string {
       `${m} .contextMenuItem.gpfocus{background:#ffd630!important}`);
   }
   return out.join("\n");
+}
+
+/** Velo de tinta detrás de menús y ventanas: color plano y sin el desenfoque de Steam. Puro (probado). */
+export function veilCss(c: HomeClasses): string {
+  const targets = [".ModalOverlayContent.ModalOverlayBackground", sel(c.glass?.BackgroundGlass)].filter(Boolean);
+  return `${targets.join(",")}{background:rgba(42,38,33,.9)!important;backdrop-filter:none!important}`;
 }
 
 /** Avisos (su propia ventana). Puro (probado). */

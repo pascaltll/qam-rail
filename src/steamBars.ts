@@ -8,7 +8,7 @@ import { findClassModule, findSP } from "@decky/ui";
 import handFont from "../assets/PatrickHand-Regular.ttf";
 import { INK } from "./note";
 import { GAME_ID, gameCss } from "./steamGame";
-import { DIALOGS_ID, TOAST_ID, dialogCss, toastCss, toastDocument } from "./steamDialogs";
+import { DIALOGS_ID, TOAST_ID, VEIL_ID, veilCss, dialogCss, toastCss, toastDocument } from "./steamDialogs";
 import { PAGES_ID, pagesCss } from "./steamPages";
 import { HOME_ID, homeClasses, homeCss } from "./steamHome";
 import { MENU_ID, menuClasses, menuCss, menuDocument } from "./steamMenu";
@@ -112,6 +112,7 @@ function apply(): void {
   // La «gota» del gesto de borde se pinta en la capa X: se le dicen los colores solo cuando cambian.
   const look = edgeLook(noteSkin() && uiPrefs().apps !== false, uiPrefs().marker);
   if (JSON.stringify(look) !== sentLook) { sentLook = JSON.stringify(look); void Promise.resolve(sendLook?.(look)).catch(() => { sentLook = ""; }); }
+  try { sheet(spDoc(), VEIL_ID, noteSkin() && uiPrefs().veil !== false ? veilCss(homeClasses()) : ""); } catch { /* sin ventana todavía */ }
   try { const d = menuDocument(); sheet(d, MENU_ID, dressMenu() ? menuCss(menuClasses(d)) : ""); } catch { /* sin menú todavía */ }
 }
 
@@ -125,6 +126,6 @@ export function startSteamBars(edge?: (look: number[][]) => unknown): () => void
   return () => {
     off();
     stop();
-    try { sheet(spDoc(), BARS_ID, ""); sheet(spDoc(), HOME_ID, ""); sheet(spDoc(), GAME_ID, ""); sheet(spDoc(), PAGES_ID, ""); sheet(spDoc(), DIALOGS_ID, ""); sheet(toastDocument(), TOAST_ID, ""); sheet(menuDocument(), MENU_ID, ""); } catch { /* nada */ }
+    try { sheet(spDoc(), BARS_ID, ""); sheet(spDoc(), HOME_ID, ""); sheet(spDoc(), GAME_ID, ""); sheet(spDoc(), PAGES_ID, ""); sheet(spDoc(), DIALOGS_ID, ""); sheet(spDoc(), VEIL_ID, ""); sheet(toastDocument(), TOAST_ID, ""); sheet(menuDocument(), MENU_ID, ""); } catch { /* nada */ }
   };
 }

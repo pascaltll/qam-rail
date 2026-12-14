@@ -10,7 +10,7 @@ import { gameCss } from "../src/steamGame";
 import { edgeLook, switcherNoteCss } from "../src/switcherNote";
 import { tuneNote } from "../src/note";
 import { pagesCss } from "../src/steamPages";
-import { dialogCss, toastCss } from "../src/steamDialogs";
+import { dialogCss, toastCss, veilCss } from "../src/steamDialogs";
 
 describe("estilo Libreta", () => {
   it("la hoja del panel solo toca el panel con data-note", () => {
@@ -89,5 +89,14 @@ describe("Libreta en la capa de apps", () => {
     expect(switcherNoteCss()).toContain("[data-qsw-note] [data-qsw-card]");
     expect(edgeLook(true, "verde")).toEqual([[166, 227, 107], [42, 38, 33]]);
     expect(edgeLook(false)).toEqual([]);
+  });
+});
+
+describe("velo de tinta", () => {
+  it("color plano sin desenfoque, en menús y ventanas", () => {
+    const css = veilCss({ glass: { BackgroundGlass: "bg1" } });
+    expect(css).toContain(".bg1");
+    expect(css).toContain("backdrop-filter:none");
+    expect(veilCss({})).toContain("ModalOverlayBackground");
   });
 });

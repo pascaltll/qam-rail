@@ -39,6 +39,8 @@ No entran colores nuevos sin añadirlos aquí (lo comprueba `tests/estilo.test.t
 - **Separadores:** el raíl son pestañas de cuaderno.
 - **Sombras** negras suaves para despegar el papel del fondo. Sin degradados de color ni brillos.
 
+- **Detrás de menús y ventanas:** velo de tinta `rgba(42,38,33,.9)`, plano, sin desenfoque.
+
 ## Imágenes del juego
 Las carátulas y la imagen grande se ven tal cual: no se tiñen ni se redibujan. El papel empieza donde acaban. El texto verde de «Jugar» y los glifos de colores del mando se respetan.
 

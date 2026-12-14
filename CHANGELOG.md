@@ -1,5 +1,8 @@
 # Cambios
 
+## dev.219
+- Libreta: detrás del menú de Steam, del panel y de los diálogos, un velo de tinta plano en lugar del negro con desenfoque de Steam (8 px en el menú, 3 px en las ventanas). Se apaga en Temas › «Velo de tinta detrás de los menús».
+
 ## dev.218
 - Libreta en la capa de apps: el selector táctil muestra cada app como una foto pegada con cinta y la «gota» del gesto de borde usa el color del rotulador (tinta al confirmar). Se apaga en Temas › «Selector de apps y gesto de borde». La gota, sin confirmar en el equipo.
 - Guía de estilo en `docs/estilo-libreta.md` y prueba que impide colores fuera de la paleta.
