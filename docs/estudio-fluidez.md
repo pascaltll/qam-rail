@@ -18,6 +18,16 @@ Aperturas con parón > 100 ms (peor típico):
 
 40 FPS es el mejor punto medido; bajar a 30 no mejora. Una sola tanda: repetir antes de fijarlo como norma.
 
+## Resultado 2 · animación del menú izquierdo (Metro, 8 aperturas por celda)
+| Animación | 40 FPS: típico / >100 ms | 60 FPS: típico / >100 ms |
+|---|---|---|
+| actual | 70 ms / 0 % | 110 ms / 62 % |
+| ninguna | 76 ms / 0 % | 107 ms / 75 % |
+| solo deslizar | 78 ms / 25 % | 106 ms / 62 % |
+| lenta (0,55 s) | 79 ms / 38 % | 118 ms / 88 % |
+
+Ninguna variante mejora a la de Steam; la lenta empeora. No se cambia la animación: manda la carga de la gráfica.
+
 ## Cómo se mide
 `scripts/tirones.py estudio --etiqueta <condición> --veces 8` (unos 2 min): 8 aperturas de cada menú, intercaladas.
 Anota peor parón, causa probable, uso y reloj de la gráfica, vatios y si está enchufada. `scripts/tirones.py tabla` resume.
