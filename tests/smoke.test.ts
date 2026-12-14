@@ -53,6 +53,7 @@ const extra: Record<string, unknown> = {
 };
 
 import { QamApp } from "../src/Qam";
+import { setUiPrefs } from "../src/appearance";
 import { setRunningAppReader } from "../src/game";
 import { setPerfStoreReader, type PerfStore } from "../src/steamPerf";
 import { resetTdpCache } from "../src/tdpControl";
@@ -108,6 +109,7 @@ beforeEach(() => {
     { appid: 3000000001, display_name: "MiniTube", app_type: 1073741824, gameid: "g1" },
     { appid: 3000000002, display_name: "Recomp Hub", app_type: 1073741824, gameid: "g2" },
   ] } };
+  setUiPrefs({ foldGame: false }); // estas pruebas describen el Inicio desplegado; las secciones se prueban aparte
 });
 afterEach(() => { vi.useRealTimers(); host.remove(); setRunningAppReader(null); setPerfStoreReader(null); delete (window as unknown as Record<string, unknown>).collectionStore; });
 
@@ -141,6 +143,17 @@ describe("QamApp (humo)", () => {
     expect(t).toContain("VRR");
     expect(t).toContain("Color: Nativo");
     expect(t).not.toContain("Banda sonora de Steam");
+    act(() => root.unmount());
+  });
+
+  it("modo juego por secciones: solo filas; lo plegado no se monta", async () => {
+    setUiPrefs({ foldGame: true });
+    running = { appid: 730, display_name: "CS2" };
+    panel = state({ appid: "730" });
+    const root = await mount();
+    const t = host.textContent ?? "";
+    for (const fila of ["CS2", "Potencia", "Brillo y volumen", "Pantalla"]) expect(t).toContain(fila);
+    for (const oculto of ["Zona sugerida", "Tipo de juego", "VRR"]) expect(t).not.toContain(oculto);
     act(() => root.unmount());
   });
 
@@ -539,7 +552,6 @@ describe("QamApp (humo)", () => {
     expect(shown()).toContain("Al pulsar");
     await click(byText("Grande"));
     expect(uiPrefs().size).toBe("grande");
-    const { setUiPrefs } = await import("../src/appearance");
     await act(async () => setUiPrefs({ size: "normal" }));
     await act(async () => setAppearanceMode(before));
     await click(byText("Redondas"));

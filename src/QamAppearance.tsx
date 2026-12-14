@@ -189,6 +189,7 @@ export const AppearanceCard: FC = () => {
         </Row>
       </Card>
 
+      <ToggleRow label="Con juego, Inicio por secciones" note="filas que se abren de una en una" on={u.foldGame !== false} onToggle={() => setUiPrefs({ foldGame: u.foldGame === false })} />
       <Fold label="Avanzado" hint="animación, tema de Panel" keep="apariencia-avanzado">
       <Card title="Animación">
         <Label>Al pulsar</Label>

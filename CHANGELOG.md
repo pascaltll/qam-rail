@@ -1,5 +1,8 @@
 # Cambios
 
+## dev.222
+- Con un juego abierto, «Inicio» va por secciones plegadas (Potencia, Brillo y volumen, Pantalla, Sonando, Plugins), una abierta a la vez; lo plegado no se monta. Cabe sin desplazarse. Se apaga en Temas › «Con juego, Inicio por secciones».
+
 ## dev.221
 - Con un juego abierto el panel llega arriba y la franja de botones tapaba el título «Inicio»: ahora va a la izquierda del panel, en dos filas.
 

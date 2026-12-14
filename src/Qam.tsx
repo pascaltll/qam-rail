@@ -489,11 +489,12 @@ export const QamApp: FC<{ log: (m: string) => void; onNative: (tab?: number) => 
           {!inGame && <HomeModeBar active={homeMode} game={false} onPick={pickHomeMode} />}
           {mode === "game" && game && homeMode !== "pelicula" ? (
             <HomeGame log={log} game={game} bright={brightCard} vol={volCard}
+              folded={uiPrefs().foldGame !== false} levels={`${brightCard ? `${Math.round(bright * 100)} % · ` : ""}${Math.round(vol * 100)} %`}
               card={(t) => <GameCard name={game.name} appid={game.liveAppid} watts={t.view?.watts ?? null} drawW={t.drawW} onAdjust={() => { setSection("energy"); window.setTimeout(() => focusBody(), 90); }} />}
               kind={(t) => <GameKindCard gameKey={game.key} name={game.name} t={t} notify={notify} compact />}
               display={<QuickDisplay gameKey={game.key} notify={notify} onMore={() => { setSection("display"); window.setTimeout(() => focusBody(), 90); }} />}
               plugins={freqRow("Plugins para jugar")}
-              music={<MusicCard dock compact onlyActive onOpen={() => openMusic()} onAlbum={openMusic} />} />
+              music={<MusicCard dock={uiPrefs().foldGame === false} compact onlyActive onOpen={() => openMusic()} onAlbum={openMusic} />} />
           ) : (
             <HomeNormal log={log} bright={brightCard} vol={volCard}
               kind={inGame && game ? <GameKindAuto gameKey={game.key} name={game.name} log={log} notify={notify} /> : undefined}
