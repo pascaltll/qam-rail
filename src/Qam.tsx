@@ -91,6 +91,7 @@ export const QamApp: FC<{ log: (m: string) => void; onNative: (tab?: number) => 
   const [appOpt, setAppOpt] = useState<string | null>(null);
   const [bright, setBright] = useState(0.5);
   const [vol, setVol] = useState(0.5);
+  const beforeMute = useRef(0.5);
   const [toast, setToast] = useState("");
   const [bench, setBench] = useState(false);
   const visited = useRef<SectionId[]>([]);
@@ -436,6 +437,12 @@ export const QamApp: FC<{ log: (m: string) => void; onNative: (tab?: number) => 
     <XSlider label="Brillo" icon={ICONS.sun} value={bright * 100} min={0} max={100} step={5} suffix="%"
       onChange={(v) => { echoUntil.current = Date.now() + 400; setBright(v / 100); sendBright(v / 100); }} />
   );
+  // «Silencio»: baja a 0 y al quitarlo vuelve al volumen de antes.
+  const toggleMute = () => {
+    const next = vol > 0 ? 0 : beforeMute.current;
+    if (vol > 0) beforeMute.current = vol;
+    setVol(next); sendVol(next);
+  };
   const volCard = (
     <XSlider label="Volumen" icon={ICONS.volume} value={vol * 100} min={0} max={100} step={5} suffix="%"
       onChange={(v) => { setVol(v / 100); sendVol(v / 100); }} />
@@ -475,7 +482,7 @@ export const QamApp: FC<{ log: (m: string) => void; onNative: (tab?: number) => 
           ) : (
             <HomeNormal log={log} bright={brightCard} vol={volCard}
               kind={inGame && game ? <GameKindAuto gameKey={game.key} name={game.name} log={log} notify={notify} /> : undefined}
-              toggles={<QuickToggles c={conn} night={{ on: night.on, toggle: night.toggle }} />}
+              toggles={<QuickToggles c={conn} night={{ on: night.on, toggle: night.toggle }} mute={{ on: vol === 0, toggle: toggleMute }} />}
               plugins={freqRow("Plugins frecuentes")}
               apps={<AppRow apps={apps.pinned.length ? apps.pinned : apps.more} notify={notify} onAll={() => { setAppsTab("apps"); setSection("apps"); }} after={onClose} />}
               music={<MusicCard dock onOpen={() => openMusic()} onAlbum={openMusic} />} />

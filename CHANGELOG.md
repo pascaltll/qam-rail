@@ -1,5 +1,8 @@
 # Cambios
 
+## dev.200
+- Estilo «Barras»: Inicio con mosaicos (Wi‑Fi, Bluetooth, No molestar, Avión, Noche y Silencio) arriba, seguidos de brillo, volumen y potencia. «Clásico» no cambia.
+
 ## dev.199
 - Estilo «Barras»: selectores en píldora para FPS, situación (Escritorio/Multimedia/TV), presets de potencia y Manual/Descargas. «Clásico» no cambia.
 

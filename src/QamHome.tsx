@@ -1,5 +1,6 @@
 import { useEffect, useState, type FC, type ReactNode } from "react";
 
+import { barSkin } from "./appearance";
 import type { RunningGame } from "./game";
 import { PowerCard } from "./QamTdp";
 import { lowPower, useTdp, type UseTdp } from "./tdpControl";
@@ -33,11 +34,11 @@ export const HomeNormal: FC<{
   const t = useTdp(log);
   return (
     <>
+      {/* Estilo «Barras»: lo de un toque arriba (mosaicos y barras); la potencia debajo. */}
+      {barSkin() && <>{toggles}{bright}{vol}</>}
       <PowerCard t={t} variant="compact" />
       {/* Una barra por fila: con el mando Izquierda/Derecha cambian el valor, así que la vecina de la misma fila no se alcanzaba. */}
-      {bright}
-      {vol}
-      {toggles}
+      {!barSkin() && <>{bright}{vol}{toggles}</>}
       {/* Segundo tiempo: plugins y apps se montan tras el primer fotograma. */}
       <Deferred id="home-normal-rest">
         {kind}

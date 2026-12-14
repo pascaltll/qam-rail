@@ -31,7 +31,7 @@ import { DeskMenu } from "./QamDeskMenu";
 import { display } from "./display";
 import { loadPins, loadRunning, openDesktopApp, pinsCached, runningAppsCached, runningCached, type Pin } from "./qamDesktop";
 import { tickEvery } from "./ticker";
-import { CardDepth, COLORS, Chip, ICONS, ICONS2, Icon, Keep, Row, Segments, ToggleRow, XSlider, cardStyle, nestedRadius, labelCase, colorFor, focusRing, ctrlRadius } from "./ui";
+import { CardDepth, COLORS, Chip, ICONS, ICONS2, Icon, Keep, Row, Segments, ToggleRow, XSlider, cardStyle, nestedRadius, labelCase, colorFor, focusRing, ctrlRadius, withAlpha } from "./ui";
 
 export const small = { fontSize: 12, get color() { return COLORS.muted; }, lineHeight: "16px" };
 
@@ -123,7 +123,44 @@ export const Shortcut: FC<{ label: string; hint?: string; onOpen: () => void; ic
 };
 
 // ---------------- Conexiones ----------------
-export const QuickToggles: FC<{ c: Conn; night?: { on: boolean; toggle: () => void } | null; full?: boolean }> = ({ c, night, full }) => (
+/** Mosaico del estilo «Barras»: icono, nombre y estado; encendido = velo y aro de acento (sobrio, sin bloque macizo). */
+const Mosaic: FC<{ icon: string; label: string; state: string; on: boolean; onTap: () => void }> = ({ icon, label, state, on, onTap }) => {
+  const [f, setF] = useState(false);
+  return (
+    <DialogButton data-qr="item" onClick={onTap} onGamepadFocus={() => setF(true)} onGamepadBlur={() => setF(false)}
+      style={{
+        flex: 1, minWidth: 0, height: 62, padding: "7px 10px", borderRadius: ctrlRadius(16), display: "flex", flexDirection: "column", alignItems: "flex-start", justifyContent: "space-between", textAlign: "left",
+        background: on ? withAlpha(COLORS.accent, 0.22) : COLORS.card, color: COLORS.text, boxShadow: on ? `inset 0 0 0 1px ${withAlpha(COLORS.accent, 0.55)}` : "none", ...focusRing(f),
+      }}>
+      <Icon d={icon} size={18} color={on ? COLORS.accent : COLORS.muted} />
+      <span style={{ display: "flex", alignItems: "baseline", gap: 5, maxWidth: "100%", minWidth: 0, lineHeight: 1.2 }}>
+        <span style={{ fontSize: 11, fontWeight: 700, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", minWidth: 0 }}>{label}</span>
+      </span>
+      <span style={{ fontSize: 10, color: COLORS.muted, lineHeight: 1 }}>{state}</span>
+    </DialogButton>
+  );
+};
+
+type Switch = { on: boolean; toggle: () => void };
+export const QuickToggles: FC<{ c: Conn; night?: Switch | null; mute?: Switch; full?: boolean }> = ({ c, night, mute, full }) => {
+  if (barSkin() && !full) {
+    const yes = (v: boolean) => (v ? "Sí" : "No");
+    return (
+      <>
+        <Row gap={8}>
+          <Mosaic icon={ICONS2.wifi} label="Wi‑Fi" on={c.wifi && !c.plane} state={yes(c.wifi && !c.plane)} onTap={() => c.setWifi(!c.wifi)} />
+          <Mosaic icon={ICONS.bluetooth} label="Bluetooth" on={c.bt} state={yes(c.bt)} onTap={() => c.setBt(!c.bt)} />
+          <Mosaic icon={ICONS2.moon} label="No molestar" on={c.dnd} state={yes(c.dnd)} onTap={() => c.setDnd(!c.dnd)} />
+        </Row>
+        <Row gap={8}>
+          <Mosaic icon={ICONS2.plane} label="Avión" on={c.plane} state={yes(c.plane)} onTap={() => c.setPlane(!c.plane)} />
+          {night && <Mosaic icon={ICONS.sun} label="Noche" on={night.on} state={yes(night.on)} onTap={night.toggle} />}
+          {mute && <Mosaic icon={ICONS.volume} label="Silencio" on={mute.on} state={yes(mute.on)} onTap={mute.toggle} />}
+        </Row>
+      </>
+    );
+  }
+  return (
   <Row gap={8}>
     <Tile icon={ICONS2.wifi} label="Wi‑Fi" on={c.wifi && !c.plane} onTap={() => c.setWifi(!c.wifi)} />
     <Tile icon={ICONS.bluetooth} label="Bluetooth" on={c.bt} onTap={() => c.setBt(!c.bt)} />
@@ -131,7 +168,8 @@ export const QuickToggles: FC<{ c: Conn; night?: { on: boolean; toggle: () => vo
     {full ? <Tile icon={ICONS2.plane} label="Avión" on={c.plane} onTap={() => c.setPlane(!c.plane)} />
       : night && <Tile icon={ICONS.sun} label="Noche" on={night.on} onTap={night.toggle} />}
   </Row>
-);
+  );
+};
 
 // ---------------- Modo noche (compartido entre Inicio y Pantalla) ----------------
 export function useNight(notify: (t: string) => void) {
