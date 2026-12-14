@@ -2,7 +2,7 @@
 // lo que necesita espacio (una conversacion, un grupo con sus salas de voz) se abre en la columna ancha de la izquierda.
 // Con una llamada activa, la barra de voz queda fija arriba en todas las secciones.
 import { ActionButton, CHAT_ICON, SendButton } from "./chatButtons";
-import { EFFECT_TEXT, EffectLayer, asSent, effectOf, playSent, replayEffect } from "./chatEffects";
+import { effectLine, EffectLayer, asSent, effectOf, playSent, replayEffect } from "./chatEffects";
 import { tickEvery } from "./ticker";
 import { DialogButton, Focusable, TextField } from "@decky/ui";
 import { memo, useCallback, useEffect, useRef, useState, type CSSProperties, type FC, type ReactNode } from "react";
@@ -20,6 +20,8 @@ import {
 } from "./social";
 import { nextPaint, record } from "./perfLog";
 import { useTap } from "./tap";
+import { BTN } from "./nav";
+import { scrollStep } from "./chatScroll";
 import { COLORS, Chip, Icon, Row, cardStyle, colorFor, focusRing } from "./ui";
 
 /** Amigos y grupos en vivo (cada 2 s mientras se ve algo social). */
@@ -198,13 +200,13 @@ export const SocialSection: FC<{
       )}
       {/* Pestañas: una rejilla de columnas iguales (icono arriba, nombre abajo). Antes eran fichas en fila que, con 5, se
           aplastaban y solo quedaba visible la última. */}
-      <div style={{ display: "grid", gridTemplateColumns: `repeat(${game ? (notices ? 5 : 4) : notices ? 4 : 3}, minmax(0, 1fr))`, gap: 6 }}>
+      <Focusable flow-children="row" style={{ display: "grid", gridTemplateColumns: `repeat(${game ? (notices ? 5 : 4) : notices ? 4 : 3}, minmax(0, 1fr))`, gap: 6 }}>
         <Chip stack icon={TAB_ICON.friends} active={tab === "friends"} onClick={() => setTab("friends")}>Amigos</Chip>
         <Chip stack icon={TAB_ICON.chats} badge={unread} active={tab === "chats"} onClick={() => setTab("chats")}>Chats</Chip>
         <Chip stack icon={TAB_ICON.groups} active={tab === "groups"} onClick={() => setTab("groups")}>Grupos</Chip>
         {game && <Chip stack icon={TAB_ICON.together} active={tab === "together"} onClick={() => setTab("together")}>Juntos</Chip>}
         {notices && <Chip stack icon="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10 21a2 2 0 0 0 4 0" badge={unseen} active={tab === "notices"} onClick={() => setTab("notices")}>Avisos</Chip>}
-      </div>
+      </Focusable>
       {tab === "friends" && (
         <>
           {game && section(`Juegan a ${game.name}`, g.here)}
@@ -318,8 +320,8 @@ const MessageList = memo<{ msgs: ChatMsg[]; showAuthors?: boolean; empty: string
         // Como Steam: una línea que dice qué pasó y un botón para volver a verlo.
         return (
           <div key={m.key} style={{ alignSelf: "center", display: "flex", alignItems: "center", gap: 8, fontSize: 12, fontStyle: "italic", color: COLORS.muted }}>
-            <span>{m.mine ? "Tú" : m.author_name ?? ""} {EFFECT_TEXT[fx] ?? "usó un efecto"}</span>
-            {onReplay && <DialogButton data-qr="item" onClick={() => onReplay(fx)} style={{ minWidth: 0, width: "auto", height: 30, padding: "0 12px", borderRadius: 10, fontSize: 12, fontWeight: 600 }}>Repetir</DialogButton>}
+            <span>{effectLine(fx, m.mine, m.author_name ?? "")}</span>
+            {onReplay && <DialogButton data-qr="item" onClick={() => onReplay(fx)} style={{ minWidth: 0, width: "auto", height: 30, padding: "0 12px", borderRadius: 10, fontSize: 12, fontWeight: 600, color: COLORS.text, background: COLORS.card }}>Repetir</DialogButton>}
           </div>
         );
       }
@@ -359,9 +361,24 @@ const ChatView: FC<{
   const shown = pending.filter((p) => !msgs.some((m) => m.mine && (m.raw ?? m.text).trim() === p.text.trim() && m.at >= p.at - 5));
   // Siempre al final (lo ultimo dicho), salvo que hayas subido a leer. Antes dependía de msgs.length, que con 40
   // mensajes (el tope) no cambia al enviar: el nuevo no se veía hasta hacer scroll.
+  // Solo es parada del mando si no cabe entero.
+  const [tall, setTall] = useState(false);
+  const [reading, setReading] = useState(false);
+  const onListDir = (e: { detail?: { button?: number }; stopPropagation?: () => void; preventDefault?: () => void }) => {
+    const b = e.detail?.button, el = list.current;
+    // Steam: `false` = «no lo he usado», y el foco sigue su camino.
+    if (!el || (b !== BTN.UP && b !== BTN.DOWN)) return false;
+    const next = scrollStep(el.scrollTop, el.scrollHeight, el.clientHeight, b === BTN.UP ? "up" : "down");
+    if (next === null) return false;
+    e.stopPropagation?.();
+    e.preventDefault?.();
+    el.scrollTop = next;
+    return true;
+  };
   const lastKey = shown.length ? shown[shown.length - 1].key : msgs.length ? msgs[msgs.length - 1].key : "";
   useEffect(() => {
     const el = list.current;
+    if (el) setTall(el.scrollHeight > el.clientHeight + 4);
     if (!el || !stick.current) return;
     const win = el.ownerDocument?.defaultView ?? window;
     win.requestAnimationFrame(() => { el.scrollTop = el.scrollHeight; });
@@ -387,10 +404,16 @@ const ChatView: FC<{
         <MessageList msgs={shown.length ? [...msgs, ...shown] : msgs} showAuthors={showAuthors} empty={empty} onReplay={effects ? onReplay : undefined} />
         {typingName && <div style={{ ...small, fontStyle: "italic" }}>{typingName} está escribiendo…</div>}
       </div>
+      {/* Parada del mando aparte (no envuelve los mensajes: envolverlos dejaba «Repetir» sin salida). Solo si no cabe. */}
+      {tall && (
+        <Focusable noFocusRing onActivate={() => undefined} onGamepadFocus={() => setReading(true)} onGamepadBlur={() => setReading(false)}
+          {...({ onGamepadDirection: onListDir } as Record<string, unknown>)}
+          style={{ position: "absolute", inset: 4, pointerEvents: "none", borderRadius: 8, ...focusRing(reading), outlineOffset: 0 }}><span /></Focusable>
+      )}
       </div>
       <div style={{ padding: "8px 12px 12px", display: "flex", flexDirection: "column", gap: 6, flexShrink: 0, borderTop: `1px solid ${COLORS.track}` }}>
         <Focusable style={{ display: "flex", gap: 8, alignItems: "center" }} flow-children="row">
-          <div style={{ flexGrow: 1, minWidth: 0, border: `2px solid ${text.trim() ? COLORS.accent : COLORS.track}`, borderRadius: 12, background: COLORS.card, padding: "0 4px" }}
+          <div data-qr-compose="1" style={{ flexGrow: 1, minWidth: 0, border: `2px solid ${text.trim() ? COLORS.accent : COLORS.track}`, borderRadius: 12, background: COLORS.card, padding: "0 4px" }}
             // El Enter del teclado no debe subir al modal (lo cerraria): se envia aqui y se para.
             onKeyDownCapture={(e) => { if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); doSend(text); } }}>
             <TextField value={text} placeholder={placeholder} onChange={(e) => {
@@ -439,7 +462,7 @@ export const FriendColumn: FC<{
   if (!f) return <SideColumn title="Amigo" onClose={onClose} focusKey={`friend:${accountId}`}><div style={{ padding: 14, ...small }}>No se encontró a este amigo.</div></SideColumn>;
   const canCall = voice.canCall(accountId);
   return (
-    <SideColumn onClose={onClose} focusKey={`friend:${accountId}`} focusSelector="[data-qr-send]" bodyStyle={{ display: "flex", flexDirection: "column", overflow: "hidden" }}
+    <SideColumn onClose={onClose} focusKey={`friend:${accountId}`} focusSelector="[data-qr-compose] input" bodyStyle={{ display: "flex", flexDirection: "column", overflow: "hidden" }}
       // Cabecera como la de Steam: foto, nombre y estado a la izquierda; las acciones a la derecha, junto a cerrar.
       title={<span style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
         <Avatar f={f} status={f} size={36} />
@@ -500,7 +523,7 @@ export const GroupColumn: FC<{ groupId: string; notify: (t: string) => void; onC
   if (!gr) return <SideColumn title="Grupo" onClose={onClose} focusKey={`group:${groupId}`}><div style={{ padding: 14, ...small }}>No se encontró el grupo.</div></SideColumn>;
   return (
     <SideColumn title={<span style={{ display: "flex", alignItems: "center", gap: 8 }}><GroupIcon g={gr} size={26} />{gr.name}</span>}
-      subtitle={`${gr.online} en línea${room ? ` · #${room.name}` : ""}`} onClose={onClose} focusKey={`group:${groupId}`} focusSelector="[data-qr-first]"
+      subtitle={`${gr.online} en línea${room ? ` · #${room.name}` : ""}`} onClose={onClose} focusKey={`group:${groupId}`} focusSelector="[data-qr-compose] input"
       bodyStyle={{ display: "flex", flexDirection: "column", overflow: "hidden" }}>
       {gr.rooms.length > 1 && (
         <Focusable style={{ display: "flex", gap: 6, padding: "0 14px 8px", overflowX: "auto", flexShrink: 0 }} flow-children="row">

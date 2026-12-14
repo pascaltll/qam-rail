@@ -1,5 +1,9 @@
 # Cambios
 
+## dev.228
+- Chat con el mando: al abrir una conversación el foco va a la caja de texto (caía en «Llamar»), el historial se recorre con arriba/abajo y las pestañas de Social se mueven de lado, con «abajo» a la lista.
+- Las columnas visten la libreta (papel de puntos, borde a tinta, caja de texto sin recuadro doble).
+
 ## dev.227
 - Búsqueda: la cabecera ya no tapa el panel, «Buscar» deja la caja enfocada y la pantalla viste el tema (claro y Pizarra).
 

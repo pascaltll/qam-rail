@@ -57,8 +57,26 @@ export function navNodeOf(el: Element | null): NavNode | null {
 }
 
 /** Da el foco del mando a `el` (nodo de Steam si se encuentra; si no, foco del DOM). */
+type TreeNode = { m_element?: Element; m_Element?: Element; m_rgChildren?: TreeNode[]; BTakeFocus?: (how: number) => boolean };
+/** Puro (probado): el nodo que pinta exactamente ese elemento. */
+export function findTreeNode(root: TreeNode | undefined, el: Element): TreeNode | null {
+  if (!root) return null;
+  if ((root.m_element ?? root.m_Element) === el) return root;
+  for (const c of root.m_rgChildren ?? []) { const hit = findTreeNode(c, el); if (hit) return hit; }
+  return null;
+}
+function takeExactFocus(el: Element): boolean {
+  try {
+    const trees = (globalThis as unknown as { DFL?: { getGamepadNavigationTrees?: () => Array<{ m_Root?: TreeNode }> } }).DFL?.getGamepadNavigationTrees?.() ?? [];
+    for (const t of trees) { const n = findTreeNode(t.m_Root, el); if (n?.BTakeFocus) return n.BTakeFocus(3); }
+  } catch { /* sigue con lo de siempre */ }
+  return false;
+}
+
 export function takeFocus(el: HTMLElement | null): boolean {
   if (!el) return false;
+  // Una caja de texto no se alcanza subiendo por React (se enfocaba lo primero de la columna): se busca su nodo en los árboles de Steam.
+  if (el.tagName === "INPUT" && takeExactFocus(el)) return true;
   const n = navNodeOf(el);
   try { if (n?.TakeFocus) { n.TakeFocus(); return true; } } catch { /* sigue con el DOM */ }
   try { el.focus({ preventScroll: false }); } catch { /* nada */ }

@@ -41,7 +41,16 @@ export const SideColumn: FC<{
     const ids: number[] = [];
     const tryFocus = (left: number) => {
       const col = root.current;
-      if (!col || col.querySelector(".gpfocus") || col.classList.contains("gpfocus")) return;
+      if (!col) return;
+      // Con destino pedido no vale «ya hay foco»: la columna se enfoca sola en su primer botón al montar.
+      const want = focusSelector ? col.querySelector<HTMLElement>(focusSelector) : null;
+      if (want) {
+        if (want.classList.contains("gpfocus")) return;
+        takeFocus(want);
+        if (left > 0) ids.push(window.setTimeout(() => tryFocus(left - 1), 160));
+        return;
+      }
+      if (col.querySelector(".gpfocus") || col.classList.contains("gpfocus")) return;
       const sel = focusSelector ?? ".Focusable, [tabindex], button, input, [role=button]";
       const first = [...col.querySelectorAll<HTMLElement>(sel)].find((e) => e !== col && e.getClientRects().length > 0 && !e.closest("[data-qr-close]"));
       if (!takeFocus(first ?? null)) { try { navRef.current?.TakeFocus?.(); } catch { /* sigue */ } }
@@ -55,6 +64,7 @@ export const SideColumn: FC<{
   return (
     <Focusable
       ref={root}
+      {...({ "data-qr-column": "1" } as Record<string, unknown>)}
       // [H] props de Steam no tipadas: navRef da el nodo; autoFocus lo enfoca al montar.
       {...({ navRef, autoFocus: true } as Record<string, unknown>)}
       onCancel={(e: CustomEvent) => { e.stopPropagation(); onClose(); }}
