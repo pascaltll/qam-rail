@@ -99,7 +99,8 @@ export function noBarsCss(c: BarClasses, library?: string, tabbed?: string, tabR
   const out: string[] = [];
   const away = ":root:root body:not([data-qrail-search])";
   if (c.footer) out.push(`:root:root body ${sel(c.footer)}{display:none!important}`);
-  if (c.header) out.push(`${away} ${sel(c.header)}{transform:translateY(-100%)!important;opacity:0!important;pointer-events:none!important}`);
+  // Con el panel abierto tampoco: se dibujaba encima de él al estar en la búsqueda.
+  if (c.header) out.push(`${away} ${sel(c.header)},:root:root body[data-qrail] ${sel(c.header)}{transform:translateY(-100%)!important;opacity:0!important;pointer-events:none!important}`);
   if (c.header && library) out.push(`${away} ${sel(library)}{padding-top:0!important}`);
   // La biblioteca se corre 40 px hacia arriba (bajo la cabecera) y reservaba 40 abajo.
   if (c.footer && tabbed) out.push(`:root:root body ${sel(tabbed)}{top:0!important;bottom:0!important}`);

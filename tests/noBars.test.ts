@@ -12,7 +12,8 @@ describe("sin franjas de Steam", () => {
     expect(css).toContain(".fila{padding-top:0!important}");
     expect(css).toContain(".pest{top:0!important;bottom:0!important}");
     expect(css).toContain(".pie{display:none!important}");
-    expect(css).toContain(":not([data-qrail-search]) .cab{transform:translateY(-100%)");
+    expect(css).toContain("body[data-qrail] .cab");
+    expect(css).toContain(":not([data-qrail-search]) .cab,");
     expect(css).toContain(".biblio{padding-top:0!important}");
   });
   it("sin clases no toca nada", () => { expect(noBarsCss({})).toBe(""); });

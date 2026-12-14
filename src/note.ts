@@ -10,6 +10,10 @@ export const NOTE_PALETTE = {
   accent: "#6a3fd6", onAccent: "#ffffff", focus: INK, outline: null as string | null, cardRadius: 8, radiusSm: 6,
 };
 
+export const SLATE_PALETTE: typeof NOTE_PALETTE = {
+  ...NOTE_PALETTE, panel: "#23211e", card: "#2c2925", track: "#3b372f", text: "#ece5d4", muted: "#a89f8d", focus: "#ece5d4",
+};
+
 /** Contorno a pluma como imagen fija (un filtro de temblor costaría GPU al desplazar): dos trazos que no coinciden. */
 const stroke = "<path d='M9 5Q50 2 93 5Q97 6 96 13Q98 50 95 89Q95 96 87 95Q50 98 12 95Q4 96 5 88Q2 50 5 12Q4 5 9 5Z' fill='none' stroke='%232a2621' stroke-width='2'/>"
   + "<path d='M13 7Q55 5 91 3M97 16Q95 55 97 86M84 97Q45 94 9 97M3 84Q5 45 3 15' fill='none' stroke='%232a2621' stroke-width='1' opacity='.45'/>";
@@ -19,7 +23,23 @@ const dots = "radial-gradient(#cdc3ac 1px, transparent 1.3px)";
 
 export type Paper = "puntos" | "rayas" | "liso";
 export type Marker = "amarillo" | "verde" | "rosa" | "azul";
-export interface NoteTune { paper?: Paper; marker?: Marker; hand?: boolean }
+export interface NoteTune { paper?: Paper; marker?: Marker; hand?: boolean; slate?: boolean }
+
+/** «Pizarra», la versión oscura: cada color claro y su pareja. La tinta pasa a tiza y el rotulador se apaga para leerse encima. */
+export const SLATE: Record<string, string> = {
+  "#f6f1e4": "#23211e", "#fbf8ef": "#2c2925", "#fffdf7": "#3a362f", "#efe8d6": "#34302b", "#e6ddc6": "#3b372f",
+  "#cdc3ac": "#48443b", "#d8cfb8": "#403c34", "#d9cfb6": "#403c34", "#2a2621": "#ece5d4", "#6c6458": "#a89f8d", "#b9cbe0": "#454b55",
+  "#ffd630": "#7a600c", "#fff3b8": "#4a3f1a", "#a6e36b": "#3f6b22", "#ddf5c4": "#2c3d1e",
+  "#ffa3c4": "#8a3a5c", "#ffdbe8": "#43252f", "#93d4ff": "#2a5f86", "#d3edff": "#1f3445",
+};
+/** Puro (probado): pasa una hoja clara a «Pizarra». El velo (tinta casi opaca) se queda oscuro. */
+export function slate(css: string): string {
+  return css
+    .replace(/(#|%23)([0-9a-fA-F]{6})\b/g, (m, p: string, h: string) => { const to = SLATE[`#${h.toLowerCase()}`]; return to ? p + to.slice(1) : m; })
+    .replace(/rgba\(42, ?38, ?33, ?(0?\.[0-8]\d*)\)/g, "rgba(236,229,212,$1)")
+    // Los dibujos negros de Steam ya se leen sobre oscuro.
+    .replace(/filter:invert\(1\) grayscale\(1\)/g, "filter:none");
+}
 /** Rotulador: [fuerte, suave]. */
 export const MARKERS: Record<Marker, [string, string]> = { amarillo: ["#ffd630", "#fff3b8"], verde: ["#a6e36b", "#ddf5c4"], rosa: ["#ffa3c4", "#ffdbe8"], azul: ["#93d4ff", "#d3edff"] };
 const PAPERS: Record<Paper, string | null> = {
@@ -35,7 +55,7 @@ export function tuneNote(css: string, t: NoteTune): string {
   const [strong, soft] = MARKERS[t.marker ?? "amarillo"];
   out = out.replace(/#ffd630/g, strong).replace(/#fff3b8/g, soft);
   if (t.hand === false) out = out.replace(/\bqr(Hand|Title),/g, '"Motiva Sans",');
-  return out;
+  return t.slate ? slate(out) : out;
 }
 
 /** Puro (probado). La hoja del panel: todo cuelga de `[data-qrail-root][data-note]`. */

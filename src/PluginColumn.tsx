@@ -3,7 +3,7 @@ import { Focusable } from "@decky/ui";
 import { Component, useEffect, useRef, type CSSProperties, type FC, type ReactNode } from "react";
 
 import { findPlugin } from "./decky";
-import { noteSkin } from "./appearance";
+import { noteSkin, slateSkin } from "./appearance";
 import { inkify } from "./noteInk";
 import { BTN, takeFocus } from "./nav";
 import { COLORS } from "./ui";
@@ -51,7 +51,7 @@ export const SideColumn: FC<{
     return () => ids.forEach((x) => window.clearTimeout(x));
   }, [focusKey, focusSelector]);
   // Contenido ajeno en «Libreta»: se entinta según lo que pinta.
-  useEffect(() => (ink && noteSkin() && root.current ? inkify(root.current) : undefined), [ink, focusKey]);
+  useEffect(() => (ink && noteSkin() && !slateSkin() && root.current ? inkify(root.current) : undefined), [ink, focusKey]);
   return (
     <Focusable
       ref={root}

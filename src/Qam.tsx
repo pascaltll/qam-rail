@@ -1,3 +1,4 @@
+import { findSP } from "@decky/ui";
 import { HELP } from "./help";
 import { Focusable, Navigation } from "@decky/ui";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type FC, type ReactNode } from "react";
@@ -486,7 +487,11 @@ export const QamApp: FC<{ log: (m: string) => void; onNative: (tab?: number) => 
         <Fade k={mode}>
           {hideBars() && (
             <Focusable flow-children="horizontal" style={{ display: "flex", gap: 8 }}>
-              <Chip icon={SEARCH_ICON} onClick={() => { onClose(); window.setTimeout(() => go("/search"), 250); }}>Buscar</Chip>
+              <Chip icon={SEARCH_ICON} onClick={() => { onClose(); window.setTimeout(() => {
+                go("/search");
+                // La caja queda lista para escribir.
+                window.setTimeout(() => { try { findSP()?.document?.querySelector<HTMLInputElement>("input")?.focus(); } catch { /* sin caja */ } }, 900);
+              }, 250); }}>Buscar</Chip>
               <Chip icon={BELL_ICON} badge={unseen} onClick={() => { setNoticesAsk((n) => n + 1); setSection("social"); }}>Avisos</Chip>
               <Chip icon={ICONS2.users} onClick={() => setSection("social")}>Tu cuenta</Chip>
             </Focusable>

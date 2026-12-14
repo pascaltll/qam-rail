@@ -8,7 +8,7 @@
 import type { CSSProperties } from "react";
 
 import { callPanel } from "./panelBridge";
-import { NOTE_PALETTE } from "./note";
+import { NOTE_PALETTE, SLATE_PALETTE } from "./note";
 import { findQamTree, qamDocumentOf } from "./qamDoc";
 
 export type AppearanceMode = "panel" | "accent" | "rail" | `own:${string}`;
@@ -233,7 +233,7 @@ export type Size = "pequena" | "normal" | "grande";
 export const SIZE_ZOOM: Record<Size, number> = { pequena: 0.92, normal: 1, grande: 1.1 };
 /** Estilo = forma de los controles; va aparte de los colores, así cualquiera combina con cualquiera. */
 export type Skin = "clasico" | "barras" | "libreta";
-export interface UiPrefs { radius: Radius; density: Density; accent: string | null; size?: Size; mine?: MyTheme; skin?: Skin; bars?: boolean; menu?: boolean; home?: boolean; game?: boolean; pages?: boolean; dialogs?: boolean; paper?: "puntos" | "rayas" | "liso"; marker?: "amarillo" | "verde" | "rosa" | "azul"; hand?: boolean; selector?: boolean; apps?: boolean; veil?: boolean; footerTop?: boolean; foldGame?: boolean; noBars?: boolean }
+export interface UiPrefs { radius: Radius; density: Density; accent: string | null; size?: Size; mine?: MyTheme; skin?: Skin; bars?: boolean; menu?: boolean; home?: boolean; game?: boolean; pages?: boolean; dialogs?: boolean; paper?: "puntos" | "rayas" | "liso"; marker?: "amarillo" | "verde" | "rosa" | "azul"; hand?: boolean; selector?: boolean; apps?: boolean; veil?: boolean; footerTop?: boolean; foldGame?: boolean; noBars?: boolean; slate?: boolean }
 export const DENSITY: Record<Density, { pad: string; gap: number; pane: number }> = {
   compacta: { pad: "9px 12px", gap: 7, pane: 8 },
   normal: { pad: "12px 14px", gap: 9, pane: 10 },
@@ -246,7 +246,9 @@ export const uiPrefs = (): UiPrefs => ui;
 // «Libreta» comparte la distribución de «Barras» (mosaicos, cápsulas, panel alto, franjas) y cambia la piel.
 export const barSkin = (): boolean => ui.skin === "barras" || ui.skin === "libreta";
 export const noteSkin = (): boolean => ui.skin === "libreta";
-const paint = (m: AppearanceMode, s: AppearanceSource): Palette => (ui.skin === "libreta" ? { ...NOTE_PALETTE } : withPrefs(buildPalette(m, s), ui));
+/** «Libreta» en oscuro. */
+export const slateSkin = (): boolean => noteSkin() && !!ui.slate;
+const paint = (m: AppearanceMode, s: AppearanceSource): Palette => (ui.skin === "libreta" ? { ...(ui.slate ? SLATE_PALETTE : NOTE_PALETTE) } : withPrefs(buildPalette(m, s), ui));
 
 /** Puro (probado): la paleta con lo que eligió el usuario encima. */
 export function withPrefs(p: Palette, u: UiPrefs): Palette {

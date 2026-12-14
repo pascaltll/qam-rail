@@ -13,6 +13,9 @@ export const PIECES = {
   home: ["RecentSection", "BackstackRootTest"],
   recent: ["RecentGamesBackgroundContainer", "RecentGamesHeaderLabel"],
   tabs: ["GamepadTabbedPage", "TabHeaderRowWrapper"],
+  search: ["GamepadSearch"],
+  result: ["ResultTemplate", "ResultTemplateDescriptionRow"],
+  searchbox: ["SearchBox", "SearchAndTitleContainer"],
   library: ["GamepadLibrary", "CollectionContents"],
   grid: ["AppGridSectionLabel", "GridWithControls"],
   events: ["EventCarousel", "EventTime"],
@@ -73,6 +76,19 @@ export function homeCss(c: HomeClasses): string {
   rule([c.cover?.LibraryItemBoxSubscript], (a) => `${ink(`${lib} ${a}`)}\n${lib} ${a}{background:#efe8d6!important}`);
   // La carátula elegida, con trazo de tinta.
   rule([c.cover?.LibraryItemBox], (a) => `${both} ${a}.gpfocus,${both} ${a}.gpfocuswithin{outline:3px solid ${INK}!important;outline-offset:3px}`);
+  // Búsqueda: la misma libreta, con la caja como una tarjeta.
+  if (c.search?.GamepadSearch) {
+    const page = sel(c.search.GamepadSearch), inSearch = `body:has(${page})`;
+    out.push(`${inSearch} #Main,${inSearch} #GamepadUI_Full_Root,${page}{${paper}}`);
+    rule([c.tabs?.GamepadTabbedPage], (a) => `${page} ${a},${page} ${a}::before{${paper}}`);
+    rule([c.tabs?.TabHeaderRowWrapper], (a) => `${page} ${a}::before{background:transparent!important;backdrop-filter:none!important}${page} ${a} [role="tab"][aria-selected="true"]{background:linear-gradient(transparent 20%,#ffd630 20%,#ffd630 82%,transparent 82%)!important}`);
+    rule([c.tabs?.TabTitle], (a) => ink(`${page} ${a}`));
+    rule([c.tabs?.TabCount], (a) => ink(`${page} ${a}`));
+    rule([c.result?.ResultTemplate], (a) => `${ink(`${page} ${a}`)}\n${page} ${a}.gpfocus{outline:3px solid ${INK}!important;outline-offset:3px}`);
+    rule([c.header?.Header], (a) => `${inSearch} ${a}::before{background:#efe8d6!important;backdrop-filter:none!important}`);
+    rule([c.searchbox?.SearchAndTitleContainer], (a) => `${inSearch} ${a},${inSearch} ${a} *{background:transparent!important}${inSearch} ${a}{background:#fbf8ef!important;box-shadow:inset 0 0 0 2px ${INK}!important;border-radius:6px 9px 5px 8px!important}`
+      + `${inSearch} ${a} input{color:${INK}!important;-webkit-text-fill-color:${INK}!important;font-family:qrHand,sans-serif!important}${inSearch} ${a} input::placeholder{color:#6c6458!important;-webkit-text-fill-color:#6c6458!important}${inSearch} ${a} svg{color:${INK}!important}`);
+  }
   return out.join("\n");
 }
 

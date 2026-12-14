@@ -109,6 +109,12 @@ export const AppearanceCard: FC = () => {
 
       {note && (
         <Card title="Libreta">
+          <Label>Tono</Label>
+          <Focusable flow-children="horizontal" style={{ display: "flex", gap: 8 }}>
+            {([[false, "Claro"], [true, "Pizarra"]] as const).map(([v, l]) => (
+              <Chip key={l} active={!!u.slate === v} onClick={() => setUiPrefs({ slate: v })}>{l}</Chip>
+            ))}
+          </Focusable>
           <Label>Papel</Label>
           <Row gap={6}>
             {([["puntos", "Puntos"], ["rayas", "Rayas"], ["liso", "Liso"]] as const).map(([id, l]) => (

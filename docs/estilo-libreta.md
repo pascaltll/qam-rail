@@ -24,6 +24,8 @@ Un cuaderno sobre la mesa: papel, tinta, un rotulador y cinta adhesiva. Viene de
 | Margen | rojo `rgba(196,68,68,.55)` | la línea del margen |
 | Apoyo | `#ffffff` `#2b2e32` `#b9cbe0` | texto sobre verde o violeta, perforaciones, detalles |
 
+**Pizarra (la versión oscura, Temas › «Tono»).** Mismos materiales; `slate()` en `note.ts` cambia cada color por su pareja: papel `#23211e`, tarjeta `#2c2925`, foto `#3a362f`, papel oscuro `#34302b`, separador `#3b372f`, puntos y rayas `#48443b` `#403c34`, tiza (texto y contornos) `#ece5d4`, tiza suave `#a89f8d`, detalle `#454b55`. Rotulador apagado para leer tiza encima: `#7a600c`/`#4a3f1a` · `#3f6b22`/`#2c3d1e` · `#8a3a5c`/`#43252f` · `#2a5f86`/`#1f3445`.
+
 No entran colores nuevos sin añadirlos aquí (lo comprueba `tests/estilo.test.ts`).
 
 ## Letra
@@ -65,4 +67,4 @@ Las carátulas y la imagen grande se ven tal cual: no se tiñen ni se redibujan.
 Capturas de referencia y maquetas (en la consola, fuera del repo porque enseñan carátulas y el perfil): `~/Games/QAM/maquetas/qam-rail-libreta/`.
 
 ## Pendiente
-Cuaderno del selector (logros, capturas, actividad) · columnas de plugins · teclado grande · avisos con imagen · versión oscura «Pizarra».
+Cuaderno del selector (logros, capturas, actividad) · columnas de plugins · teclado grande · avisos con imagen.

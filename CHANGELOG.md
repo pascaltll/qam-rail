@@ -1,5 +1,11 @@
 # Cambios
 
+## dev.227
+- Búsqueda: la cabecera ya no tapa el panel, «Buscar» deja la caja enfocada y la pantalla viste el tema (claro y Pizarra).
+
+## dev.226
+- «Pizarra»: «Libreta» en oscuro (Temas › «Tono»). Las columnas de plugins conservan ahí su aspecto oscuro de Steam.
+
 ## dev.225
 - «Sin franjas de Steam» (Temas, encendido por defecto): desaparecen la cabecera y las instrucciones de botones; el panel y el menú izquierdo usan todo el alto.
 - Inicio del panel gana una fila: buscar (abre la búsqueda de Steam, con su caja), avisos y tu cuenta.
