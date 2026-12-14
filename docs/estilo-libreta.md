@@ -41,6 +41,8 @@ No entran colores nuevos sin añadirlos aquí (lo comprueba `tests/estilo.test.t
 
 - **Detrás de menús y ventanas:** velo de tinta `rgba(42,38,33,.9)`, plano, sin desenfoque.
 
+- **Botones del mando:** tira de papel arriba, a la izquierda de la lupa, en el mismo sitio con o sin panel. La búsqueda la aparta.
+
 ## Imágenes del juego
 Las carátulas y la imagen grande se ven tal cual: no se tiñen ni se redibujan. El papel empieza donde acaban. El texto verde de «Jugar» y los glifos de colores del mando se respetan.
 

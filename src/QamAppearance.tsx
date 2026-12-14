@@ -125,7 +125,7 @@ export const AppearanceCard: FC = () => {
       {dressed && (
         <Card title="Qué vestir de Steam">
           <ToggleRow label="Barras de arriba y abajo" on={u.bars !== false} onToggle={() => setUiPrefs({ bars: u.bars === false })} />
-          {note && ([["menu", "Menú del botón Steam"], ["home", "Inicio y biblioteca"], ["game", "Ficha del juego"], ["pages", "Ajustes y Descargas"], ["dialogs", "Diálogos y avisos"], ["apps", "Selector de apps y gesto de borde"], ["veil", "Velo de tinta detrás de los menús"]] as const).map(([k, l]) => (
+          {note && ([["menu", "Menú del botón Steam"], ["home", "Inicio y biblioteca"], ["game", "Ficha del juego"], ["pages", "Ajustes y Descargas"], ["dialogs", "Diálogos y avisos"], ["apps", "Selector de apps y gesto de borde"], ["veil", "Velo de tinta detrás de los menús"], ["footerTop", "Botones arriba, junto a la lupa"]] as const).map(([k, l]) => (
             <ToggleRow key={k} label={l} on={u[k] !== false} onToggle={() => setUiPrefs({ [k]: u[k] === false })} />
           ))}
         </Card>

@@ -1,5 +1,8 @@
 # Cambios
 
+## dev.220
+- La franja de botones pasa arriba, en el hueco a la izquierda de la lupa, para que no cambie de sitio al abrir el panel; sin panel se oculta «Menú» porque no caben todos, y al escribir en la búsqueda la franja se aparta. Se apaga en Temas › «Botones arriba, junto a la lupa».
+
 ## dev.219
 - Libreta: detrás del menú de Steam, del panel y de los diálogos, un velo de tinta plano en lugar del negro con desenfoque de Steam (8 px en el menú, 3 px en las ventanas). Se apaga en Temas › «Velo de tinta detrás de los menús».
 

@@ -16,3 +16,13 @@ describe("franjas de Steam", () => {
     expect(barsCss({ footer: "f" }, "#000")).toBe("");
   });
 });
+
+describe("franja de botones arriba", () => {
+  const c = { header: "h1", footer: "f1", legend: "l1" };
+  it("solo se mueve si se pide, y se aparta al buscar", () => {
+    expect(barsCss(c, "#000000")).not.toContain("top:0!important");
+    const css = barsCss(c, "#000000", false, true);
+    expect(css).toContain("top:0!important");
+    expect(css).toContain(".h1 input:focus");
+  });
+});

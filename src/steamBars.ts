@@ -21,7 +21,7 @@ export interface BarClasses { header?: string; footer?: string; legend?: string 
 const sel = (c: string) => c.trim().split(/\s+/).map((x) => `.${x}`).join("");
 
 /** Puro (probado): la hoja de estilo. Cada franja se viste solo si se encontró su clase. */
-export function barsCss(c: BarClasses, panel: string, note = false): string {
+export function barsCss(c: BarClasses, panel: string, note = false, top = false): string {
   const out: string[] = [];
   if (c.footer && c.legend) {
     const f = sel(c.footer), l = sel(c.legend);
@@ -44,7 +44,26 @@ export function barsCss(c: BarClasses, panel: string, note = false): string {
       `${h} > :last-child > *{transform:scale(.86)}`);
   }
   if (note) out.push(...noteBars(c));
+  if (top) out.push(...topBars(c));
   return out.join("\n");
+}
+
+/** La franja de botones, arriba, en el hueco a la izquierda de la lupa: así no cambia de sitio. */
+function topBars(c: BarClasses): string[] {
+  if (!c.footer || !c.legend) return [];
+  const f = sel(c.footer), l = sel(c.legend), head = c.header ? sel(c.header) : "";
+  const P = `body[data-qrail="panel"]`;
+  const out = [
+    // Deja a la derecha la lupa y el estado; a la izquierda, el texto de la búsqueda.
+    `body ${f},${P} ${f}{top:0!important;bottom:auto!important;left:230px!important;right:290px!important;width:auto!important;height:40px!important;display:flex!important;justify-content:flex-end!important;align-items:flex-start!important;pointer-events:none}`,
+    `${P} ${f}{left:8px!important}`,
+    `body ${f} > ${l},${P} ${f} > ${l}{flex-direction:row!important;align-items:center!important;justify-content:flex-end!important;width:max-content!important;height:34px!important;margin:3px 0 0!important;padding:0 8px!important;gap:0!important;flex:0 0 auto!important;max-width:none!important;transform:scale(.82);transform-origin:right center;pointer-events:auto}`,
+    // Sin el panel no caben los seis: se quita «Menú», que es el botón de siempre.
+    `body:not([data-qrail="panel"]) ${f} > ${l} > :first-child{display:none!important}`,
+  ];
+  // Al buscar, la búsqueda manda: la franja se aparta.
+  if (head) out.push(`body:has(${head} input:focus) ${f},body:has(${head} input:not(:placeholder-shown)) ${f}{visibility:hidden!important}`);
+  return out;
 }
 
 /** «Libreta»: las franjas son tiras de papel; la letra y los iconos blancos de Steam pasan a tinta. */
@@ -103,7 +122,7 @@ export const dressPages = (): boolean => noteSkin() && uiPrefs().pages !== false
 export const dressMenu = (): boolean => noteSkin() && uiPrefs().menu !== false;
 
 function apply(): void {
-  try { sheet(spDoc(), BARS_ID, dressBars() ? barsCss(findClasses(), currentPalette().panel, noteSkin()) : ""); } catch { /* sin ventana todavía */ }
+  try { sheet(spDoc(), BARS_ID, dressBars() ? barsCss(findClasses(), currentPalette().panel, noteSkin(), uiPrefs().footerTop !== false) : ""); } catch { /* sin ventana todavía */ }
   try { sheet(spDoc(), HOME_ID, dressHome() ? homeCss(homeClasses()) : ""); } catch { /* sin ventana todavía */ }
   try { sheet(spDoc(), GAME_ID, dressGame() ? gameCss(homeClasses()) : ""); } catch { /* sin ventana todavía */ }
   try { sheet(spDoc(), PAGES_ID, dressPages() ? pagesCss(homeClasses()) : ""); } catch { /* sin ventana todavía */ }
