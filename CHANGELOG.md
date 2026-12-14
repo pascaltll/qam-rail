@@ -1,5 +1,9 @@
 # Cambios
 
+## dev.230
+- Cuaderno ordenado en pestañas (Resumen, Situaciones, Versiones, Consola) con las situaciones difíciles y la comparación de temas.
+- Para medir: `__qamRail.prefs()` cambia el estilo desde una prueba. Benchmark con memoria llena, memoria en movimiento y CPU a tope; `scripts/condiciones.py` mide los menús en cada situación (y con/sin tema).
+
 ## dev.229
 - Cuaderno de pruebas: `scripts/panel.py`, web local con las pasadas por versión, peso y tiempos por versión, botón claro/oscuro y gráficas (solo este equipo, sin nada de internet).
 - Fuga: cada apertura del panel dejaba en Steam un árbol de navegación con sus ~228 elementos (81 acumulados en una tarde); ahora se dan de baja al cerrarlo.

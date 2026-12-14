@@ -5,7 +5,7 @@
   panel.py --red            también desde otros aparatos de tu red (enseña datos del equipo: solo en casa)
   panel.py --guardar x.html escribe la página en un archivo y termina
 
-Lee ~/qam-tirones (resistencia-*, matriz-*) y CHANGELOG.md. No envía nada fuera ni carga nada de internet."""
+Lee ~/qam-tirones (resistencia-*, matriz-*, condiciones-*) y CHANGELOG.md. No envía nada fuera ni carga nada de internet."""
 import argparse, base64, csv, glob, gzip, http.server, json, os, re, statistics, sys, time
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -115,6 +115,57 @@ def tiempos(hist, matriz_filas, pasadas_):
     return out
 
 
+def filas_condiciones(datos):
+    """datos.json de condiciones.py → una fila por situación (y tema) con la mediana de cada acción."""
+    return [{"id": c["id"], "nombre": c["nombre"], "tema": c.get("tema", ""), "completa": c.get("completa", True), "sistema": c.get("sistema", {}),
+             "n": max((len(v) for v in c["acciones"].values()), default=0),
+             "ms": {a: round(statistics.median(v)) for a, v in c["acciones"].items() if v}} for c in datos.get("condiciones", [])]
+
+
+def diferencia(a, b):
+    """Entre dos medianas: solo se llama distinto si pasa el margen y además son 20 ms (por debajo no se nota)."""
+    if abs(a - b) <= max(20, MARGEN * max(a, b)):
+        return "igual"
+    return "menos" if b < a else "más"
+
+
+def comparar_temas(filas):
+    """Por situación: cada acción con un tema y con el otro. «más» = el segundo tarda más que el primero."""
+    out = []
+    for sid in dict.fromkeys(f["id"] for f in filas):
+        par = [f for f in filas if f["id"] == sid and f["tema"]]
+        if len(par) == 2:
+            x, y = par
+            out.append({"nombre": x["nombre"], "temas": [x["tema"], y["tema"]], "n": x["n"], "completa": x["completa"] and y["completa"],
+                        "acciones": [{"nombre": a, "a": x["ms"][a], "b": y["ms"][a], "dif": diferencia(x["ms"][a], y["ms"][a])} for a in x["ms"] if a in y["ms"]]})
+    return out
+
+
+def situacion_actual(ps, situaciones):
+    """Por acción: todo lo medido junto, no solo lo último. Cada pasada pesa igual (mediana de medianas)."""
+    vistas = {}
+    for p in ps:
+        for a, x in p["acciones"].items():
+            vistas.setdefault(a, []).append((x["mediana"], x["peor"]))
+    peores = {}
+    for f in (situaciones or {}).get("filas", []):
+        for a, v in f["ms"].items():
+            if v > peores.get(a, (0, ""))[0]:
+                peores[a] = (v, f["nombre"])
+    out = []
+    for a in dict.fromkeys([*vistas, *peores]):
+        m = [x[0] for x in vistas.get(a, [])] or [peores[a][0]]
+        tipica = round(statistics.median(m))
+        out.append({"nombre": a, "tipica": tipica, "min": min(m), "max": max(m), "pasadas": len(vistas.get(a, [])),
+                    "peor": max([x[1] for x in vistas.get(a, [])] + [0]) or None,
+                    "dificil": list(peores[a]) if a in peores else None, "cumple": tipica <= META_MS})
+    return sorted(out, key=lambda x: -x["tipica"])
+
+
+def pendientes(texto):
+    return [x[2:] for x in texto.splitlines() if x.startswith("- ")]
+
+
 # ---------------- lectura ----------------
 def _pesos(carpeta):
     for raiz, _, nombres in os.walk(carpeta):
@@ -187,11 +238,29 @@ def matrices():
     return {"menus": menus, "rampas": rampas}
 
 
+def condiciones():
+    """La tanda más reciente de situaciones y la más reciente de temas."""
+    situaciones, temas = None, None
+    for d in sorted(glob.glob(f"{DATOS}/condiciones-*")):
+        try:
+            x = json.loads(_leer(f"{d}/datos.json"))
+        except ValueError:
+            continue
+        filas = filas_condiciones(x)
+        cab = {"cuando": x.get("cuando", ""), "version": x.get("version", ""), "vatios": x.get("vatios", "")}
+        if any(f["tema"] for f in filas):
+            temas = {**cab, "grupos": comparar_temas(filas)}
+        elif len(filas) > 2:  # una prueba suelta no sustituye a la tanda completa
+            situaciones = {**cab, "filas": filas}
+    return {"situaciones": situaciones, "temas": temas}
+
+
 def datos():
     ps = pasadas()
     hist = versiones_instaladas()
-    return {"meta_ms": META_MS, "pasadas": ps, "avance": avance(ps), "versiones": versiones(_leer(f"{RAIZ}/CHANGELOG.md")),
-            "historia": hist, "tiempos": tiempos(hist, filas_matriz(), ps), **matrices()}
+    cond = condiciones()
+    return {"actual": situacion_actual(ps, cond["situaciones"]), "falta": pendientes(_leer(f"{RAIZ}/docs/falta-medir.md")), "meta_ms": META_MS, "pasadas": ps, "avance": avance(ps), "versiones": versiones(_leer(f"{RAIZ}/CHANGELOG.md")),
+            "historia": hist, "tiempos": tiempos(hist, filas_matriz(), ps), **cond, **matrices()}
 
 
 def pagina():

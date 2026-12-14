@@ -1,7 +1,7 @@
 import os, sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", "scripts"))
-from panel import avance, comparable, estado, historia, parsear_informe, tiempos, version_en, versiones
+from panel import avance, comparable, comparar_temas, diferencia, estado, filas_condiciones, historia, parsear_informe, pendientes, situacion_actual, tiempos, version_en, versiones
 
 t = """# Prueba de resistencia · 2026-12-15 00:25
 
@@ -36,4 +36,11 @@ assert t[0]["versiones"] == {"dev.1": {"panel": 20}} and t[1]["versiones"] == {"
 v = lambda n: {**p, "version": n}
 assert avance([{**antes, "version": "dev.1"}, {**v("dev.1"), "id": "c"}])["acciones"][0]["estado"] == "variación"
 assert avance([{**antes, "version": "dev.1"}, {**v("dev.2"), "id": "c"}])["acciones"][0]["estado"] == "mejora"
+assert [diferencia(100, 115), diferencia(100, 200), diferencia(400, 200), diferencia(0, 15)] == ["igual", "más", "menos", "igual"]
+d = {"condiciones": [{"id": "j", "nombre": "juego", "tema": t, "acciones": {"x": v}} for t, v in (("libreta", [100, 200, 300]), ("clasico", [50, 60, 70]))]}
+g = comparar_temas(filas_condiciones(d))
+assert g[0]["temas"] == ["libreta", "clasico"] and g[0]["acciones"] == [{"nombre": "x", "a": 200, "b": 60, "dif": "menos"}] and g[0]["n"] == 3
+s = situacion_actual([p, {**p, "acciones": {"abrir panel": {"veces": 1, "mediana": 50, "peor": 60}}}], {"filas": [{"nombre": "calor", "ms": {"abrir panel": 900}}]})
+assert s[0]["tipica"] == 300 and (s[0]["min"], s[0]["max"], s[0]["peor"]) == (50, 550, 767) and s[0]["dificil"] == [900, "calor"] and not s[0]["cumple"]
+assert pendientes("# t\n\n- a\n- b\n") == ["a", "b"]
 print("ok")

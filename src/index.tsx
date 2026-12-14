@@ -23,7 +23,7 @@ import { crumb, sessionBegin, sessionEnd } from "./crumbs";
 import { load as loadDisplayProfiles } from "./displayProfiles";
 import { setTierContext } from "./powerTiers";
 import { learned } from "./menuStats";
-import { currentPalette } from "./appearance";
+import { currentPalette, setUiPrefs, uiPrefs, type UiPrefs } from "./appearance";
 import { situation } from "./situation";
 import { addEventListener, definePlugin, removeEventListener, routerHook, toaster } from "@decky/api";
 import { BigKeyboardPage } from "./BigKeyboardPage";
@@ -174,6 +174,8 @@ export default definePlugin(() => {
   const qamApi = {
     cmd,
     diag: () => manager.diag(),
+    // Preferencias de aspecto (para medir con y sin tema): __qamRail.prefs({ skin: "clasico" })
+    prefs: (p?: Partial<UiPrefs>) => { if (p) setUiPrefs(p); return { skin: uiPrefs().skin ?? "clasico" }; },
     // Rendimiento: abre/cierra el QAM varias veces y luego JSON.stringify(__qamRail.runs())
     runs: () => manager.probe()?.runs() ?? [],
     // Resumen de las aperturas medidas; reset() las borra para empezar una serie nueva.

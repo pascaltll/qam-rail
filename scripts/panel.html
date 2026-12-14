@@ -11,6 +11,10 @@
 :root[data-tema=oscuro]{color-scheme:dark;--mesa:#171512;--papel:#23211e;--tarjeta:#2c2925;--tinta:#ece5d4;--suave:#a89f8d;--punto:#48443b;--raya:#403c34;
 --serie:#9b83ee;--w10:#6f55c4;--w15:#9b83ee;--w25:#cdbdfa;--marca:#7a600c;--bien:#7fd18f;--mal:#ff8f84;--calor:155,131,238}
 #tema{position:absolute;top:28px;right:34px}
+nav{display:flex;gap:6px;flex-wrap:wrap;position:sticky;top:0;z-index:5;background:var(--papel);padding:10px 0 8px;margin-top:8px;border-bottom:2px solid var(--tinta)}
+section[hidden]{display:none}
+.tarjeta{min-width:0}.tarjeta+.tarjeta{margin-top:12px}.cifras .tarjeta+.tarjeta{margin-top:0}
+.calor td{text-align:center}.calor th{white-space:normal;vertical-align:bottom;text-align:center;font-size:14px}.calor th:first-child,.calor td:first-child{text-align:left}
 @media (max-width:760px){#tema{position:static;margin-bottom:8px}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--mesa);color:var(--tinta);font:17px/1.4 mano,system-ui,sans-serif;padding:28px 16px 60px}
@@ -48,16 +52,30 @@ details{margin-top:8px}summary{cursor:pointer;color:var(--suave)}
 <button class="ver" id="tema" type="button"></button>
 <h1>Cuaderno de pruebas</h1>
 <div class="sub" id="resumen"></div>
-<h2>Versiones</h2><div class="cinta" id="cinta"></div><div class="tarjeta" id="version"></div>
+<nav id="pestanas"></nav>
+<section data-p="Resumen">
+<h2>Dónde estamos</h2><div class="tarjeta" id="estamos"></div>
+<h2>Qué falta</h2><div class="tarjeta" id="falta"></div>
+<h2>Todo lo medido</h2><div class="tarjeta" id="historico"></div>
 <h2>La última pasada</h2><div class="cifras" id="cifras"></div><div id="avisos"></div>
 <h2>Qué avanza y qué no</h2><div class="tarjeta"><div class="sub" id="contra"></div><div class="ley" id="ley-par"></div><div class="rueda" id="parones"></div>
 <details><summary>Ver como tabla</summary><div class="rueda" id="tabla-par"></div></details></div>
+</section>
+<section data-p="Situaciones">
+<h2>Menús en situaciones difíciles</h2><div class="tarjeta" id="situaciones"></div><div class="tarjeta" id="consola"></div>
+<h2>Con y sin tema</h2><div id="temas"></div>
+</section>
+<section data-p="Versiones">
+<h2>Versiones</h2><div class="cinta" id="cinta"></div><div class="tarjeta" id="version"></div>
 <h2>Cómo cambia con las versiones</h2><div class="tarjeta" id="peso"></div>
 <div class="tarjeta" id="tiempos" style="margin-top:12px"></div>
+<h2>Todas las pasadas</h2><div class="tarjeta rueda" id="todas"></div>
+</section>
+<section data-p="Consola">
 <div class="dos"><div><h2>Memoria de Steam</h2><div class="tarjeta" id="memoria"></div></div>
 <div><h2>Potencia y límite de FPS</h2><div class="tarjeta" id="calor"></div></div></div>
 <h2>Rendimiento por potencia</h2><div class="tarjeta" id="rampa"></div>
-<h2>Todas las pasadas</h2><div class="tarjeta rueda" id="todas"></div>
+</section>
 </main><div id="nota"></div>
 <script>
 const D=__DATOS__;
@@ -122,6 +140,37 @@ const num=s=>+s.replace(/\D/g,"");
 $("tiempos").innerHTML=(D.tiempos.map(t=>{const vv=Object.keys(t.versiones).sort((a,b)=>num(a)-num(b)),acc=[...new Set(vv.flatMap(v=>Object.keys(t.versiones[v])))];
  return `<div style="margin-bottom:14px"><b>${esc(t.forma)}</b><div class="rueda">${tabla(["Mediana (ms)",...vv],acc.map(a=>[esc(nom(a)),...vv.map(v=>{const m=t.versiones[v][a];return m==null?"—":m||"&lt;50"})]))}</div></div>`}).join("")||"Sin tiempos medidos.")+
  '<div class="sub">Cada tabla usa una forma de medir: los números de una no se comparan con los de otra. La tendencia se verá al medir más versiones.</div>';
+
+// situaciones difíciles: un solo tono, más intenso = más lento
+const CORTO={"abrir panel":"abrir panel","sección themes":"Temas","sección apps":"Apps","cerrar panel":"cerrar panel","QAM de Steam":"QAM Steam","cerrar QAM de Steam":"cerrar QAM","búsqueda":"búsqueda","biblioteca":"biblioteca","menú izquierdo":"menú izq.","cerrar menú izquierdo":"cerrar menú"};
+const ms=v=>v==null?"—":v||"&lt;50",tono=v=>`background:rgba(var(--calor),${(Math.min(1,(v||0)/500)*.55).toFixed(2)})`;
+const S=D.situaciones;
+if(S){const acc=[...new Set(S.filas.flatMap(f=>Object.keys(f.ms)))];
+ $("situaciones").innerHTML=`<div class="sub">${esc(S.version)} · ${esc(S.cuando)} · ${esc(S.vatios)} W. Mediana en ms del peor fotograma de cada acción: cuanto más oscuro, más lento.</div><div class="rueda"><table class="calor"><tr><th>Situación</th>${acc.map(a=>`<th>${esc(CORTO[a]||a)}</th>`).join("")}</tr>${S.filas.map(f=>`<tr><td>${esc(f.nombre)}${f.completa?"":" *"}</td>${acc.map(a=>`<td style="${tono(f.ms[a])}" data-nota="${esc(f.nombre)} · ${esc(CORTO[a]||a)}: ${f.ms[a]?f.ms[a]+" ms":"sin parón"} (${f.n} veces)">${ms(f.ms[a])}</td>`).join("")}</tr>`).join("")}</table></div>${S.filas.every(f=>f.completa)?"":'<div class="sub">* el benchmark se paró antes de terminar: medida incompleta.</div>'}`;
+ const col=[["fps","FPS del juego"],["temp_cpu","CPU °C máx."],["temp_gpu","GPU °C máx."],["ram_libre_mb","RAM libre mín. (MB)"],["swap_mb","intercambio máx. (MB)"],["watts","W"],["mhz","MHz gráfica"],["vent_rpm","ventilador rpm"]];
+ $("consola").innerHTML=`<div class="sub">Cómo estaba la consola mientras se medía.</div><div class="rueda">${tabla(["Situación",...col.map(c=>c[1])],S.filas.map(f=>[esc(f.nombre),...col.map(c=>f.sistema[c[0]]??"—")]))}</div>`}
+else{$("situaciones").textContent="Ejecuta scripts/condiciones.py.";$("consola").hidden=true}
+const TM=D.temas,ET={libreta:"Libreta",clasico:"Clásico",barras:"Barras"},VD={igual:["= igual",""],más:["▲ tarda más","mal"],menos:["▼ tarda menos","bien"]};
+$("temas").innerHTML=TM?TM.grupos.map(g=>{const [a,b]=g.temas.map(t=>ET[t]||t);return `<div class="tarjeta"><b>${esc(g.nombre)}</b> <span class="sub">· ${esc(TM.vatios)} W · ${g.n} veces cada uno${g.completa?"":" · incompleta"}</span><div class="rueda">${tabla(["Mediana (ms)",a,b,`${b} frente a ${a}`],g.acciones.map(x=>[esc(CORTO[x.nombre]||x.nombre),ms(x.a),ms(x.b),`<span class="${VD[x.dif][1]}">${VD[x.dif][0]}</span>`]))}</div></div>`}).join(""):'<div class="tarjeta">Ejecuta scripts/condiciones.py --temas libreta,clasico.</div>';
+
+// dónde estamos, qué falta y todo lo medido
+const nm=a=>nom(CORTO[a]&&!a.startsWith("sección")?CORTO[a]:a);
+if(D.actual.length){const ok=D.actual.filter(x=>x.cumple).length;
+ $("estamos").innerHTML=`<div><b class="${ok===D.actual.length?"bien":""}">${ok} de ${D.actual.length}</b> acciones quedan por debajo de la meta de ${D.meta_ms} ms (juntando todas las pasadas).</div><div class="rueda">${tabla(["Acción","Normalmente","Entre pasadas","Peor visto","Peor situación difícil","Meta"],
+ D.actual.map(x=>[esc(nm(x.nombre)),x.tipica+" ms",x.pasadas>1?`${x.min}–${x.max}`:"—",x.peor??"—",x.dificil?`${x.dificil[0]} <span class="sub">(${esc(x.dificil[1])})</span>`:"—",x.cumple?'<span class="bien">✓ cumple</span>':`<span class="mal">✗ sobran ${x.tipica-D.meta_ms} ms</span>`]))}</div>`}
+else $("estamos").textContent="Sin medidas todavía.";
+const sinSit=D.situaciones?[]:["Aún no hay una tanda completa de situaciones difíciles."];
+$("falta").innerHTML=`<ul>${[...sinSit,...D.falta].map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`;
+if(P.length){const acc=D.actual.map(x=>x.nombre);
+ $("historico").innerHTML=`<div class="sub">Cada columna es una pasada (mediana en ms). Las cortas y las de otras condiciones también salen, pero compáralas con cuidado.</div><div class="rueda">${tabla(["Acción",...P.map(p=>`${esc(p.version)}<br><small>${esc(p.cuando.slice(5))} · ${p.minutos} min</small>`)],
+ acc.map(a=>[esc(nm(a)),...P.map(p=>p.acciones[a]?p.acciones[a].mediana:"—")]))}</div>`}
+
+// pestañas
+const PS=["Resumen","Situaciones","Versiones","Consola"];
+function ir(p){if(!PS.includes(p))p=PS[0];document.querySelectorAll("section[data-p]").forEach(s=>s.hidden=s.dataset.p!==p);
+ [...$("pestanas").children].forEach(b=>b.setAttribute("aria-pressed",b.textContent===p));history.replaceState(null,"","#"+p)}
+for(const p of PS){const b=document.createElement("button");b.className="ver";b.type="button";b.textContent=p;b.onclick=()=>ir(p);$("pestanas").append(b)}
+ir(decodeURIComponent(location.hash.slice(1)));
 
 // tema claro u oscuro
 const raiz=document.documentElement,oscuro=()=>raiz.dataset.tema?raiz.dataset.tema==="oscuro":matchMedia("(prefers-color-scheme:dark)").matches;

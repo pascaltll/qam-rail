@@ -4,6 +4,7 @@
   carga.py rampa [--segundos 12]      sube carga gráfica, memoria y CPU; al final dice dónde deja de llegar a 60 FPS
   carga.py fija --nivel 140           carga constante (para medir los menús encima con tirones.py); se cierra con ESC o B
   carga.py escenas --minutos 30       imita tipos de juego en bucle (lo usa resistencia.py)
+  carga.py fija --cpu 12 --llenar 1500 --copiar 4    CPU a tope, RAM llena (deja 1,5 GB libres) y memoria en movimiento
   carga.py rampa --prueba             comprobación rápida sin pantalla (ventana pequeña, escalones de 1 s)
 
 Seguridad: se para solo si la gráfica o la CPU llegan a 95 °C, si un fotograma tarda más de medio segundo o si queda
@@ -36,6 +37,14 @@ def escenas(minutos, segundos):
     n = max(1, int(minutos * 60 // segundos))
     return [{"fase": p[0], "nivel": p[1], "mem": p[2], "cpu": p[3], "tirones": p[4], "segundos": segundos}
             for p in (PERFILES[i % len(PERFILES)] for i in range(n))]
+
+
+SUELO_RAM_MB = 1500  # al llenar la memoria nunca se baja de aquí (por debajo de 1 GB el benchmark se para)
+
+
+def cuanto_llenar(disponible_mb, suelo_mb):
+    """MB que se pueden ocupar dejando libre el suelo. Se calcula una vez: perseguir al intercambio acabaría matando cosas."""
+    return max(0, int(disponible_mb - max(suelo_mb, SUELO_RAM_MB)))
 
 
 def resumir(ms, lecturas):
@@ -99,9 +108,9 @@ class Sensores:
         for k, (ruta, factor) in self.rutas.items():
             v = _leer(ruta) if ruta else ""
             out[k] = int(v) * factor if v.lstrip("-").isdigit() else None
-        for linea in _leer("/proc/meminfo").splitlines():
-            if linea.startswith("MemAvailable:"):
-                out["ram_libre_mb"] = int(linea.split()[1]) / 1024
+        mem = {x.split(":")[0]: int(x.split()[1]) / 1024 for x in _leer("/proc/meminfo").splitlines() if x}
+        out["ram_libre_mb"] = mem.get("MemAvailable")
+        out["swap_mb"] = mem.get("SwapTotal", 0) - mem.get("SwapFree", 0)
         return out
 
 
@@ -109,6 +118,30 @@ def _quemar():
     x = 1.0
     while True:
         x = (x * 1.000001) % 1000.0
+
+
+def _llenar(mb):
+    # Si el sistema se queda sin memoria, que cierre este proceso antes que nada más.
+    try:
+        with open("/proc/self/oom_score_adj", "w") as f:
+            f.write("1000")
+    except OSError:
+        pass
+    signal.signal(signal.SIGTERM, signal.SIG_DFL)
+    patron = os.urandom(1 << 20)  # no se comprime: ocupa de verdad
+    bloques = []
+    for _ in range(mb):
+        bloques.append(bytearray(patron))
+    while True:
+        time.sleep(1)
+
+
+def _copiar():
+    signal.signal(signal.SIGTERM, signal.SIG_DFL)
+    a, b = bytearray(os.urandom(1 << 20) * 64), bytearray(64 << 20)
+    while True:
+        b[:] = a
+        a[:] = b
 
 
 def rotulo_texto(progreso, ahora, paso, total):
@@ -252,6 +285,7 @@ def escalon(escena, sensores, e, calentar, procesos, paso=1, total=1):
     ms, lecturas, motivo = [], [], ""
     inicio = antes = time.perf_counter()
     siguiente = 0.0
+    vivo, cuenta = time.perf_counter(), 0
     while time.perf_counter() - inicio < calentar + e["segundos"]:
         # Los tirones de carga: cada 6 s, medio segundo con el triple de trabajo.
         pico = e.get("tirones") and (time.perf_counter() - inicio) % 6 < 0.5
@@ -271,6 +305,11 @@ def escalon(escena, sensores, e, calentar, procesos, paso=1, total=1):
                 lecturas.append(s)
         if ahora - inicio >= calentar:
             ms.append(dura)
+        cuenta += 1
+        if ahora - vivo >= 1:  # lo lee condiciones.py mientras mide
+            with open(f"{SALIDA}/carga-vivo.json", "w") as f:
+                json.dump({"t": time.time(), "fps": round(cuenta / (ahora - vivo), 1)}, f)
+            vivo, cuenta = ahora, 0
         if dura > (5000 if e["fase"] == "fija" or "tirones" in e else 500) and len(ms) > 3:  # en las escenas un parón es un dato, no un motivo para parar
             motivo = "un fotograma tardó más de medio segundo"
         if escena.salir():
@@ -288,6 +327,9 @@ def main():
     ap.add_argument("--memoria", type=int, default=512)
     ap.add_argument("--minutos", type=float, default=10, help="fija: se cierra solo")
     ap.add_argument("--prueba", action="store_true")
+    ap.add_argument("--cpu", type=int, default=0, help="fija: procesos quemando CPU")
+    ap.add_argument("--llenar", type=int, default=0, help="fija: ocupar RAM hasta dejar libres estos MB")
+    ap.add_argument("--copiar", type=int, default=0, help="fija: procesos copiando memoria sin parar")
     a = ap.parse_args()
     if a.prueba:
         os.environ["SDL_VIDEODRIVER"] = "offscreen"
@@ -324,7 +366,7 @@ def main():
         except Exception as e:  # sin Steam: se mide con el límite que haya
             print("no se pudo quitar el límite de FPS:", e)
     if a.modo == "fija":
-        pasos = [{"fase": "fija", "nivel": a.nivel, "mem": a.memoria, "cpu": 0, "segundos": a.minutos * 60}]
+        pasos = [{"fase": "fija", "nivel": a.nivel, "mem": a.memoria, "cpu": a.cpu, "segundos": a.minutos * 60}]
     elif a.modo == "escenas":
         pasos = escenas(a.minutos, 1 if a.prueba else a.segundos)[:3 if a.prueba else None]
     else:
@@ -333,7 +375,15 @@ def main():
             pasos = [pasos[0], pasos[7], pasos[-2]]
     ruta = f"{SALIDA}/carga-{time.strftime('%Y%m%d-%H%M%S')}.json"
     motivo = ""
+    extra = []
     try:
+        if a.modo == "fija":
+            escena.memoria(a.memoria)  # primero las texturas: en la APU salen de la misma RAM
+            mb = cuanto_llenar(sensores.leer()["ram_libre_mb"], a.llenar) if a.llenar else 0
+            extra = ([multiprocessing.Process(target=_llenar, args=(mb,), daemon=True)] if mb else []) + \
+                    [multiprocessing.Process(target=_copiar, daemon=True) for _ in range(a.copiar)]
+            for p in extra:
+                p.start()
         for i, e in enumerate(pasos, 1):
             antes = estado["veces"]
             r, motivo = escalon(escena, sensores, e, 0.3 if a.prueba else 3, procesos, i, len(pasos))
@@ -347,7 +397,7 @@ def main():
                 print("parado:", motivo)
                 break
     finally:
-        for p in procesos:
+        for p in procesos + extra:
             p.terminate()
         pygame.quit()
         if original:
