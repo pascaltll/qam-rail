@@ -12,7 +12,7 @@ export interface MenuClasses { Menu?: string; Item?: string; ItemOuter?: string;
 const sel = (c: string) => c.trim().split(/\s+/).map((x) => `.${x}`).join("");
 
 /** Puro (probado). */
-export function menuCss(c: MenuClasses): string {
+export function menuCss(c: MenuClasses, roomy = false): string {
   if (!c.Menu || !c.Item || !c.ItemOuter) return "";
   const m = sel(c.Menu), i = `${m} ${sel(c.Item)}`;
   const out = [
@@ -29,6 +29,8 @@ export function menuCss(c: MenuClasses): string {
   if (c.Active) out.push(`${i}${sel(c.Active)}{box-shadow:inset 0 -3px 0 #6a3fd6!important}`);
   // La marca de la página actual, en el morado del panel en vez del azul de Steam.
   if (c.ActiveDot) out.push(`${m} ${sel(c.ActiveDot)}{background:#6a3fd6!important}`);
+  // Con la franja de botones arriba, abajo queda libre: el menú llega hasta el borde.
+  if (roomy) out.push(`${m}{margin-bottom:0!important;height:calc(100% - 40px)!important;border-radius:0 6px 0 0!important}`);
   return out.join("\n");
 }
 

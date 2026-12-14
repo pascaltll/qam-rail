@@ -1,5 +1,9 @@
 # Cambios
 
+## dev.224
+- «Libreta» en las columnas de plugins: el texto blanco quedaba invisible sobre crema y los bloques seguían oscuros. Ahora se entinta según lo que cada plugin pinta; las fichas de color se respetan.
+- El menú izquierdo llega hasta abajo: con la franja de botones arriba, el hueco inferior sobraba.
+
 ## dev.223
 Repaso de «Libreta» pantalla por pantalla.
 - El bloque de estado de arriba tiene el mismo alto, papel y esquinas que la franja de botones.

@@ -3,6 +3,8 @@ import { Focusable } from "@decky/ui";
 import { Component, useEffect, useRef, type CSSProperties, type FC, type ReactNode } from "react";
 
 import { findPlugin } from "./decky";
+import { noteSkin } from "./appearance";
+import { inkify } from "./noteInk";
 import { BTN, takeFocus } from "./nav";
 import { COLORS } from "./ui";
 import { lowPower } from "./tdpControl";
@@ -29,8 +31,8 @@ class Guard extends Component<{ onFail: () => void; children: ReactNode }, { err
  */
 export const SideColumn: FC<{
   title: ReactNode; subtitle?: ReactNode; onClose: () => void; onFail?: () => void; focusKey: string;
-  focusSelector?: string; children: ReactNode; bodyStyle?: CSSProperties; actions?: ReactNode;
-}> = ({ title, subtitle, onClose, onFail, focusKey, focusSelector, children, bodyStyle, actions }) => {
+  focusSelector?: string; children: ReactNode; bodyStyle?: CSSProperties; actions?: ReactNode; ink?: boolean;
+}> = ({ title, subtitle, onClose, onFail, focusKey, focusSelector, children, bodyStyle, actions, ink }) => {
   const root = useRef<HTMLDivElement | null>(null);
   const navRef = useRef<{ TakeFocus?: () => void } | null>(null);
   useEffect(() => {
@@ -48,6 +50,8 @@ export const SideColumn: FC<{
     ids.push(window.setTimeout(() => tryFocus(6), 40));
     return () => ids.forEach((x) => window.clearTimeout(x));
   }, [focusKey, focusSelector]);
+  // Contenido ajeno en «Libreta»: se entinta según lo que pinta.
+  useEffect(() => (ink && noteSkin() && root.current ? inkify(root.current) : undefined), [ink, focusKey]);
   return (
     <Focusable
       ref={root}
@@ -90,7 +94,7 @@ export const PluginColumn: FC<{ name: string; onClose: () => void; onFallback: (
   }, [name, plugin, onFallback]);
   if (!plugin) return null;
   return (
-    <SideColumn title={plugin.titleView ?? plugin.name} onClose={onClose} onFail={() => onFallback(name)} focusKey={`plugin:${name}`}>
+    <SideColumn title={plugin.titleView ?? plugin.name} onClose={onClose} onFail={() => onFallback(name)} focusKey={`plugin:${name}`} ink>
       {plugin.content}
     </SideColumn>
   );

@@ -138,7 +138,7 @@ function apply(): void {
   const look = edgeLook(noteSkin() && uiPrefs().apps !== false, uiPrefs().marker);
   if (JSON.stringify(look) !== sentLook) { sentLook = JSON.stringify(look); void Promise.resolve(sendLook?.(look)).catch(() => { sentLook = ""; }); }
   try { sheet(spDoc(), VEIL_ID, noteSkin() && uiPrefs().veil !== false ? veilCss(homeClasses()) : ""); } catch { /* sin ventana todavía */ }
-  try { const d = menuDocument(); sheet(d, MENU_ID, dressMenu() ? menuCss(menuClasses(d)) : ""); } catch { /* sin menú todavía */ }
+  try { const d = menuDocument(); sheet(d, MENU_ID, dressMenu() ? menuCss(menuClasses(d), dressBars() && uiPrefs().footerTop !== false) : ""); } catch { /* sin menú todavía */ }
 }
 
 /** Mantiene las franjas al día (cambio de tema o de estilo; Steam puede rehacer la ventana). */
