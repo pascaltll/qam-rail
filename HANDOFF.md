@@ -1,5 +1,7 @@
 # Traspaso de la conversación (25-nov-2026, dev.104)
 
+**Para retomar, empieza por `docs/retomar.md`** (estado, plan, estructura y pruebas).
+
 Estado al pasar el trabajo del chat de claude.ai a Claude Code en la propia Ally. Léelo junto con `CLAUDE.md`.
 
 ## 14-dic · dev.195: servicio de TDP propio
