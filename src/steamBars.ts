@@ -17,15 +17,17 @@ export function barsCss(c: BarClasses, panel: string): string {
   if (c.footer && c.legend) {
     const f = sel(c.footer), l = sel(c.legend);
     out.push(`${f}{background:transparent!important;backdrop-filter:none!important}`,
-      `${f} > ${l}{margin:2px 8px 4px!important;width:auto!important;height:36px!important;box-sizing:border-box;border-radius:18px;background:${panel};box-shadow:inset 0 0 0 1px rgba(255,255,255,.07)}`);
+      `${f} > ${l}{margin:2px 8px 4px!important;width:auto!important;height:36px!important;box-sizing:border-box;padding:0 8px!important;align-items:center!important;border-radius:18px;background:${panel};box-shadow:inset 0 0 0 1px rgba(255,255,255,.07)}`);
   }
   if (c.header) {
     // El primer hijo es el hueco de la izquierda: la cápsula va solo detrás de los iconos de estado.
     const h = sel(c.header), g = `${h} > :not(:first-child)`;
     out.push(`${g}{position:relative!important;isolation:isolate}`,
-      `${g}::before{content:"";position:absolute;left:0;right:0;top:4px;bottom:4px;background:${panel};z-index:-1}`,
-      `${h} > :nth-child(2)::before{border-radius:16px 0 0 16px;left:-6px}`,
-      `${h} > :last-child::before{border-radius:0 16px 16px 0;right:2px}`);
+      `${g}::before{content:"";position:absolute;left:0;right:0;top:2px;bottom:2px;background:${panel};z-index:-1}`,
+      `${h} > :nth-child(2)::before{border-radius:18px 0 0 18px;left:-6px}`,
+      `${h} > :last-child::before{border-radius:0 18px 18px 0;right:2px}`,
+      // El avatar llenaba todo el alto de la cápsula: un poco más pequeño, con aire alrededor.
+      `${h} > :last-child > *{transform:scale(.86)}`);
   }
   return out.join("\n");
 }

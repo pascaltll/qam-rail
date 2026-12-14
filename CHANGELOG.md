@@ -1,5 +1,8 @@
 # Cambios
 
+## dev.206
+- Barras de Steam: las instrucciones quedan centradas en su cápsula (iban 2 px bajas) y el avatar ya no llena todo el alto.
+
 ## dev.205
 - Estilo «Barras»: la franja de estado y la de instrucciones de Steam van en cápsula con el color del panel. Se apaga en Apariencia › «Vestir las barras de Steam»; al cerrar el plugin Steam queda como estaba.
 
