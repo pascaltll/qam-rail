@@ -625,6 +625,11 @@ export const QamApp: FC<{ log: (m: string) => void; onNative: (tab?: number) => 
 
   const { lift, height: viewH } = panelView(barSkin(), dressBars(), mode === "game" && !!game, panelH);
   const tall = lift > 0;
+  // Con un juego el panel sube hasta el borde: la franja de botones se aparta a su izquierda.
+  useEffect(() => {
+    rootEl.current?.ownerDocument?.body?.toggleAttribute("data-qrail-game", mode === "game" && !!game);
+    return () => rootEl.current?.ownerDocument?.body?.removeAttribute("data-qrail-game");
+  }, [mode, game]);
 
   return (
     <Focusable

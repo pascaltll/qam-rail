@@ -61,6 +61,10 @@ function topBars(c: BarClasses): string[] {
     // Sin el panel no caben los seis: se quita «Menú», que es el botón de siempre.
     `body:not([data-qrail="panel"]) ${f} > ${l} > :first-child{display:none!important}`,
   ];
+  // Con juego el panel ocupa también arriba: los botones van a su izquierda, en dos filas.
+  const G = `${P}[data-qrail-game]`;
+  out.push(`${G} ${f}{right:auto!important;width:378px!important;height:auto!important;justify-content:flex-start!important}`,
+    `${G} ${f} > ${l}{flex-wrap:wrap!important;justify-content:flex-start!important;width:460px!important;height:auto!important;transform-origin:left top}`);
   // Al buscar, la búsqueda manda: la franja se aparta.
   if (head) out.push(`body:has(${head} input:focus) ${f},body:has(${head} input:not(:placeholder-shown)) ${f}{visibility:hidden!important}`);
   return out;

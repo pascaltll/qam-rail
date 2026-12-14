@@ -1,5 +1,8 @@
 # Cambios
 
+## dev.221
+- Con un juego abierto el panel llega arriba y la franja de botones tapaba el título «Inicio»: ahora va a la izquierda del panel, en dos filas.
+
 ## dev.220
 - La franja de botones pasa arriba, en el hueco a la izquierda de la lupa, para que no cambie de sitio al abrir el panel; sin panel se oculta «Menú» porque no caben todos, y al escribir en la búsqueda la franja se aparta. Se apaga en Temas › «Botones arriba, junto a la lupa».
 

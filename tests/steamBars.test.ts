@@ -24,5 +24,6 @@ describe("franja de botones arriba", () => {
     const css = barsCss(c, "#000000", false, true);
     expect(css).toContain("top:0!important");
     expect(css).toContain(".h1 input:focus");
+    expect(css).toContain("[data-qrail-game]");
   });
 });
