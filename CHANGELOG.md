@@ -1,5 +1,8 @@
 # Cambios
 
+## dev.199
+- Estilo «Barras»: selectores en píldora para FPS, situación (Escritorio/Multimedia/TV), presets de potencia y Manual/Descargas. «Clásico» no cambia.
+
 ## dev.198
 - Apariencia › Estilo: «Clásico» (el de siempre) o «Barras», aparte de los colores. En «Barras», potencia, brillo y volumen son barras con icono, nombre y valor dentro: ocupan mucho menos.
 

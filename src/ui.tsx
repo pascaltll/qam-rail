@@ -491,6 +491,7 @@ export const Segments: FC<{ opts: SegOpt[]; value: number | string | null; onPic
   const next = useTap(() => flush());
   const cols = perRow ?? opts.length;
   const h = tall ? 52 : 46; // opción de 40 px (normal) o 46 px (tall); antes 34
+  const round = ctrlRadius(barSkin() ? h / 2 : tall ? 18 : 20); // estilo «Barras»: píldora completa
   return (
     <Focusable data-qr="item" data-qr-h="1" data-qr-seg="1" noFocusRing onActivate={next}
       onGamepadFocus={() => setFocused(true)} onGamepadBlur={() => { setFocused(false); flush(); }}
@@ -499,13 +500,13 @@ export const Segments: FC<{ opts: SegOpt[]; value: number | string | null; onPic
         const b = e.detail?.button;
         if (b === DIR_LEFT) move(-1); else if (b === DIR_RIGHT) move(1); else passVertical(e);
       }}
-      style={{ display: "grid", gridTemplateColumns: `repeat(${Math.max(1, cols)}, minmax(0, 1fr))`, gap: 2, padding: 3, borderRadius: ctrlRadius(tall ? 18 : 20), background: COLORS.track, ...focusRing(focused) }}>
+      style={{ display: "grid", gridTemplateColumns: `repeat(${Math.max(1, cols)}, minmax(0, 1fr))`, gap: 2, padding: 3, borderRadius: round, background: COLORS.track, ...focusRing(focused) }}>
       {opts.map((o) => {
         const on = o.value === shown;
         const tap = (ev: { stopPropagation?: () => void }) => { ev.stopPropagation?.(); window.clearTimeout(timer.current); live.current.pend = null; setPend(o.value); if (o.value !== value) pick(o.value); };
         return (
           <div key={String(o.value)} role="button" aria-pressed={on} title={o.label} onClick={tap}
-            style={{ height: h - 6, minWidth: 0, borderRadius: Math.max(5, ctrlRadius(tall ? 18 : 20) - 3), display: "flex", flexDirection: tall ? "column" : "row", alignItems: "center", justifyContent: "center", gap: tall ? 2 : 5,
+            style={{ height: h - 6, minWidth: 0, borderRadius: Math.max(5, round - 3), display: "flex", flexDirection: tall ? "column" : "row", alignItems: "center", justifyContent: "center", gap: tall ? 2 : 5,
               padding: "0 4px", fontFamily: FONT, fontSize: tall ? 11 : 12, fontWeight: on ? 800 : 600, cursor: "pointer",
               background: on ? COLORS.accent : "transparent", color: on ? COLORS.onAccent : COLORS.text,
               boxShadow: on ? "0 1px 4px rgba(0,0,0,0.35)" : "none", transition: "background 140ms ease, color 140ms ease" }}>

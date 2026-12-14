@@ -23,7 +23,7 @@ import { onHomeModesChange } from "./homeModes";
 import { saveSection } from "./diagStore";
 import type { UseTdp } from "./tdpControl";
 import { PAUSED, PLAYING, albumArt, albumById, orderedArt, rememberArt, music, musicState, musicOutputLost, musicStopped, musicSubscribe, readAlbums, soundtrackName, type Album } from "./music";
-import { currentPalette, dockSurface } from "./appearance";
+import { barSkin, currentPalette, dockSurface } from "./appearance";
 import { AudioControls } from "./QamAudio";
 import { perfStore, readExtras, readPerf, setExtra, step, type PerfView } from "./steamPerf";
 import { useTap } from "./tap";
@@ -540,6 +540,22 @@ export const PowerModes: FC<{ notify: (t: string) => void; brightPct: number; in
   const showAuto = autoSupported || raw === null;
   const showEco = !inGame && !eco.missing;
   if (!showAuto && !showEco) return null;
+  if (barSkin()) {
+    const autoLabel = autoOn ? `Auto ${auto.data?.auto?.target_fps ?? ""}`.trim() : "Auto‑TDP";
+    return (
+      <Segments delay={600}
+        opts={[{ value: "manual", label: "Manual", icon: "M4 12h4M16 12h4M10 5v14M14 8v8" },
+          ...(showAuto ? [{ value: "auto", label: autoLabel, icon: ICONS.bolt }] : []),
+          ...(showEco ? [{ value: "eco", label: "Descargas", icon: ICONS2.moon }] : [])]}
+        value={autoOn ? "auto" : ecoOn ? "eco" : "manual"}
+        onPick={(m: string) => {
+          if (m !== "auto" && autoOn) setAuto(false);
+          if (m !== "eco" && ecoOn) setEco(false);
+          if (m === "auto" && !autoOn) setAuto(true);
+          if (m === "eco" && !ecoOn) setEco(true);
+        }} />
+    );
+  }
   return (
     <div style={{ display: "flex", gap: 6 }}>
       <Chip compact icon="M4 12h4M16 12h4M10 5v14M14 8v8" active={!autoOn && !ecoOn} onClick={() => { if (autoOn) setAuto(false); if (ecoOn) setEco(false); }}>Manual</Chip>

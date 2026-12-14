@@ -5,7 +5,7 @@ import { useRef, useState, type FC, type ReactNode } from "react";
 import { useTdp, type UseTdp } from "./tdpControl";
 import { tiers } from "./powerTiers";
 import { isActivePreset, type TdpView } from "./tdpModel";
-import { BarFace, COLORS, Chip, ICONS, Icon, Keep, Row, cardStyle, ctrlRadius, focusRing, noActivate, passVertical, useDrag } from "./ui";
+import { BarFace, COLORS, Chip, ICONS, Icon, Keep, Row, Segments, cardStyle, ctrlRadius, focusRing, noActivate, passVertical, useDrag } from "./ui";
 
 const ERROR = "#ff8d8d";
 const DIR_LEFT = 11;
@@ -143,6 +143,12 @@ const PowerCardInner: FC<{ t: UseTdp; variant?: "full" | "compact"; showDraw?: b
         <span style={{ flex: 1, textAlign: "center" }}>{caption ?? (v.onAc ? "Con cargador: hasta " + v.max + " W" : "")}</span>
         <span style={{ width: 40, textAlign: "right" }}>{v.max} W</span>
       </div>}
+      {bar ? (
+        <Segments
+          opts={[...(sug?.enough && sug.seed !== null ? [{ value: "sugerido", label: `Sugerido ${sug.seed}` }] : []), ...presets.map((p) => ({ value: p.id, label: `${p.label} ${p.watts}` }))]}
+          value={sug?.enough && sug.seed !== null && Math.abs(sug.seed - v.watts) < 0.5 ? "sugerido" : presets.find((p) => isActivePreset(p, v.watts))?.id ?? null}
+          onPick={(id: string) => { const p = presets.find((x) => x.id === id); if (p) t.applyPreset(p); else if (sug?.seed != null) t.setWatts(sug.seed); }} />
+      ) : (
       <Row gap={6}>
         {sug?.enough && sug.seed !== null && (
           <Chip compact active={Math.abs(sug.seed - v.watts) < 0.5} onClick={() => t.setWatts(sug.seed as number)}>Sugerido {sug.seed} W</Chip>
@@ -151,6 +157,7 @@ const PowerCardInner: FC<{ t: UseTdp; variant?: "full" | "compact"; showDraw?: b
           <Chip compact key={p.id} active={isActivePreset(p, v.watts)} onClick={() => t.applyPreset(p)}><span style={{ display: "flex", gap: 4, minWidth: 0, maxWidth: "100%", fontSize: 11 }}><span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{p.label}</span>{" "}<span style={{ flexShrink: 0 }}>{p.watts}</span></span></Chip>
         ))}
       </Row>
+      )}
       {/* Siempre con su hueco: cuando llegaba «En uso … W» empujaba lo de abajo (saltos medidos en Inicio). */}
       <div style={{ ...small, minHeight: 16, color: t.error ? ERROR : COLORS.muted }}>{note ?? detail}{note && detail ? ` · ${detail}` : ""}</div>
       {modes}
