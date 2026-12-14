@@ -1,7 +1,7 @@
 import os, sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", "scripts"))
-from panel import avance, comparable, comparar_temas, diferencia, estado, filas_condiciones, historia, parsear_informe, pendientes, situacion_actual, tiempos, version_en, versiones
+from panel import avance, comparable, comparar_temas, diferencia, estado, filas_condiciones, historia, parsear_informe, pendientes, renombrar, situacion_actual, tiempos, version_en, versiones
 
 t = """# Prueba de resistencia · 2026-12-15 00:25
 
@@ -43,4 +43,6 @@ assert g[0]["temas"] == ["libreta", "clasico"] and g[0]["acciones"] == [{"nombre
 s = situacion_actual([p, {**p, "acciones": {"abrir panel": {"veces": 1, "mediana": 50, "peor": 60}}}], {"filas": [{"nombre": "calor", "ms": {"abrir panel": 900}}]})
 assert s[0]["tipica"] == 300 and (s[0]["min"], s[0]["max"], s[0]["peor"]) == (50, 550, 767) and s[0]["dificil"] == [900, "calor"] and not s[0]["cumple"]
 assert pendientes("# t\n\n- a\n- b\n") == ["a", "b"]
+assert renombrar({"QAM de Steam": 1, "cerrar QAM de Steam": 2, "x": 3}, None) == {"abrir panel (tras el menú)": 1, "x": 3}
+assert renombrar({"QAM de Steam": 1}, True) == {"QAM de Steam": 1}
 print("ok")

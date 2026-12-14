@@ -13,7 +13,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from carga import Sensores
 from matriz import PL1, cerrar, lanzar, pdc, potencia
 from resistencia import Prueba, codigo
-from tirones import CERRAR_PANEL, MENU, PARAR, SALIDA, Pagina, Sistema, _leer
+from tirones import CERRAR_PANEL, MENU, NATIVO, PARAR, SALIDA, Pagina, Sistema, _leer
 
 # (id, nombre, opciones del benchmark o None, segundos de calentamiento)
 CONDICIONES = (
@@ -23,7 +23,7 @@ CONDICIONES = (
     ("cpu", "procesador muy cargado", "--nivel 50 --cpu 12", 15),
     ("llena", "memoria muy llena", "--nivel 50 --llenar 1500", 30),
     ("copias", "memoria en movimiento", "--nivel 50 --copiar 4", 15),
-    ("calor", "temperatura alta", "--nivel 320 --cpu 8", 120),
+    ("calor", "calor sostenido (25 W)", "--nivel 320 --cpu 8", 150),
     ("todo", "todo a la vez", "--nivel 320 --cpu 10 --llenar 1800 --copiar 2 --memoria 1536", 40),
 )
 ACCIONES = (
@@ -31,7 +31,7 @@ ACCIONES = (
     ("sección themes", "(window.__qamRailUI?.go('themes'),true)", 1.2),
     ("sección apps", "(window.__qamRailUI?.go('apps'),true)", 1.2),
     ("cerrar panel", CERRAR_PANEL, 1.0),
-    ("QAM de Steam", f"({MENU}.OpenQuickAccessMenu(),true)", 1.5),
+    ("QAM de Steam", NATIVO, 1.5),
     ("cerrar QAM de Steam", "(DFL.Navigation.CloseSideMenus(),true)", 1.0),
     ("búsqueda", "(DFL.Navigation.Navigate('/search'),true)", 2.0),
     ("biblioteca", "(DFL.Navigation.Navigate('/library/home'),true)", 2.0),
@@ -40,6 +40,9 @@ ACCIONES = (
 )
 SISTEMA = {"temp_cpu": max, "temp_gpu": max, "ram_libre_mb": min, "swap_mb": max, "watts": statistics.mean, "mhz": statistics.mean,
            "gpu": statistics.mean, "vent_rpm": max, "fps": statistics.mean}
+
+
+PROPIOS = {"calor": 25}  # a 15 W la consola no pasa de ~60 °C: el calor se mide con más potencia
 
 
 # ---------------- puro (probado en tests/py/test_condiciones.py) ----------------
@@ -100,7 +103,8 @@ def main():
     carpeta = f"{SALIDA}/condiciones-{time.strftime('%Y%m%d-%H%M%S')}"
     os.makedirs(carpeta)
     antes_pl1 = _leer(PL1).strip()
-    antes_pdc = pdc(pag, "get_tdp_state") if a.vatios else None
+    toca_potencia = bool(a.vatios) or any(c in PROPIOS for c in ([x for x in a.solo.split(",") if x] or [c[0] for c in CONDICIONES]))
+    antes_pdc = pdc(pag, "get_tdp_state") if toca_potencia else None
     with open(f"{carpeta}/antes.json", "w") as f:
         json.dump({"tema": skin_antes, "pl1": antes_pl1, "pdc": antes_pdc}, f)
     sis.start()
@@ -109,11 +113,14 @@ def main():
     registro = open(f"{carpeta}/registro.jsonl", "a")
     try:
         cerrar()
-        if a.vatios:
+        if toca_potencia:
             pdc(pag, "set_tdp_control_enabled", True)
         for i, (cid, nombre, opciones, calentar) in enumerate(elegidas):
-            if a.vatios:
-                potencia(pag, a.vatios)
+            w = a.vatios or PROPIOS.get(cid)
+            if w:
+                potencia(pag, w)
+            elif toca_potencia:
+                potencia(pag, int(antes_pl1))
             if opciones:
                 lanzar(pag, f"fija {opciones} --minutos 20")
             time.sleep(calentar)
@@ -128,7 +135,7 @@ def main():
                     medir_todo(p, sensores, max(1, a.veces // bloques), {"situacion": cid, "tema": t}, *filas[t])
             vivo = not opciones or fps_vivo() is not None
             for t, (acciones, lecturas) in filas.items():
-                out["condiciones"].append({"id": cid, "nombre": nombre, "tema": t, "completa": vivo, "acciones": acciones,
+                out["condiciones"].append({"id": cid, "nombre": nombre, "tema": t, "completa": vivo, "vatios": w or int(antes_pl1), "acciones": acciones,
                                            "sistema": resumir_sistema(lecturas)})
             with open(f"{carpeta}/datos.json", "w") as f:
                 json.dump(out, f, ensure_ascii=False, indent=1)
@@ -141,7 +148,7 @@ def main():
         cerrar()
         if skin_antes:
             tema(pag, skin_antes)
-        if a.vatios:
+        if toca_potencia:
             potencia(pag, int(antes_pl1))
             pdc(pag, "set_tdp_control_enabled", bool(antes_pdc["control"]))
         sis.vivo = False

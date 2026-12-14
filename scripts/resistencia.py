@@ -10,7 +10,7 @@ Deja ~/qam-tirones/resistencia-<fecha>/ con registro.jsonl e informe.md."""
 import argparse, glob, json, os, signal, subprocess, sys, time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from tirones import (CERRAR_PANEL, DOC, MENU, OBSERVAR, PARAR, RECOGER, SALIDA, Pagina, Sistema, _leer, informe,
+from tirones import (CERRAR_PANEL, DOC, MENU, NATIVO, OBSERVAR, PARAR, RECOGER, SALIDA, Pagina, Sistema, _leer, informe,
                      limite_leer, limite_poner)
 from matriz import PL1, cerrar, lanzar, pdc, potencia, procesos
 
@@ -68,7 +68,8 @@ def codigo():
         version = ""
     raiz = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     git = subprocess.run(["git", "-C", raiz, "log", "-1", "--format=%h"], capture_output=True, text=True)
-    return {"version": version.split("-")[-1], "commit": git.stdout.strip()}
+    # «nativo»: el «QAM de Steam» es el de Steam. Antes de esto, esa medida era en realidad nuestro panel.
+    return {"version": version.split("-")[-1], "commit": git.stdout.strip(), "nativo": True}
 
 
 def memoria_steam():
@@ -125,7 +126,7 @@ class Prueba:
         self.exige(len(vistos) >= len(SECCIONES) - 1, "hay secciones que no muestran su título", {**ctx, "vistos": sorted(vistos)})
         self.medir("cerrar panel", CERRAR_PANEL, ctx)
         self.exige(not self.estado().get("panel"), "el panel no cierra", ctx)
-        for nombre, abrir in (("menú izquierdo", f"({MENU}.OpenMainMenu(),true)"), ("QAM de Steam", f"({MENU}.OpenQuickAccessMenu(),true)")):
+        for nombre, abrir in (("menú izquierdo", f"({MENU}.OpenMainMenu(),true)"), ("QAM de Steam", NATIVO)):
             self.medir(nombre, abrir, ctx)
             self.medir(f"cerrar {nombre}", "(DFL.Navigation.CloseSideMenus(),true)", ctx, 1.0)
         self.medir("búsqueda", "(DFL.Navigation.Navigate('/search'),true)", ctx, 2.0)

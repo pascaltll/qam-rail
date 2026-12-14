@@ -148,6 +148,8 @@ PARAR = "(()=>{window.__tir?.parar();delete window.__tir;return true})()"
 CERRAR_PANEL = """(async()=>{const bp=%s;const el=bp.querySelector('[data-qrail-root]');let f=el&&el[Object.keys(el).find(k=>k.startsWith('__reactFiber'))];
 while(f){const q=f.memoizedProps||{};if(q.closeModal){q.closeModal();break}if(q.onClose){q.onClose();break}f=f.return}return true})()""" % DOC
 MENU = "SteamUIStore.WindowStore.GamepadUIMainWindowInstance.MenuStore"
+# El QAM de Steam de verdad. «MenuStore.OpenQuickAccessMenu()» lo intercepta el plugin y abre NUESTRO panel.
+NATIVO = "(window.__qamRailNativo(),true)"
 
 
 # ---------------- estudio: muchas condiciones, una sola tabla ----------------
@@ -181,7 +183,7 @@ def menus():
     return {
         "menú izquierdo": (f"({MENU}.OpenMainMenu(),true)", "(DFL.Navigation.CloseSideMenus(),true)"),
         "panel QAM Rail": ("window.__qamRail.cmd('abrir').then(()=>true)", CERRAR_PANEL),
-        "QAM de Steam": (f"({MENU}.OpenQuickAccessMenu(),true)", "(DFL.Navigation.CloseSideMenus(),true)"),
+        "QAM de Steam": (NATIVO, "(DFL.Navigation.CloseSideMenus(),true)"),
     }
 
 

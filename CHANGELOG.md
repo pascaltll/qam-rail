@@ -1,5 +1,12 @@
 # Cambios
 
+## dev.232
+- Fallo: tras recargar o actualizar el plugin, el QAM de Steam dejaba de poder abrirse (hasta reiniciar Steam) y cada carga vieja quedaba retenida en memoria. Causa: al descargarse, restaurar `OpenQuickAccessMenu` (bloqueada por Steam) lanzaba un error y las otras dos envolturas se quedaban puestas. Ahora se restauran por separado y una carga nueva retira las que encuentre apiladas.
+
+## dev.231
+- Medición corregida: lo anotado como «QAM de Steam» abría nuestro panel (el plugin intercepta la orden). `__qamRailNativo()` abre el de Steam y el cuaderno rebautiza las medidas antiguas.
+- Hallazgo sin resolver: con «sin franjas de Steam» y la gráfica al límite a 10 W, el panel abre a veces en ~450 ms; con franjas, ~200 ms.
+
 ## dev.230
 - Cuaderno ordenado en pestañas (Resumen, Situaciones, Versiones, Consola) con las situaciones difíciles y la comparación de temas.
 - Para medir: `__qamRail.prefs()` cambia el estilo desde una prueba. Benchmark con memoria llena, memoria en movimiento y CPU a tope; `scripts/condiciones.py` mide los menús en cada situación (y con/sin tema).

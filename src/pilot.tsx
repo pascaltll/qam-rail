@@ -128,6 +128,9 @@ export function startPilot(doc: Document, hooks: PilotHooks): () => void {
     window.setTimeout(() => { try { (Navigation.OpenQuickAccessMenu as (t?: number) => void)(tab); } catch (e) { hooks.log(`QAM nativo: ${String(e)}`); } }, 60);
   };
 
+  // Para medir el QAM de Steam de verdad: pedírselo a MenuStore desde fuera abre el panel propio.
+  (window as unknown as { __qamRailNativo?: () => void }).__qamRailNativo = () => openNative();
+
   // Migas del arranque: cada pulsacion del boton QAM mientras Steam carga (como mucho una por segundo).
   let lastBootPress = 0;
   const bootPress = () => {
@@ -342,6 +345,7 @@ export function startPilot(doc: Document, hooks: PilotHooks): () => void {
   doc.addEventListener("visibilitychange", onVis);
   hooks.log("piloto de QAM propio activo");
   return () => {
+    delete (window as unknown as { __qamRailNativo?: unknown }).__qamRailNativo;
     window.clearInterval(ghostWatch);
     try { removeEventListener("qam_double", onPadDouble); } catch { /* ya no estaba */ }
     try { removeEventListener("qam_press", onPadPress); } catch { /* ya no estaba */ }

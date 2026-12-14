@@ -46,6 +46,17 @@ def comparable(a, b):
     return a["condiciones"] == b["condiciones"] and min(a["minutos"], b["minutos"]) >= MIN_COMPARABLE
 
 
+TRAS_MENU = "abrir panel (tras el menú)"
+MATRIZ_NATIVA = "matriz-20261215-02"  # las tandas anteriores medían nuestro panel como «QAM de Steam»
+
+
+def renombrar(acciones, nativo):
+    """En las medidas antiguas «QAM de Steam» era nuestro panel y «cerrar QAM de Steam» no cerraba nada."""
+    if nativo:
+        return acciones
+    return {TRAS_MENU if a == "QAM de Steam" else a: v for a, v in acciones.items() if a != "cerrar QAM de Steam"}
+
+
 def estado(antes, ahora, margen=MARGEN):
     if antes is None:
         return "sin referencia"
@@ -119,7 +130,7 @@ def filas_condiciones(datos):
     """datos.json de condiciones.py → una fila por situación (y tema) con la mediana de cada acción."""
     return [{"id": c["id"], "nombre": c["nombre"], "tema": c.get("tema", ""), "completa": c.get("completa", True), "sistema": c.get("sistema", {}),
              "n": max((len(v) for v in c["acciones"].values()), default=0),
-             "ms": {a: round(statistics.median(v)) for a, v in c["acciones"].items() if v}} for c in datos.get("condiciones", [])]
+             "ms": renombrar({a: round(statistics.median(v)) for a, v in c["acciones"].items() if v}, datos.get("nativo"))} for c in datos.get("condiciones", [])]
 
 
 def diferencia(a, b):
@@ -190,7 +201,8 @@ def filas_matriz():
     for f in glob.glob(f"{DATOS}/matriz-*/menus.csv"):
         try:
             with open(f) as fh:
-                out += [(time.mktime(time.strptime(x["cuando"], "%Y-%m-%d %H:%M:%S")), x["menu"], float(x["peor"])) for x in csv.DictReader(fh)]
+                viejo = os.path.basename(os.path.dirname(f)) < MATRIZ_NATIVA
+                out += [(time.mktime(time.strptime(x["cuando"], "%Y-%m-%d %H:%M:%S")), TRAS_MENU if viejo and x["menu"] == "QAM de Steam" else x["menu"], float(x["peor"])) for x in csv.DictReader(fh)]
         except (OSError, KeyError, ValueError):
             pass
     return out
@@ -207,7 +219,7 @@ def pasadas():
         except ValueError:
             meta = {}
         vueltas = [json.loads(x) for x in _leer(f"{d}/registro.jsonl").splitlines() if '"salud"' in x]
-        out.append({**p, "id": os.path.basename(d), "version": meta.get("version") or "?", "commit": meta.get("commit", ""),
+        out.append({**p, "acciones": renombrar(p["acciones"], meta.get("nativo")), "id": os.path.basename(d), "version": meta.get("version") or "?", "commit": meta.get("commit", ""),
                     "nota": meta.get("nota", ""), "serie": [{"mem": v.get("memoria_mb"), "arboles": v.get("arboles")} for v in vueltas]})
     return out
 
@@ -240,7 +252,7 @@ def matrices():
 
 def condiciones():
     """La tanda más reciente de situaciones y la más reciente de temas."""
-    situaciones, temas = None, None
+    situaciones, temas, por_id = None, None, {}
     for d in sorted(glob.glob(f"{DATOS}/condiciones-*")):
         try:
             x = json.loads(_leer(f"{d}/datos.json"))
@@ -250,8 +262,10 @@ def condiciones():
         cab = {"cuando": x.get("cuando", ""), "version": x.get("version", ""), "vatios": x.get("vatios", "")}
         if any(f["tema"] for f in filas):
             temas = {**cab, "grupos": comparar_temas(filas)}
-        elif len(filas) > 2:  # una prueba suelta no sustituye a la tanda completa
-            situaciones = {**cab, "filas": filas}
+        else:  # cada situación enseña su última medida, aunque se repitiera sola
+            for f in filas:
+                por_id[f["id"]] = f
+            situaciones = {**cab, "vatios": cab["vatios"] if len(filas) > 2 else (situaciones or cab)["vatios"], "filas": list(por_id.values())}
     return {"situaciones": situaciones, "temas": temas}
 
 
