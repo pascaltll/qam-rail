@@ -54,6 +54,8 @@ details{margin-top:8px}summary{cursor:pointer;color:var(--suave)}
 <div class="sub" id="resumen"></div>
 <nav id="pestanas"></nav>
 <section data-p="Resumen">
+<h2>Qué mejoró y qué no</h2><div class="tarjeta" id="balance"></div>
+<h2>Nuestro panel y el QAM de Steam</h2><div class="tarjeta" id="frente"></div>
 <h2>Dónde estamos</h2><div class="tarjeta" id="estamos"></div>
 <h2>Qué falta</h2><div class="tarjeta" id="falta"></div>
 <h2>Todo lo medido</h2><div class="tarjeta" id="historico"></div>
@@ -165,6 +167,19 @@ $("falta").innerHTML=`<ul>${[...sinSit,...D.falta].map(x=>`<li>${esc(x)}</li>`).
 if(P.length){const acc=D.actual.map(x=>x.nombre);
  $("historico").innerHTML=`<div class="sub">Cada columna es una pasada (mediana en ms). Las cortas y las de otras condiciones también salen, pero compáralas con cuidado.</div><div class="rueda">${tabla(["Acción",...P.map(p=>`${esc(p.version)}<br><small>${esc(p.cuando.slice(5))} · ${p.minutos} min</small>`)],
  acc.map(a=>[esc(nm(a)),...P.map(p=>p.acciones[a]?p.acciones[a].mediana:"—")]))}</div>`}
+
+// balance y comparación con Steam
+const BAL=[["mejora","▼ Mejoró","bien"],["peor","▲ Empeoró","mal"],["igual","= Sin cambio",""],["pendiente","○ Conseguido, aún no en el plugin",""],["sin medir","? Sin medir",""]];
+const val=(n,u)=>n==null?"—":u==="ms"&&n===0?"sin parón":`${n} ${u}`;
+if(D.balance.length){const de=e=>D.balance.filter(x=>x.estado===e);
+ $("balance").innerHTML=`<div>${BAL.map(([e,t,c])=>`<span class="${c}" style="margin-right:18px;white-space:nowrap"><b>${de(e).length}</b> ${t.slice(2).toLowerCase()}</span>`).join("")}</div>`+
+ BAL.filter(([e])=>de(e).length).map(([e,t,c])=>`<h3 class="${c}" style="margin:16px 0 4px;font:17px titulo,mano,sans-serif">${t}</h3><div class="rueda"><table style="table-layout:fixed;min-width:640px"><colgroup><col style="width:38%"><col style="width:12%"><col style="width:12%"><col></colgroup><tr><th>Qué</th><th>Antes</th><th>Ahora</th><th style="text-align:left">Versión y nota</th></tr>${de(e).map(x=>`<tr><td style="white-space:normal">${esc(x.area)}</td><td>${val(x.antes,x.unidad)}</td><td><b class="${c}">${val(x.ahora,x.unidad)}</b></td><td style="text-align:left;white-space:normal"><small class="sub">${esc([x.version,x.nota].filter(Boolean).join(" · "))}</small></td></tr>`).join("")}</table></div>`).join("")}
+else $("balance").textContent="Falta docs/balance.json.";
+const FR=D.frente;
+if(FR){const NS="panel QAM Rail",ST="QAM de Steam";
+ $("frente").innerHTML=`<div class="sub">Peor parón al abrir, mediana en ms, sin subida de potencia.</div><div class="rueda">${tabla(["Situación","QAM Rail","QAM de Steam","Diferencia"],FR.filas.map(f=>{const a=f[NS],b=f[ST],p=a&&b?Math.round((a-b)/b*100):null;
+ return [esc(f.situacion),a??"—",b??"—",p==null?"—":Math.abs(a-b)<=Math.max(20,.15*Math.max(a,b))?"= parecido":`<span class="${p>0?"mal":"bien"}">${p>0?"▲ "+p+" % más":"▼ "+-p+" % menos"}</span>`]}))}</div>`}
+else $("frente").textContent="Aún no hay comparación con el QAM de Steam.";
 
 // niveles de impulso
 const IM=D.impulso;

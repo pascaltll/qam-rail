@@ -269,6 +269,38 @@ def condiciones():
     return {"situaciones": situaciones, "temas": temas}
 
 
+def balance(entradas):
+    """docs/balance.json (escrito a mano con lo medido) → cada área con su estado. Menos es mejor."""
+    nombre = {"menos": "mejora", "más": "peor", "igual": "igual"}
+    out = []
+    for e in entradas:
+        estado_ = e.get("estado") or (nombre[diferencia(e["antes"], e["ahora"])] if "antes" in e and "ahora" in e else "sin medir")
+        out.append({**e, "estado": estado_, "unidad": e.get("unidad", "ms")})
+    return out
+
+
+def frente():
+    """Nuestro panel frente al QAM de Steam, de la tanda más reciente: mediana del peor parón al abrir."""
+    for d in sorted(glob.glob(f"{DATOS}/frente-*"), reverse=True):
+        grupos = {}
+        for linea in _leer(f"{d}/frente.jsonl").splitlines():
+            try:
+                x = json.loads(linea)
+                grupos.setdefault(x["etiqueta"], {}).setdefault(x["menu"], []).append(x["peor"])
+            except (ValueError, KeyError):
+                pass
+        if grupos:
+            return {"cuando": os.path.basename(d)[7:], "filas": [{"situacion": s, **{m: round(statistics.median(v)) for m, v in g.items()}} for s, g in grupos.items()]}
+    return None
+
+
+def leer_balance():
+    try:
+        return balance(json.loads(_leer(f"{RAIZ}/docs/balance.json")))
+    except ValueError:
+        return []
+
+
 def impulso():
     """La última prueba de niveles de subida de potencia."""
     for d in sorted(glob.glob(f"{DATOS}/impulso-*"), reverse=True):
@@ -285,7 +317,7 @@ def datos():
     hist = versiones_instaladas()
     cond = condiciones()
     return {"actual": situacion_actual(ps, cond["situaciones"]), "falta": pendientes(_leer(f"{RAIZ}/docs/falta-medir.md")), "meta_ms": META_MS, "pasadas": ps, "avance": avance(ps), "versiones": versiones(_leer(f"{RAIZ}/CHANGELOG.md")),
-            "historia": hist, "tiempos": tiempos(hist, filas_matriz(), ps), **cond, "impulso": impulso(), **matrices()}
+            "historia": hist, "tiempos": tiempos(hist, filas_matriz(), ps), **cond, "impulso": impulso(), "balance": leer_balance(), "frente": frente(), **matrices()}
 
 
 def pagina():

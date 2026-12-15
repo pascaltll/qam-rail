@@ -10,4 +10,4 @@
 - Juegos reales: todo es con el benchmark propio.
 - Fluidez al deslizar y al moverse con las flechas: la prueba de resistencia no la mide.
 - Memoria de Steam en pasadas de varias horas: con 30 minutos no se sabe si se estabiliza.
-- Comparar versiones con la misma prueba: hasta ahora solo dev.222 y dev.229, medidas de formas distintas.
+- dev.229 → dev.237 (misma prueba de 30 min): empeoran cerrar panel (95 → 145 ms), Pantalla (69 → 113) y Más (67 → 102); falta saber por qué.

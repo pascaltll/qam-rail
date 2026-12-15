@@ -1,7 +1,8 @@
+import json
 import os, sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", "scripts"))
-from panel import avance, comparable, comparar_temas, diferencia, estado, filas_condiciones, historia, parsear_informe, pendientes, renombrar, situacion_actual, tiempos, version_en, versiones
+from panel import balance, avance, comparable, comparar_temas, diferencia, estado, filas_condiciones, historia, parsear_informe, pendientes, renombrar, situacion_actual, tiempos, version_en, versiones
 
 t = """# Prueba de resistencia · 2026-12-15 00:25
 
@@ -45,4 +46,8 @@ assert s[0]["tipica"] == 300 and (s[0]["min"], s[0]["max"], s[0]["peor"]) == (50
 assert pendientes("# t\n\n- a\n- b\n") == ["a", "b"]
 assert renombrar({"QAM de Steam": 1, "cerrar QAM de Steam": 2, "x": 3}, None) == {"abrir panel (tras el menú)": 1, "x": 3}
 assert renombrar({"QAM de Steam": 1}, True) == {"QAM de Steam": 1}
+b = balance([{"area": "a", "antes": 100, "ahora": 50}, {"area": "b", "antes": 100, "ahora": 200}, {"area": "c", "antes": 232, "ahora": 214},
+             {"area": "d", "antes": 210, "ahora": 0, "estado": "pendiente"}, {"area": "e"}])
+assert [x["estado"] for x in b] == ["mejora", "peor", "igual", "pendiente", "sin medir"] and b[0]["unidad"] == "ms"
+assert len(json.load(open(os.path.join(os.path.dirname(__file__), "..", "..", "docs", "balance.json")))) > 5
 print("ok")

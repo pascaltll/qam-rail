@@ -1,0 +1,21 @@
+[
+ {"area": "Resistencia 30 min: abrir panel", "antes": 550, "ahora": 141, "version": "dev.229 → dev.237", "nota": "Mismas condiciones; incluye subida de potencia y dos pasos."},
+ {"area": "Resistencia 30 min: búsqueda", "antes": 480, "ahora": 124, "version": "dev.229 → dev.237", "nota": ""},
+ {"area": "Resistencia 30 min: sección Temas", "antes": 404, "ahora": 82, "version": "dev.229 → dev.237", "nota": ""},
+ {"area": "Resistencia 30 min: sección Energía", "antes": 94, "ahora": 67, "version": "dev.229 → dev.237", "nota": ""},
+ {"area": "Resistencia 30 min: cerrar panel", "antes": 95, "ahora": 145, "version": "dev.229 → dev.237", "nota": "Sin causa aislada."},
+ {"area": "Resistencia 30 min: sección Pantalla", "antes": 69, "ahora": 113, "version": "dev.229 → dev.237", "nota": "Sin causa aislada."},
+ {"area": "Resistencia 30 min: sección Más", "antes": 67, "ahora": 102, "version": "dev.229 → dev.237", "nota": "Sin causa aislada."},
+ {"area": "Resistencia 30 min: biblioteca", "antes": 154, "ahora": 173, "version": "dev.229 → dev.237", "nota": ""},
+ {"area": "Aparece el panel (15 W, juego medio)", "antes": 134, "ahora": 64, "version": "dev.234", "nota": "Dibujado en dos pasos."},
+ {"area": "Aparece el panel (10 W, gráfica al límite)", "antes": 396, "ahora": 170, "version": "dev.234", "nota": "Dibujado en dos pasos."},
+ {"area": "Panel con todo el contenido (15 W, juego medio)", "antes": 134, "ahora": 182, "version": "dev.234", "nota": "El precio de los dos pasos: el contenido llega después."},
+ {"area": "Panel con todo el contenido (10 W, gráfica al límite)", "antes": 396, "ahora": 786, "version": "dev.234", "nota": "El precio de los dos pasos."},
+ {"area": "Cambiar de sección (10 W, gráfica al límite)", "antes": 126, "ahora": 0, "version": "dev.233", "nota": "Subida a 25 W. 0 = sin ningún parón de 50 ms o más."},
+ {"area": "Parón al abrir el panel (10 W, gráfica al límite)", "antes": 531, "ahora": 523, "version": "dev.230 → dev.237", "nota": "Ni la subida de potencia ni los dos pasos lo arreglan."},
+ {"area": "Parón al abrir el panel (15 W, gráfica al límite)", "antes": 232, "ahora": 214, "version": "dev.233 → dev.237", "nota": "Dentro de la variación."},
+ {"area": "Restos de navegación que se acumulan", "antes": 72, "ahora": 10, "unidad": "árboles", "version": "dev.229", "nota": "Fuga arreglada."},
+ {"area": "Panel siempre montado (15 W, gráfica al límite)", "antes": 210, "ahora": 0, "estado": "pendiente", "version": "sin versión", "nota": "Conseguido desde la consola de depuración; el plugin aún no lo hace (docs/panel-montado.md)."},
+ {"area": "Con un juego real", "estado": "sin medir", "nota": "Todo lo anterior es con el benchmark propio."},
+ {"area": "Fluidez al deslizar y con las flechas", "estado": "sin medir", "nota": ""}
+]
