@@ -21,11 +21,10 @@ export const HELP: Record<string, HelpEntry> = {
     "App: navegador, YouTube, lanzador. No es un juego: Inicio queda como el escritorio.",
     "Elegir un tipo NO cambia los FPS ni los vatios. Cada juego recuerda el suyo.",
   ] },
-  preset: { title: "Vatios sugeridos", text: [
-    "Una sugerencia de vatios para este tipo de juego. No cambia nada hasta que pulses «Aplicar vatios».",
-    "Vatios automáticos: Panel de Control busca los justos para tu límite de FPS, dentro del rango del tipo.",
-    "Rango: Auto (ahorra solo si no hay cargador) · Ahorro · Mínimo · Pleno.",
-    "El límite de FPS lo pones tú en su tarjeta: el panel no lo cambia solo.",
+  preset: { title: "Nivel de potencia", text: [
+    "Tres niveles de vatios. Al pulsar uno se aplica y queda guardado para este juego.",
+    "Con cargador y en batería se guardan por separado.",
+    "Si mueves la barra de potencia, puedes guardar esos vatios como el nivel que usabas.",
   ] },
   potencia: { title: "Potencia", text: [
     "Los vatios que puede gastar el procesador. Más vatios = más FPS, más calor y menos batería.",

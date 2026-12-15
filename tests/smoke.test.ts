@@ -105,6 +105,7 @@ beforeEach(() => {
   setPerfStoreReader(() => perf);
   resetTdpCache(); clearPanelCache(); invalidateFriends(); resetStickyForTest();
   try { window.localStorage.clear(); } catch { /* nada */ }
+  window.localStorage.setItem("qam-rail:two-step", "off"); // el dibujado en dos pasos se prueba aparte
   (window as unknown as Record<string, unknown>).collectionStore = { localGamesCollection: { allApps: [
     { appid: 3000000001, display_name: "MiniTube", app_type: 1073741824, gameid: "g1" },
     { appid: 3000000002, display_name: "Recomp Hub", app_type: 1073741824, gameid: "g2" },
@@ -114,6 +115,18 @@ beforeEach(() => {
 afterEach(() => { vi.useRealTimers(); host.remove(); setRunningAppReader(null); setPerfStoreReader(null); delete (window as unknown as Record<string, unknown>).collectionStore; });
 
 describe("QamApp (humo)", () => {
+  it("dos pasos: primero el marco y el raíl, y el contenido justo después", async () => {
+    window.localStorage.removeItem("qam-rail:two-step");
+    const root = createRoot(host);
+    await act(async () => { root.render(h(QamApp, { log: () => {}, onNative: () => {}, onClose: () => {} })); });
+    expect(host.querySelector('[aria-label="Inicio"]')).not.toBeNull();
+    expect(host.querySelector("[data-qr-title]")).toBeNull();
+    await act(async () => { vi.advanceTimersByTime(300); });
+    await flush();
+    expect(host.querySelector("[data-qr-title]")).not.toBeNull();
+    act(() => root.unmount());
+  });
+
   it("modo normal: Inicio con musica, potencia compacta y apps; sin sugerencia", async () => {
     const root = await mount();
     const t = host.textContent ?? "";
@@ -228,23 +241,34 @@ describe("QamApp (humo)", () => {
     act(() => root.unmount());
   });
 
-  it("A en Inicio con juego abierto alterna Inicio de juego e Inicio normal", async () => {
+  it("con juego abierto, A en Inicio no cambia de vista; el selector Juego · Inicio sí", async () => {
     running = { appid: 730, display_name: "CS2" };
     panel = state({ appid: "730" });
     const root = await mount();
+    const wait = async () => { for (const ms of [400, 300]) { await act(async () => { vi.advanceTimersByTime(ms); }); await flush(); } };
     expect(host.textContent).toContain("Zona sugerida");
     await click(rail()[0]);
-    await act(async () => { vi.advanceTimersByTime(400); });
-    await flush();
-    await act(async () => { vi.advanceTimersByTime(300); });
-    await flush();
+    await wait();
+    expect(host.textContent).toContain("Zona sugerida");
+    await click(byText("Inicio"));
+    await wait();
     expect(host.textContent).toContain("Banda sonora de Steam");
-    await click(rail()[0]);
-    await act(async () => { vi.advanceTimersByTime(400); });
-    await flush();
-    await act(async () => { vi.advanceTimersByTime(300); });
-    await flush();
+    await click(byText("Juego"));
+    await wait();
     expect(host.textContent).toContain("Zona sugerida");
+    act(() => root.unmount());
+  });
+
+  it("Rendimiento con juego: tres niveles de potencia; uno se guarda en ese juego", async () => {
+    running = { appid: 730, display_name: "CS2" };
+    panel = state({ appid: "730" });
+    const { rpc } = await import("../src/panelBridge");
+    const root = await mount();
+    await click(rail()[1]);
+    for (const ms of [400, 300]) { await act(async () => { vi.advanceTimersByTime(ms); }); await flush(); }
+    expect(host.textContent).toContain("Potencia de este juego");
+    await click([...host.querySelectorAll("button")].find((b) => b.textContent === "Rendimiento 15 W"));
+    expect(rpc.setWatts).toHaveBeenCalledWith(15, "game", "730", "730");   // el equipo simulado llega a 15 W
     act(() => root.unmount());
   });
 

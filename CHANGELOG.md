@@ -1,5 +1,17 @@
 # Cambios
 
+## dev.237
+- Dibujado en dos pasos encendido por defecto en el código (en la consola ya estaba encendido y se probó a mano).
+- Botón A en el icono de Inicio: entra en la columna y no cambia nada más. Con un juego abierto, arriba hay un selector «Juego · Inicio».
+- Potencia por juego en tres botones (Ahorro 10 W, Equilibrado 15 W, Rendimiento 25 W; se pueden cambiar). Un toque aplica y se guarda para ese juego, con cargador y en batería por separado. Sustituye a los modos Auto/Ahorro/Mínimo/Pleno y a los «vatios automáticos», que con la potencia propia ya no funcionaban.
+
+## dev.236
+- Rendimiento: tarjeta «Mostrar FPS» arriba, con los niveles del indicador de Steam (No, FPS, Barra, Medio, Todo).
+- Arreglado: el selector anterior (en Avanzado) tenía las etiquetas cambiadas; «FPS» ponía la barra y «Todo» ponía solo los FPS.
+
+## dev.235
+- Doble QAM: solo actúa con una app de escritorio delante. En un juego o en Steam ya no te saca (15-12, Metro: al conectar audífonos, cerrar el panel y pulsar de nuevo contó como doble). Sin confirmar en el equipo.
+
 ## dev.234
 - En prueba, apagado (`qam-rail:two-step`): dibujar primero el raíl y el marco y el contenido dos fotogramas después. Medido: el marco aparece en la mitad de tiempo (15 W, juego medio: 134 → 64 ms), pero el contenido tarda más (134 → 182 ms; a 10 W con la gráfica al límite, 396 → 786 ms).
 

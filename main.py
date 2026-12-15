@@ -231,6 +231,18 @@ class Plugin:
         fut.set_result({k: result[k] for k in ("ok", "appid", "created", "launched", "error", "detail") if k in result})
         return True
 
+    async def _dbl_fire(self, path: str, t: float) -> None:
+        """Doble pulsación detectada: solo cuenta con una app de escritorio (X) delante. En un juego o en Steam no vibra ni avisa."""
+        if not (await self.desktop_front()).get("key"):
+            decky.logger.info("doble QAM: sin app de escritorio delante, no se hace nada")
+            return
+        self._dbl_pad = path
+        if getattr(self, "_dbl_on", True):           # dev.182: vibra aquí mismo, sin ir y volver a la interfaz (se notaba tarde)
+            self._dbl_rumble(path, 120)
+            decky.logger.info(f"doble QAM: vibración a {(time.time() - t) * 1000:.1f} ms de la pulsación")
+        decky.logger.info(f"doble QAM (mando {os.path.basename(path)})")
+        await decky.emit("qam_double")
+
     async def _dblqam_loop(self) -> None:
         """dev.180: doble pulsación del QAM leída del mando (qam_dblqam). Avisa a la interfaz con «qam_double»; ella decide (función
         «Doble QAM») y pide la vibración. Se revisan los mandos cada 30 s (InputPlumber puede recrearlos)."""
@@ -261,12 +273,7 @@ class Plugin:
                     asyncio.ensure_future(decky.emit("qam_press"))
                 if kind == "double" and time.time() - self._dbl_last > 1.0:
                     self._dbl_last = time.time()
-                    self._dbl_pad = path
-                    if getattr(self, "_dbl_on", True):           # dev.182: vibra aquí mismo, sin ir y volver a la interfaz (se notaba tarde)
-                        self._dbl_rumble(path, 120)
-                        decky.logger.info(f"doble QAM: vibración a {lag_ms + (time.time() - self._dbl_last) * 1000:.1f} ms de la pulsación")
-                    decky.logger.info(f"doble QAM (mando {os.path.basename(path)})")
-                    asyncio.ensure_future(decky.emit("qam_double"))
+                    asyncio.ensure_future(self._dbl_fire(path, t))
 
         while True:
             try:

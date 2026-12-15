@@ -18,14 +18,14 @@ import { lowPower, currentWatts, refreshTdpNow, useTdp } from "./tdpControl";
 import { MAX_ECO_W, MIN_ECO_W, onTiersChange, setTierChoice, tierChoice, tierOf, tiers } from "./powerTiers";
 import { learned } from "./menuStats";
 import { STEAM } from "./displayProfiles";
-import { KINDS, MODES, kindAuto, kindOf, modeOf, planFor, savingFor, setKind, setKindAuto, setMode, type GameKind, type PresetMode } from "./gameKind";
+import { KINDS, kindOf, setKind, type GameKind } from "./gameKind";
+import { PRESETS, activePreset, lastPick, presetWatts, savePick, savePresetWatts, suggestedPreset, type PresetId } from "./powerPresets";
 import { onHomeModesChange } from "./homeModes";
-import { saveSection } from "./diagStore";
 import type { UseTdp } from "./tdpControl";
 import { PAUSED, PLAYING, appArt, albumArt, albumById, orderedArt, rememberArt, music, musicState, musicOutputLost, musicStopped, musicSubscribe, readAlbums, soundtrackName, type Album } from "./music";
 import { barSkin, currentPalette, dockSurface } from "./appearance";
 import { AudioControls } from "./QamAudio";
-import { perfStore, readExtras, readPerf, setExtra, step, type PerfView } from "./steamPerf";
+import { OVERLAY_LEVELS, perfStore, readExtras, readPerf, setExtra, step, type PerfView } from "./steamPerf";
 import { useTap } from "./tap";
 import { DeskMenu } from "./QamDeskMenu";
 import { display } from "./display";
@@ -409,12 +409,30 @@ const UpscalerCard: FC<{ appid: string; onPanel: () => void }> = ({ appid, onPan
   );
 };
 
-/** Rendimiento avanzado: tearing, media resolución, sin límite y el overlay de rendimiento (solo lo que exista). */
+/** «Mostrar FPS»: el indicador de rendimiento de Steam y cuánta información enseña (como en su QAM). */
+export const FpsOverlayCard: FC<{ notify: (t: string) => void }> = ({ notify }) => {
+  const [, bump] = useState(0);
+  const ov = readExtras(perfStore()).overlay;
+  if (!ov) return null;
+  return (
+    <Card title="Mostrar FPS">
+      <Options compact opts={OVERLAY_LEVELS.map(({ value, label }) => ({ value, label }))} value={ov.value} onPick={(v: number) => {
+        crumb(`rendimiento: overlay ${v}`);
+        void setExtra(ov.setter, v, () => (perfStore()?.msgSettingsGlobal as Record<string, unknown> | undefined)?.perf_overlay_level).then((ok) => {
+          if (!ok) notify("Steam no aceptó el nivel del indicador");
+          bump((x) => x + 1);
+        });
+      }} />
+      <div style={{ ...small, fontSize: 11 }}>{OVERLAY_LEVELS.find((l) => l.value === ov.value)?.note ?? ""}</div>
+    </Card>
+  );
+};
+
+/** Rendimiento avanzado: tearing, media resolución, sin límite y lo demás de Steam (solo lo que exista). */
 export const SteamExtras: FC<{ notify: (t: string) => void; onNative: () => void }> = ({ notify, onNative }) => {
   const [, bump] = useState(0);
   const open = true;
   const ex = readExtras(perfStore());
-  const OV = ["No", "FPS", "Básico", "Medio", "Todo"];
   // Todo lo de rendimiento de Steam en una tarjeta: lo que se pudo portar y el enlace al resto (reloj GPU, etc.).
   return (
     <>
@@ -430,18 +448,6 @@ export const SteamExtras: FC<{ notify: (t: string) => void; onNative: () => void
             }}>{t.label}</Chip>
           ))}
         </div>
-      )}
-      {open && ex.overlay && (
-        <>
-          <div style={{ ...small, fontSize: 11 }}>Overlay de rendimiento</div>
-          <Options compact opts={OV.map((label, value) => ({ value, label }))} value={ex.overlay.value} onPick={(v: number) => {
-            crumb(`rendimiento: overlay ${v}`);
-            void setExtra(ex.overlay!.setter, v, () => (perfStore()?.msgSettingsGlobal as Record<string, unknown> | undefined)?.perf_overlay_level).then((ok) => {
-              if (!ok) notify("Steam no aceptó el nivel del overlay");
-              bump((x) => x + 1);
-            });
-          }} />
-        </>
       )}
       {open && <Chip compact grow={false} onClick={onNative}>Más opciones de Steam (reloj GPU…) ›</Chip>}
     </>
@@ -639,45 +645,9 @@ export const PowerModes: FC<{ notify: (t: string) => void; brightPct: number; in
  *  - completo (Energía): resumen del preset, «Ahorrar batería» y «Aplicar de nuevo». Sin selector repetido.
  */
 export const GameKindCard: FC<{ gameKey: string; name?: string; t: UseTdp; notify: (t: string) => void; compact?: boolean }> = ({ gameKey, name = "", t, notify, compact }) => {
-  const { view } = usePerf(gameKey);
   const [, bump] = useState(0);
   useEffect(() => onHomeModesChange(() => bump((n) => n + 1)), []);
-  const [mode, setM] = useState<PresetMode>(modeOf(gameKey));
-  useEffect(() => { setM(modeOf(gameKey)); }, [gameKey]);
   const kind = kindOf(gameKey, name);
-  const [autoPref, setAutoPref] = useState(kindAuto);
-  const pst = usePanel("tdp", rpc.state);
-  const praw = pst.data as (Record<string, unknown> & { appid?: string | null }) | null;
-  const canAuto = praw?.supports_auto_tdp === true;
-  const v = t.view;
-  if (!v || v.status !== "ok") return null;
-  const saving = savingFor(mode, v.onAc);
-  const learnedSeed = v.suggestion?.enough ? v.suggestion.seed : null;
-  const hzOpts = view?.refresh?.options ?? [];
-  const plan = (k: GameKind, sv: boolean, md: PresetMode = mode) => planFor(k, { mode: md, onAc: v.onAc, saveBattery: sv, min: v.min, max: v.max, learnedSeed, maxHz: hzOpts.length ? hzOpts[hzOpts.length - 1] : undefined });
-  // Desde 0.48 el preset SOLO toca los vatios, y solo cuando se pide («Aplicar vatios» o el interruptor). Nunca el
-  // límite de FPS, el refresco ni el escalado: cambiarlos solos daba parpadeo y bajadas de FPS por sorpresa (Carlos, 14‑11).
-  // La meta del Auto‑TDP es TU límite de FPS; sin límite, la del tipo.
-  const myFps = view?.fps?.value ? view.fps.value : null;
-  const apply = (k: GameKind, sv: boolean, auto: boolean = autoPref, md: PresetMode = mode) => {
-    const p = plan(k, sv, md);
-    const target = myFps ?? p.fps;
-    const useAuto = canAuto && auto && p.floor !== null && p.ceil !== null;
-    const tg = colorTarget(praw);
-    if (useAuto) {
-      panel.setAutoTdpConfig(target, p.watts, tg.scope, tg.appid, tg.ctx, p.floor, p.ceil)
-        .then(() => panel.setAutoTdp(true, tg.scope, tg.appid, tg.ctx))
-        .then(() => refreshTdpNow(), () => { crumb("vatios del tipo: Auto‑TDP no aceptó la configuración; vatios fijos"); t.setWatts(p.watts); });
-    } else {
-      if (canAuto) void panel.setAutoTdp(false, tg.scope, tg.appid, tg.ctx).catch(() => null);
-      t.setWatts(p.watts);
-    }
-    const wtxt = useAuto ? `vatios automáticos ${p.floor}–${p.ceil} W para ${target} FPS` : `${p.watts} W`;
-    crumb(`vatios del tipo: ${k}/${md} → ${wtxt}`);
-    notify(`${KINDS.find((x) => x.id === k)?.label}: ${wtxt}. El límite de FPS no se toca.`);
-    void saveSection("preset", { fecha: new Date().toISOString(), tipo: k, modo: md, plan: p, vatiosAuto: useAuto, metaAuto: target, tocaFps: false }).catch(() => null);
-  };
-  const cur = plan(kind, saving);
   const def = KINDS.find((x) => x.id === kind)!;
   if (compact) {
     return (
@@ -688,33 +658,44 @@ export const GameKindCard: FC<{ gameKey: string; name?: string; t: UseTdp; notif
       </Card>
     );
   }
-  if (kind === "app") return null;
+  return <GamePresets kind={kind} t={t} notify={notify} />;
+};
+
+/** Potencia de este juego: un toque aplica y queda guardado (con cargador y en batería por separado). */
+const GamePresets: FC<{ kind: GameKind; t: UseTdp; notify: (t: string) => void }> = ({ kind, t, notify }) => {
+  const [, bump] = useState(0);
+  const pst = usePanel("tdp", rpc.state);
+  const appid = (pst.data as { appid?: string | null } | null)?.appid ?? null;
+  const v = t.view;
+  if (kind === "app" || !v || v.status !== "ok") return null;
+  const table = presetWatts(v.min, v.max);
+  const key = appid ?? "";
+  const picked = lastPick(key);
+  const now = activePreset(v.watts, table, picked);
+  const where = v.onAc ? "con cargador" : "en batería";
+  const apply = (id: PresetId) => {
+    const w = table[id];
+    savePick(key, id);
+    crumb(`potencia del juego: ${id} ${w} W`);
+    // Con juego conocido se guarda en SU perfil aunque antes siguiera la potencia general.
+    if (appid) void rpc.setWatts(w, "game", appid, appid).then(() => refreshTdpNow(), () => notify("No se pudo cambiar la potencia"));
+    else t.setWatts(w);
+    bump((n) => n + 1);
+  };
   return (
-    <Fold label={`Vatios sugeridos · ${def.label}`} hint={`${cur.watts} W · ${MODES.find((m) => m.id === mode)?.label ?? ""}`} icon={ICONS.bolt} help="preset">
-    <Card help="preset" title={`Vatios sugeridos · ${def.label}`} right={<Chip compact grow={false} icon={ICONS.bolt} onClick={() => apply(kind, saving)}>Aplicar vatios</Chip>}>
+    <Card help="preset" title="Nivel de potencia" right={<span style={small}>{where}</span>}>
       <div style={{ display: "flex", gap: 6 }}>
-        {([
-          ["Tu límite", myFps ? `${myFps} FPS` : "sin límite"],
-          ["Vatios", canAuto && autoPref && cur.ceil !== null ? `${cur.floor}–${cur.ceil} W` : `${cur.watts} W`],
-          ["Ahora", `${Math.round(v.watts)} W`],
-        ] as Array<[string, string]>).map(([k, val]) => (
-          <div key={k} style={{ flex: 1, minWidth: 0, padding: "6px 8px", borderRadius: 12, background: COLORS.track, textAlign: "center" }}>
-            <div style={{ fontSize: 10, fontWeight: 700, letterSpacing: 0.3, textTransform: "uppercase", color: COLORS.muted }}>{k}</div>
-            <div style={{ fontSize: 14, fontWeight: 800, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{val}</div>
-          </div>
-        ))}
+        {PRESETS.map((p) => <Chip key={p.id} compact active={now === p.id} onClick={() => apply(p.id)}>{`${p.label} ${table[p.id]} W`}</Chip>)}
       </div>
-      <Segments opts={MODES.map((m) => ({ value: m.id, label: m.label }))} value={mode} delay={0}
-        onPick={(id: PresetMode) => { setMode(gameKey, id); setM(id); }} />
-      <div style={{ ...small, fontSize: 11 }}>{MODES.find((m) => m.id === mode)?.note}. Es una sugerencia: no cambia nada hasta que pulses «Aplicar vatios». El límite de FPS lo pones tú, abajo.</div>
-      {canAuto && (
-        <ToggleRow icon={ICONS.bolt} label="Vatios automáticos" on={autoPref}
-          note={autoPref ? `Panel busca los justos para ${myFps ?? cur.fps} FPS` : `Fijos en ${cur.watts} W`}
-          onToggle={() => { const n = !autoPref; setKindAuto(n); setAutoPref(n); }} />
+      {now === null && picked && (
+        <Chip compact grow={false} onClick={() => { savePresetWatts(picked, v.watts); bump((n) => n + 1); }}>
+          {`Usar ${Math.round(v.watts)} W como ${PRESETS.find((p) => p.id === picked)!.label}`}
+        </Chip>
       )}
+      {now === null && !picked && <div style={{ ...small, fontSize: 11 }}>{`Ahora ${Math.round(v.watts)} W. Sugerido para este juego: ${PRESETS.find((p) => p.id === suggestedPreset(kind))!.label}.`}</div>}
     </Card>
-    </Fold>
   );
+
 };
 
 /** El selector de tipo, para el Inicio de una app (ahí no hay tarjeta de potencia de juego que lo aloje). */

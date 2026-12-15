@@ -9,8 +9,10 @@ describe("dibujado en dos pasos", () => {
     return { q, requestAnimationFrame: (f: () => void) => q.push(f), cancelAnimationFrame: vi.fn() };
   };
 
-  it("apagado si no se pide", () => {
+  it("encendido salvo que se apague", () => {
     vi.stubGlobal("window", { localStorage: { getItem: () => null } });
+    expect(twoStep()).toBe(true);
+    vi.stubGlobal("window", { localStorage: { getItem: () => "off" } });
     expect(twoStep()).toBe(false);
   });
 

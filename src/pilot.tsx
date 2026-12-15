@@ -17,7 +17,7 @@ import { dockRight } from "./ui";
 import { BYPASS_MS, decide } from "./pilotLogic";
 import { guardNavigation } from "./navGuard";
 import { markClosed, markCloseReason, markOpenStart } from "./perfLog";
-import { backToSteam, desktopOverlay, qamEvent } from "./qamDesktop";
+import { backToSteam, desktopFront, desktopOverlay, qamEvent } from "./qamDesktop";
 import { doublePress } from "./doublePress";
 import { yieldToPanel } from "./bigKeyboard";
 import { watchErrors } from "./errorWatch";
@@ -252,10 +252,14 @@ export function startPilot(doc: Document, hooks: PilotHooks): () => void {
     const p = presses.press(Date.now());
     if (p.kind === "single" && Number.isFinite(p.gap) && p.gap < 2500) crumb(`QAM: pulsación a +${Math.round(p.gap)} ms`);   // para afinar la ventana del doble
     if (p.kind !== "double") return false;
-    void rumble(120).catch(() => false);
-    suppressUntil = Date.now() + SUPPRESS_MS;
-    goSteamHome(`+${Math.round(p.gap)} ms`);
-    return true;
+    // Solo cuenta con una app de escritorio delante; en un juego o en Steam es una pulsación normal del QAM.
+    void desktopFront().then((f) => {
+      if (!f?.key) return;
+      void rumble(120).catch(() => false);
+      suppressUntil = Date.now() + SUPPRESS_MS;
+      goSteamHome(`+${Math.round(p.gap)} ms`);
+    }, () => undefined);
+    return false;
   };
   try {
     patch = patchMenus(

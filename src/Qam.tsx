@@ -46,7 +46,7 @@ import { liteCss, menuClosed, menuOpened, pulse } from "./menuEfficiency";
 import { BenchView } from "./QamBench";
 import { Fade, HomeGame, HomeNormal } from "./QamHome";
 import {
-  AppGrid, AppRow, Card, DisplaySection, Fold, SteamExtras, setHelpSink, GameKindAuto, GameKindCard, GameProfileCard, EnergyExtras, PanelSaver, PowerModes, Label, MusicCard, PluginIcons, QuickDisplay, GameCard, QuickToggles, Shortcut, useApps, useNight,
+  AppGrid, AppRow, Card, DisplaySection, Fold, FpsOverlayCard, SteamExtras, setHelpSink, GameKindAuto, GameKindCard, GameProfileCard, EnergyExtras, PanelSaver, PowerModes, Label, MusicCard, PluginIcons, QuickDisplay, GameCard, QuickToggles, Shortcut, useApps, useNight,
 } from "./QamSections";
 import { FriendColumn, GroupColumn, SocialSection, VoiceBar, useUnread } from "./QamSocial";
 import { once, useTap } from "./tap";
@@ -103,7 +103,7 @@ export const QamApp: FC<{ log: (m: string) => void; onNative: (tab?: number) => 
   const [toast, setToast] = useState("");
   const [bench, setBench] = useState(false);
   const visited = useRef<SectionId[]>([]);
-  // En prueba (apagado): primero se pinta el raíl y el marco, y el contenido dos fotogramas después.
+  // Primero se pinta el raíl y el marco, y el contenido dos fotogramas después.
   const [ready, setReady] = useState(() => !twoStep());
   useEffect(() => (ready ? undefined : afterPaint(rootEl.current?.ownerDocument?.defaultView ?? window, () => setReady(true))), []);
   const [diag, setDiag] = useState(false);
@@ -501,8 +501,13 @@ export const QamApp: FC<{ log: (m: string) => void; onNative: (tab?: number) => 
               <Chip icon={ICONS2.users} onClick={() => setSection("social")}>Tu cuenta</Chip>
             </Focusable>
           )}
-          {/* Con un juego abierto pero viendo el Inicio normal (A sobre Inicio): que se note y se pueda volver. */}
-          {game && mode === "normal" && <Chip icon={ICONS2.play} active onClick={toggleNormal}>{`Volver al Inicio de ${game.name}`}</Chip>}
+          {/* Con un juego abierto se elige a la vista qué Inicio se ve (antes: A sobre el icono, y confundía). */}
+          {game && homeMode !== "pelicula" && (
+            <Focusable flow-children="horizontal" style={{ display: "flex", gap: 8 }}>
+              <Chip icon={GAME_ICON} active={mode === "game"} onClick={() => { if (mode !== "game") toggleNormal(); }}>Juego</Chip>
+              <Chip icon={ICONS2.home} active={mode === "normal"} onClick={() => { if (mode !== "normal") toggleNormal(); }}>Inicio</Chip>
+            </Focusable>
+          )}
           {!(mode === "game" && game && homeMode !== "pelicula") && <OpenAppsStrip notify={notify} after={onClose} />}
           {!inGame && <HomeModeBar active={homeMode} game={false} onPick={pickHomeMode} />}
           {mode === "game" && game && homeMode !== "pelicula" ? (
@@ -530,13 +535,14 @@ export const QamApp: FC<{ log: (m: string) => void; onNative: (tab?: number) => 
       // reescalador → batería → avanzado. Lo poco usado (ventiladores, overlay, latencia) va plegado.
       body = bench ? <BenchView log={log} onBack={() => setBench(false)} /> : (
         <>
+          <FpsOverlayCard notify={notify} />
           <EnergyTdp log={log}
             kind={game ? (t) => <GameKindCard gameKey={game.key} name={game.name} t={t} notify={notify} /> : undefined}
             modes={<PowerModes notify={notify} brightPct={bright * 100} inGame={!!game} />} />
           <DisplaySection part="perf" gameKey={game ? game.key : null} notify={notify} night={night} onNativePerf={() => onNative(TAB.perf)} onPanel={openPanel} />
           <EnergyExtras notify={notify} part="battery" />
           {game && <GameProfileCard gameKey={game.key} notify={notify} />}
-          <Fold label="Avanzado" hint="ventiladores, overlay, latencia" icon={ICONS2.sliders} help="avanzado">
+          <Fold label="Avanzado" hint="ventiladores, latencia" icon={ICONS2.sliders} help="avanzado">
             <EnergyExtras notify={notify} part="fans" />
             <Card title="Rendimiento de Steam" help="avanzado"><SteamExtras notify={notify} onNative={() => onNative(TAB.perf)} /></Card>
             <Shortcut label="Panel de Control" hint="CPU, GPU, curvas, perfiles" onOpen={openPanel} />
@@ -733,8 +739,6 @@ export const QamApp: FC<{ log: (m: string) => void; onNative: (tab?: number) => 
             <RailButton key={s.id} s={s} active={section === s.id} first={s.id === "home"} badge={s.id === "social" ? unread + unseen : 0}
               setRef={(el) => { railEls.current[s.id] = el; }}
               onSelect={() => { if (s.id !== section) setBench(false); setSection(s.id); }}
-              // A en Inicio estando ya en Inicio con un juego abierto: alterna entre Inicio de juego e Inicio normal.
-              onTap={() => { if (s.id === "home" && section === "home") toggleNormal(); }}
               onEnter={() => window.setTimeout(() => focusBody(), 30)}
               // Si el foco llega desde el contenido a un icono que no es el activo, se redirige al activo.
               guard={() => {
@@ -787,11 +791,11 @@ const BELL_ICON = "M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10 21a2 2 0 0 0 4 0
 
 const RailButton: FC<{
   s: (typeof SECTIONS)[number]; active: boolean; first: boolean;
-  setRef: (el: HTMLDivElement | null) => void; onSelect: () => void; onTap: () => void; onEnter: () => void; guard: () => boolean; badge?: number;
-}> = ({ s, active, first, setRef, onSelect, onTap, onEnter, guard, badge = 0 }) => {
+  setRef: (el: HTMLDivElement | null) => void; onSelect: () => void; onEnter: () => void; guard: () => boolean; badge?: number;
+}> = ({ s, active, first, setRef, onSelect, onEnter, guard, badge = 0 }) => {
   const [focused, setFocused] = useState(false);
   // A del mando (onActivate) y toque (onClick) comparten un solo disparo.
-  const tap = useTap(() => { onTap(); onSelect(); onEnter(); });
+  const tap = useTap(() => { onSelect(); onEnter(); });
   return (
     <Focusable
       ref={setRef}

@@ -1,7 +1,7 @@
-// Dibujado en dos pasos (en prueba): no quita trabajo, lo reparte para que el panel aparezca antes.
-// Se enciende para medir con localStorage «qam-rail:two-step» = «on».
+// Dibujado en dos pasos: no quita trabajo, lo reparte para que el panel aparezca antes (probado a mano el 15-12).
+// Se apaga para comparar con localStorage «qam-rail:two-step» = «off».
 
-export const twoStep = (): boolean => { try { return window.localStorage?.getItem("qam-rail:two-step") === "on"; } catch { return false; } };
+export const twoStep = (): boolean => { try { return window.localStorage?.getItem("qam-rail:two-step") !== "off"; } catch { return true; } };
 
 type Win = { requestAnimationFrame(f: () => void): number; cancelAnimationFrame(n: number): void };
 
