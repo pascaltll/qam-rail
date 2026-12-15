@@ -7,11 +7,12 @@ y apunta todo lo que falle (pantallas que no abren o no cierran, errores de la i
 
 No toques la consola mientras corre (B en el benchmark lo para). No abre chats (marcaría mensajes como leídos) ni escribe nada.
 Deja ~/qam-tirones/resistencia-<fecha>/ con registro.jsonl e informe.md."""
-import argparse, glob, json, os, signal, subprocess, sys, time
+import argparse, glob, json, os, random, signal, subprocess, sys, time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from tirones import (CERRAR_PANEL, DOC, MENU, NATIVO, OBSERVAR, PARAR, RECOGER, SALIDA, Pagina, Sistema, _leer, informe,
                      limite_leer, limite_poner)
+from carga import TIPOS, Sensores
 from matriz import PL1, cerrar, lanzar, pdc, potencia, procesos
 
 AJUSTES = os.path.expanduser("~/homebrew/settings/qam-rail-dev")
@@ -50,6 +51,24 @@ def errores_nuevos(lineas, desde):
     return out
 
 
+def tipo_en(minuto, bloque, tipos=("bajo", "medio", "alto")):
+    """Qué tipo de juego toca en este minuto: rota cada `bloque` minutos. Puro."""
+    return tipos[int(minuto // bloque) % len(tipos)]
+
+
+def salud_benchmark(vivo, ahora, fps_tope, margen=12):
+    """¿El benchmark hace lo que debe? `vivo` = carga-vivo.json. → None si bien, o (gravedad, texto).
+    «atascado»: no escribe desde hace `margen` s (se colgó). «lento»: va a menos de la mitad de los FPS de su tipo. Puro."""
+    if not vivo:
+        return ("atascado", "no hay lectura del benchmark")
+    edad = ahora - vivo.get("t", 0)
+    if edad > margen:
+        return ("atascado", f"el benchmark no se mueve desde hace {edad:.0f} s")
+    if not vivo.get("pausa") and fps_tope and vivo.get("fps", 0) < fps_tope * 0.5:
+        return ("lento", f"va a {vivo.get('fps')} FPS de {fps_tope}")
+    return None
+
+
 def veredicto(fallos, errores, fugas):
     """Qué merece arreglarse, lo peor primero."""
     out = [f"error de interfaz ×{n}: {k}" for k, n in sorted(errores.items(), key=lambda p: -p[1])]
@@ -85,7 +104,7 @@ def memoria_steam():
 class Prueba:
     def __init__(self, pag, sis, registro):
         self.pag, self.sis, self.reg = pag, sis, registro
-        self.fallos, self.parones = {}, {}
+        self.fallos, self.parones, self.por_tipo, self.avisos_ = {}, {}, {}, []
 
     def apunta(self, tipo, **datos):
         self.reg.write(json.dumps({"hora": time.strftime("%T"), "tipo": tipo, **datos}, ensure_ascii=False) + "\n")
@@ -111,6 +130,8 @@ class Prueba:
         peor = max(inf, key=lambda p: p["dur"], default=None)
         if peor:
             self.parones.setdefault(nombre, []).append(round(peor["dur"]))
+            if ctx.get("juego"):
+                self.por_tipo.setdefault(ctx["juego"], {}).setdefault(nombre, []).append(round(peor["dur"]))
             if peor["dur"] > 250:
                 self.apunta("parón", que=nombre, ms=round(peor["dur"]), causa=peor["causa"], script=peor.get("script", ""), script_ms=peor.get("script_ms", 0), **ctx)
 
@@ -146,9 +167,37 @@ def informe_md(carpeta, minutos, vueltas, conds, p, errores, series):
         lineas.append(f"| {k} | {len(v)} | {sorted(v)[len(v) // 2]} | {max(v)} |")
     lineas += ["", "## Salud (primera → última vuelta, cambio por vuelta)"]
     lineas += [f"- {k}: {v[0]} → {v[-1]} ({fugas[k]:+})" for k, v in series.items() if v]
+    if p.por_tipo:
+        tipos = [t for t in TIPOS if t in p.por_tipo]
+        lineas += ["", "## Por tipo de juego (mediana del peor parón, ms)", "| Acción | " + " | ".join(tipos) + " |", "|---" * (len(tipos) + 1) + "|"]
+        for k in sorted(p.parones, key=lambda x: -max(p.parones[x])):
+            m = lambda t: sorted(p.por_tipo[t][k])[len(p.por_tipo[t][k]) // 2] if k in p.por_tipo[t] else "—"
+            lineas.append(f"| {k} | " + " | ".join(str(m(t)) for t in tipos) + " |")
+    if p.avisos_:
+        lineas += ["", "## Avisos de la prueba"] + [f"- {x}" for x in p.avisos_[-40:]]
     with open(f"{carpeta}/informe.md", "w") as f:
         f.write("\n".join(lineas) + "\n")
     return lineas
+
+
+VIVO = f"{SALIDA}/carga-vivo.json"
+
+
+def aviso(p, texto):
+    """Algo raro que no es un fallo del panel: queda en el informe y sale con ALERTA para quien vigila."""
+    p.avisos_.append(f"{time.strftime('%T')} {texto}")
+    p.apunta("aviso", texto=texto)
+    print("ALERTA:", texto, flush=True)
+
+
+def enfriar(limite=70, espera=900):
+    """Espera a que la gráfica y la CPU bajen de `limite` °C (hasta `espera` s)."""
+    s, fin = Sensores(), time.time() + espera
+    while time.time() < fin:
+        v = s.leer()
+        if max(v.get("temp_gpu") or 0, v.get("temp_cpu") or 0) < limite:
+            return
+        time.sleep(10)
 
 
 def main():
@@ -156,6 +205,8 @@ def main():
     ap.add_argument("--minutos", type=float, default=30)
     ap.add_argument("--vatios", default="", help="p. ej. 10,15,25; vacío: no tocar la potencia")
     ap.add_argument("--limites", default="40,60")
+    ap.add_argument("--juego", action="store_true", help="el benchmark imita juegos (bajo, medio, alto), no las escenas en bucle")
+    ap.add_argument("--bloque", type=float, default=20, help="con --juego: minutos de cada tipo antes de cambiar")
     a = ap.parse_args()
     if os.path.exists(os.path.expanduser("~/.qam-nav-stop")):
         raise SystemExit("PARADO: existe ~/.qam-nav-stop")
@@ -176,6 +227,7 @@ def main():
     sis.start()
     conds = [(w, l) for w in (vatios or [None]) for l in limites]
     series, errores, vueltas, t0 = {k: [] for k in ("arboles", "nodos", "memoria_mb", "hojas")}, {}, 0, time.time()
+    tipo_vivo, rotando = None, False
     registro = open(f"{carpeta}/registro.jsonl", "a")
     p = Prueba(pag, sis, registro)
     try:
@@ -185,19 +237,44 @@ def main():
         fin = time.time() + a.minutos * 60
         while time.time() < fin:
             w, fps = conds[vueltas % len(conds)]
+            tipo = tipo_en((time.time() - t0) / 60, a.bloque) if a.juego else None
+            if tipo and procesos() and tipo != tipo_vivo:  # toca otro tipo: se cierra a propósito y se lanza el siguiente
+                cerrar()
+                rotando = True
             if not procesos():
-                if vueltas and '"cerrado por la persona"' in _leer(max(glob.glob(f"{SALIDA}/carga-*.json"), key=os.path.getmtime)):
+                ultimo = glob.glob(f"{SALIDA}/carga-*.json")
+                recien = _leer(max(ultimo, key=os.path.getmtime)) if ultimo else ""
+                if vueltas and not rotando and '"cerrado por la persona"' in recien:
                     print("parado: cerraste el benchmark")
                     break
-                if vueltas:
+                if '"parado": "temperatura' in recien and not rotando:
+                    aviso(p, "el benchmark paró por temperatura: se espera a que baje de 70 °C")
+                    enfriar()
+                elif vueltas and not rotando:
                     p.exige(False, "el benchmark se cerró solo", {"vuelta": vueltas})
-                lanzar(pag, f"escenas --minutos {int(a.minutos) + 5} --segundos 45")
+                    aviso(p, "el benchmark se cerró solo: se lanza otra vez")
+                rotando = False
+                if a.juego:
+                    semilla, tipo_vivo = random.randrange(1, 100000), tipo
+                    p.apunta("bloque", juego=tipo, semilla=semilla)
+                    print(f"benchmark: {tipo}, semilla {semilla}", flush=True)
+                    lanzar(pag, f"juego --tipo {tipo} --semilla {semilla} --minutos {int(a.bloque) + 3}")
+                else:
+                    lanzar(pag, f"escenas --minutos {int(a.minutos) + 5} --segundos 45")
                 time.sleep(15)
+            mal = salud_benchmark(json.loads(_leer(VIVO) or "{}"), time.time(), TIPOS[tipo_vivo]["fps"] if a.juego and tipo_vivo else 0)
+            if mal:
+                aviso(p, mal[1])
+                if mal[0] == "atascado":  # se cuelga: se mata a la fuerza y la vuelta siguiente lo relanza
+                    p.exige(False, "el benchmark se atascó", {"vuelta": vueltas})
+                    cerrar()
+                    rotando = True
+                    continue
             if w:
                 potencia(pag, w)
             limite_poner(pag, fps)
             time.sleep(3)
-            ctx = {"vuelta": vueltas, "vatios": w or _leer(PL1).strip(), "fps": fps}
+            ctx = {"vuelta": vueltas, "vatios": w or _leer(PL1).strip(), "fps": fps, **({"juego": tipo_vivo} if a.juego else {})}
             p.vuelta(ctx)
             salud = {**json.loads(pag.js(SALUD) or "{}"), "memoria_mb": memoria_steam()}
             for k in series:
@@ -208,15 +285,24 @@ def main():
             errores = errores_nuevos(_leer(f"{AJUSTES}/timeline.log").splitlines(), t0)
             vueltas += 1
             informe_md(carpeta, (time.time() - t0) / 60, vueltas, [f"{w or 'actual'} W/{l} FPS" for w, l in conds], p, errores, series)
+            if a.juego and vueltas % 10 == 0:  # una lectura de lo que pesa el juego en este momento, para el informe
+                v = Sensores().leer()
+                p.apunta("sensores", juego=tipo_vivo, **{k: v.get(k) for k in ("gpu", "cpu_pct", "watts", "temp_gpu", "temp_cpu", "ram_libre_mb", "disco_mb_s")})
             print(f"vuelta {vueltas} · {int((fin - time.time()) / 60)} min · fallos {sum(p.fallos.values())} · errores {sum(errores.values())} · {salud}", flush=True)
     finally:
+        def seguro(f, *a):
+            """Cada paso de la limpieza se intenta aunque otro falle (Steam puede no contestar tras una suspensión)."""
+            try:
+                f(*a)
+            except Exception as e:
+                print("ALERTA: limpieza,", getattr(f, "__name__", "paso"), "falló:", e, flush=True)
+        cerrar()  # primero el benchmark: es lo que no puede quedarse vivo
         for orden in (PARAR, CERRAR_PANEL, "(DFL.Navigation.CloseSideMenus(),true)"):
-            pag.js(orden)
-        cerrar()
+            seguro(pag.js, orden)
         if vatios:
-            potencia(pag, int(antes_pl1))
-            pdc(pag, "set_tdp_control_enabled", bool(antes_pdc["control"]))
-        limite_poner(pag, antes_fps[0], antes_fps[1])
+            seguro(potencia, pag, int(antes_pl1))
+            seguro(pdc, pag, "set_tdp_control_enabled", bool(antes_pdc["control"]))
+        seguro(limite_poner, pag, antes_fps[0], antes_fps[1])
         sis.vivo = False
         print("devuelto:", {"fps": limite_leer(pag), "pl1": _leer(PL1).strip()})
         print("informe:", f"{carpeta}/informe.md")

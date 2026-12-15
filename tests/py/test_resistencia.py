@@ -13,3 +13,11 @@ assert veredicto({"el panel no abre": 2}, {}, {"arboles": 1.0})[1].startswith("c
 e = escenas(10, 45)
 assert len(e) == 13 and e[0]["fase"] == "indie ligero" and e[7]["fase"] == "indie ligero"
 print("ok")
+from resistencia import salud_benchmark, tipo_en
+assert [tipo_en(m, 20) for m in (0, 19.9, 20, 45, 60, 119)] == ["bajo", "bajo", "medio", "alto", "bajo", "alto"]
+assert salud_benchmark({"t": 100, "fps": 59, "pausa": False}, 105, 60) is None
+assert salud_benchmark({"t": 100, "fps": 59}, 130, 60)[0] == "atascado"
+assert salud_benchmark({}, 130, 60)[0] == "atascado"
+assert salud_benchmark({"t": 100, "fps": 20, "pausa": False}, 101, 60)[0] == "lento"
+assert salud_benchmark({"t": 100, "fps": 5, "pausa": True}, 101, 60) is None  # en pausa va despacio a propósito
+print("ok")
