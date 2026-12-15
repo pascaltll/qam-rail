@@ -36,6 +36,13 @@ def crecimiento(serie):
     return round(sum((i - mx) * (y - my) for i, y in enumerate(v)) / den, 2)
 
 
+def extremos(serie, parte=4):
+    """Media del primer y del último cuarto de la serie. La primera y la última medida solas engañan:
+    la memoria de Steam baila ±200 MB y en la pasada de 4 h pareció subir 65 MB cuando la media por hora no cambió."""
+    n = max(1, len(serie) // parte)
+    return round(sum(serie[:n]) / n), round(sum(serie[-n:]) / n)
+
+
 def errores_nuevos(lineas, desde):
     """Cuenta los errores de la interfaz apuntados en timeline.log a partir de `desde` (segundos)."""
     out = {}
@@ -165,8 +172,8 @@ def informe_md(carpeta, minutos, vueltas, conds, p, errores, series):
     lineas += ["", "## Parones por acción (ms)", "| Acción | veces con parón | mediana | peor |", "|---|---|---|---|"]
     for k, v in sorted(p.parones.items(), key=lambda x: -max(x[1])):
         lineas.append(f"| {k} | {len(v)} | {sorted(v)[len(v) // 2]} | {max(v)} |")
-    lineas += ["", "## Salud (primera → última vuelta, cambio por vuelta)"]
-    lineas += [f"- {k}: {v[0]} → {v[-1]} ({fugas[k]:+})" for k, v in series.items() if v]
+    lineas += ["", "## Salud (media del primer cuarto → media del último cuarto, cambio por vuelta)"]
+    lineas += [f"- {k}: {extremos(v)[0]} → {extremos(v)[1]} ({fugas[k]:+})" for k, v in series.items() if v]
     if p.por_tipo:
         tipos = [t for t in TIPOS if t in p.por_tipo]
         lineas += ["", "## Por tipo de juego (mediana del peor parón, ms)", "| Acción | " + " | ".join(tipos) + " |", "|---" * (len(tipos) + 1) + "|"]

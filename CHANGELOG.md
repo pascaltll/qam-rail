@@ -9,7 +9,8 @@
 
 ## Herramientas (15-12)
 - Pasada larga independiente (`scripts/pasada_larga.py`): servicio de usuario de systemd que sigue sin terminal, sin sesión y sin internet. `resistencia.py --juego` rota bajo, medio y alto cada 20 min con semillas nuevas, vigila el benchmark (lo relanza si se atasca o va a menos de la mitad de FPS), avisa con «ALERTA» y al final devuelve potencia y límite de FPS, escribe `pasada-larga-fin.json` y suspende la consola.
-- Primera pasada de 4 h (22:08–01:54, 10/15/25 W, 40/60 FPS): 0 fallos, 0 errores, árboles 23 → 23, memoria +65 MB. Mediana del peor parón (bajo / medio / alto): abrir panel 142 / 182 / 275 ms; cerrar panel 147 / 160 / 179; búsqueda 105 / 141 / 193. Dos avisos de FPS (16 y 5,9 de 40), sin comprobar la causa.
+- Primera pasada de 4 h (22:08–01:54, 10/15/25 W, 40/60 FPS): 0 fallos, 0 errores, árboles 23 → 23, memoria sin tendencia (media por hora 2149 → 2162 MB; oscila entre 1757 y 2458 MB). Mediana del peor parón (bajo / medio / alto): abrir panel 142 / 182 / 275 ms; cerrar panel 147 / 160 / 179; búsqueda 105 / 141 / 193. Dos avisos de FPS (16 y 5,9 de 40), sin comprobar la causa.
+- El informe de resistencia compara ahora la media del primer y del último cuarto, no la primera y la última medida: esa comparación dio «+65 MB» en la pasada de 4 h y era ruido.
 - Fallo visto al final: una orden a Steam dio timeout y la limpieza se cortó dejando un benchmark vivo. Ahora cierra primero el benchmark y cada paso se intenta aunque otro falle (sin probar con un fallo real).
 
 - Benchmark: modo `juego` (bajo, medio, alto) con momentos al azar, memoria que sube y baja, muchos objetos y menú de pausa. Cada semilla sale hasta un 20 % más pesada o ligera. Medido a 15 W: la gráfica va al 15 %, 39–55 % y 64–89 % (antes de añadir la variación).

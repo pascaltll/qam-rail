@@ -156,13 +156,13 @@
   "nota": "Estable en 4 horas con bajo, medio y alto rotando cada 20 min. 0 fallos, 0 errores."
  },
  {
-  "area": "Pasada de 4 h: memoria del proceso medido",
-  "antes": 2128,
-  "ahora": 2193,
+  "area": "Pasada de 4 h: memoria de Steam (media por hora)",
+  "antes": 2149,
+  "ahora": 2162,
   "unidad": "MB",
   "version": "dev.238, 4 h",
   "estado": "igual",
-  "nota": "+65 MB en 4 h. Parece caché, sin confirmar que se estabilice."
+  "nota": "Sin tendencia: 1.ª hora 2149 MB, última 2162 MB, pendiente −24 MB/h. Oscila entre 1757 y 2458 MB; comparar la primera y la última medida daba +65 MB y era un espejismo."
  },
  {
   "area": "Pasada de 4 h: abrir panel, bajo frente a alto",

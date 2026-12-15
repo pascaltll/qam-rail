@@ -9,6 +9,6 @@
 - Columnas de plugins (Panel de Control, GameFix…): no se abren en las pruebas.
 - Juegos reales: todo es con el benchmark propio.
 - Fluidez al deslizar y al moverse con las flechas: la prueba de resistencia no la mide.
-- Memoria en pasadas de varias horas: en 4 h subió 65 MB (2128 → 2193) sin disparar nada; falta saber si se estabiliza o es una fuga lenta.
+- Memoria en pasadas de varias horas: en 4 h sin tendencia (media 2149 → 2162 MB, pendiente −24 MB/h, oscila ±200 MB). Falta una pasada más larga o sin la prueba para descartar una fuga muy lenta.
 - Pasada de 4 h: la limpieza final falló una vez (Steam no contestó tras suspender); arreglado, sin probar con un fallo real.
 - dev.229 → dev.237 (misma prueba de 30 min): empeoran cerrar panel (95 → 145 ms), Pantalla (69 → 113) y Más (67 → 102); falta saber por qué.
