@@ -79,6 +79,12 @@ Comprobado con el benchmark haciendo de juego:
   la retira otra vez y la cuenta queda en **-1**. Antes de cualquier cierre real hay que volver a añadirla. Después del
   cierre, además, el último árbol activo quedaba apuntando a la modal muerta: `main.Activate()`.
 
+## Suspender y despertar (probado el 15-12)
+
+`scripts/suspender.py`, con el benchmark como juego. Con el panel cerrado o abierto todo vuelve igual. **Con el panel
+escondido**, al despertar el juego conserva la pantalla y los FPS, pero Steam **vuelve a dejar activo el árbol de la
+ventana escondida**: en los menús las flechas irían a un panel invisible. Hay que volver a desactivarlo al reanudar.
+
 ## Lo que falta para hacerlo en el plugin
 
 - Un interruptor apagado por defecto (`qam-rail:keep-mounted`).
@@ -92,5 +98,5 @@ Comprobado con el benchmark haciendo de juego:
 ## Sin confirmar
 
 - Que un juego real reciba de verdad las pulsaciones: solo se comprobó a quién da el foco gamescope.
-- Tocar la pantalla, abrir o cerrar un juego con el panel escondido, suspender el equipo.
+- Tocar la pantalla, abrir o cerrar un juego con el panel escondido.
 - El gasto de memoria y batería del panel escondido tras horas.

@@ -1,5 +1,9 @@
 # Cambios
 
+## Herramientas (15-12)
+- Benchmark: modo `juego` (bajo, medio, alto) con momentos al azar, memoria que sube y baja, muchos objetos y menú de pausa. Cada semilla sale hasta un 20 % más pesada o ligera. Medido a 15 W: la gráfica va al 15 %, 39–55 % y 64–89 % (antes de añadir la variación).
+- `scripts/consumo.py`: lee el consumo de un juego real para compararlo. `scripts/suspender.py`: suspender y despertar (probado con suspensión real: con el panel cerrado o abierto todo vuelve igual).
+
 ## dev.237
 - Dibujado en dos pasos encendido por defecto en el código (en la consola ya estaba encendido y se probó a mano).
 - Botón A en el icono de Inicio: entra en la columna y no cambia nada más. Con un juego abierto, arriba hay un selector «Juego · Inicio».

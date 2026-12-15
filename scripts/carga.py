@@ -4,6 +4,11 @@
   carga.py rampa [--segundos 12]      sube carga gráfica, memoria y CPU; al final dice dónde deja de llegar a 60 FPS
   carga.py fija --nivel 140           carga constante (para medir los menús encima con tirones.py); se cierra con ESC o B
   carga.py escenas --minutos 30       imita tipos de juego en bucle (lo usa resistencia.py)
+  carga.py juego --tipo medio --minutos 10 [--semilla 7] [--adaptar]
+                                      partida inventada: bajo, medio o alto; momentos al azar (explorar, combate, ciudad,
+                                      carga, pausa), memoria que sube y baja, muchos objetos y menú de pausa (Start).
+                                      Con la misma semilla sale la misma partida. --adaptar ajusta la gráfica para
+                                      sostener los FPS del tipo (para estresar; NO para comparar versiones o potencias)
   carga.py fija --cpu 12 --llenar 1500 --copiar 4    CPU a tope, RAM llena (deja 1,5 GB libres) y memoria en movimiento
   carga.py rampa --prueba             comprobación rápida sin pantalla (ventana pequeña, escalones de 1 s)
 
@@ -30,6 +35,50 @@ PERFILES = (
     ("estrategia (CPU)", 50, 512, 6, False), ("AAA pesado", 260, 1536, 3, False), ("pantalla de carga", 10, 2048, 8, True),
     ("menú o pausa", 10, 256, 0, False),
 )
+
+
+# Modo «juego»: tres niveles. gpu = vueltas del sombreador, objetos = rectángulos sueltos (llamadas de dibujo).
+TIPOS = {
+    "bajo":  {"fps": 60, "gpu": 30,  "mem": (192, 512),   "cpu": 1, "objetos": 250},
+    "medio": {"fps": 60, "gpu": 90,  "mem": (512, 1280),  "cpu": 3, "objetos": 900},
+    "alto":  {"fps": 40, "gpu": 220, "mem": (1024, 2560), "cpu": 5, "objetos": 2500},
+}
+# momento: (peso, gráfica, cpu, objetos, tirones) como fracción de lo del tipo
+MOMENTOS = {
+    "explorar": (5, 1.0, 0.6, 0.6, False), "combate": (3, 1.3, 1.0, 1.0, False), "ciudad": (2, 0.9, 1.0, 1.6, False),
+    "carga": (1, 0.1, 1.6, 0.0, True), "pausa": (1, 0.1, 0.0, 0.0, False),
+}
+
+
+def guion(tipo, minutos, semilla):
+    """Puro: la partida como lista de momentos de 5 a 15 s. La misma semilla da la misma partida.
+    Cada partida sale algo más pesada o más ligera que la normal de su tipo (±15 %), y cada momento varía un poco más
+    (±8 %); el total nunca pasa de ±20 %, así un «medio» no llega a parecer «bajo» ni «alto»."""
+    t, az = TIPOS[tipo], random.Random(semilla)
+    partida = az.uniform(0.85, 1.15)
+    nombres, pesos = list(MOMENTOS), [m[0] for m in MOMENTOS.values()]
+    pasos, total, previo = [], 0, ""
+    while total < minutos * 60:
+        nombre = az.choices(nombres, pesos)[0]
+        if nombre == previo and nombre in ("carga", "pausa"):
+            continue
+        _, g, c, o, tirones = MOMENTOS[nombre]
+        dura = min(az.randint(5, 15), max(1, int(minutos * 60 - total)))
+        k = min(1.2, max(0.8, partida * az.uniform(0.92, 1.08)))
+        pasos.append({"fase": nombre, "nivel": max(5, min(320, round(t["gpu"] * g * k))), "mem": az.randrange(t["mem"][0], t["mem"][1] + 1, 64),
+                      "cpu": min(8, round(t["cpu"] * c * k)), "objetos": round(t["objetos"] * o * k), "tirones": tirones, "intensidad": round(k, 2),
+                      "pausa": nombre == "pausa", "fps": t["fps"], "segundos": dura})
+        total, previo = total + dura, nombre
+    return pasos
+
+
+def ajustar(factor, fps, objetivo, gpu):
+    """Puro: cuánto escalar la gráfica para sostener los FPS. Baja si no llega; sube si llega y la gráfica va sobrada."""
+    if fps < objetivo * 0.9:
+        factor *= 0.85
+    elif fps >= objetivo * 0.97 and gpu is not None and gpu < 70:
+        factor *= 1.1
+    return min(3.0, max(0.2, factor))
 
 
 def escenas(minutos, segundos):
@@ -109,6 +158,11 @@ class Sensores:
             v = _leer(ruta) if ruta else ""
             out[k] = int(v) * factor if v.lstrip("-").isdigit() else None
         mem = {x.split(":")[0]: int(x.split()[1]) / 1024 for x in _leer("/proc/meminfo").splitlines() if x}
+        ahora = _leer("/proc/stat").split("\n")[0].split()[1:]
+        if ahora:
+            total, quieto = sum(map(int, ahora)), int(ahora[3]) + int(ahora[4])
+            antes, self.cpu_antes = getattr(self, "cpu_antes", None), (total, quieto)
+            out["cpu_pct"] = round(100 * (1 - (quieto - antes[1]) / (total - antes[0])), 1) if antes and total > antes[0] else None
         out["ram_libre_mb"] = mem.get("MemAvailable")
         out["swap_mb"] = mem.get("SwapTotal", 0) - mem.get("SwapFree", 0)
         return out
@@ -228,6 +282,11 @@ class Escena:
         self.vp(0, 0, ancho, alto)
         self.tam = (ancho, alto)
         self.texturas, self.n = [], 0
+        self.color = fn("glColor3f", None, F, F, F)
+        self.factor, self.adaptar = 1.0, False
+        self.objetos, self.pausa, self.juego, self.opcion, self.entradas, self.menu_img = 0, False, False, 0, 0, []
+        az = random.Random(1)
+        self.cosas = [(az.uniform(-1, 1), az.uniform(-1, 1), az.uniform(.05, .6), az.uniform(.008, .025), az.random(), az.random()) for _ in range(5000)]
         self.datos = os.urandom(LADO * LADO * 4)
 
     def memoria(self, mb):
@@ -256,9 +315,20 @@ class Escena:
             self.activa(0x84C0 + i)
             self.bind(0x0DE1, self.texturas[(self.n * 8 + i) % len(self.texturas)])
         self.n += 1
-        self.u1i(self.nivel, nivel)
+        self.u1i(self.nivel, max(5, nivel // 10) if self.pausa else nivel)
         self.u1f(self.t, self.n * 0.016)
         self.rect(-1.0, -1.0, 1.0, 1.0)
+        if self.objetos and not self.pausa:  # cada uno es una llamada de dibujo: cargan la CPU como un juego
+            self.usar(0)
+            s = self.n * 0.016
+            for x, y, v, r, c, d in self.cosas[:self.objetos]:
+                px, py = (x + v * s + 1) % 2 - 1, (y + v * s * (d - 0.5) + 1) % 2 - 1
+                self.color(c, d, 1 - c)
+                self.rect(px, py, px + r, py + r * 1.6)
+            self.color(1.0, 1.0, 1.0)
+            self.usar(self.prog)
+        if self.pausa:
+            self.menu()
         if self.rotulo_img:
             w, h, datos = self.rotulo_img
             self.usar(0)
@@ -267,15 +337,53 @@ class Escena:
             self.usar(self.prog)
         self.pg.display.flip()  # sin glFinish: si la CPU espera cada fotograma, la gráfica no sube de reloj
 
+    OPCIONES = ("Continuar", "Ajustes", "Guardar partida", "Salir")
+
+    def menu(self):
+        if not self.menu_img:
+            self.pg.font.init()
+            letra = self.pg.font.Font(None, max(24, self.tam[1] // 14))
+            for elegida in (False, True):
+                fila = []
+                for t in self.OPCIONES:
+                    img = letra.render(f"   {t}   ", True, (42, 38, 33) if elegida else (243, 236, 222), (233, 150, 122) if elegida else (42, 38, 33))
+                    fila.append((img.get_width(), img.get_height(), self.pg.image.tobytes(img, "RGBA", True)))
+                self.menu_img.append(fila)
+        self.usar(0)
+        for i in range(len(self.OPCIONES)):
+            w, h, datos = self.menu_img[i == self.opcion][i]
+            self.pos(max(0, (self.tam[0] - w) // 2), max(0, self.tam[1] // 2 + h * (1 - i)))
+            self.pixeles(w, h, 0x1908, 0x1401, datos)
+        self.usar(self.prog)
+
     def salir(self):
-        for e in self.pg.event.get():
-            if e.type == self.pg.QUIT or (e.type == self.pg.KEYDOWN and e.key == self.pg.K_ESCAPE) or (e.type == self.pg.JOYBUTTONDOWN and e.button == 1):
+        """¿Hay que cerrar? En modo juego B no cierra (puede venir del panel): Start abre la pausa y allí está «Salir»."""
+        pg = self.pg
+        for e in pg.event.get():
+            if e.type == pg.QUIT or (e.type == pg.KEYDOWN and e.key == pg.K_ESCAPE):
                 return True
+            if e.type in (pg.JOYBUTTONDOWN, pg.JOYHATMOTION):
+                self.entradas += 1  # solo se cuentan, para saber si el juego recibe el mando
+            if not self.juego:
+                if e.type == pg.JOYBUTTONDOWN and e.button == 1:
+                    return True
+                continue
+            if e.type == pg.JOYBUTTONDOWN and e.button == 7:
+                self.pausa, self.opcion = not self.pausa, 0
+            elif self.pausa and e.type == pg.JOYHATMOTION and e.value[1]:
+                self.opcion = (self.opcion - e.value[1]) % len(self.OPCIONES)
+            elif self.pausa and e.type == pg.JOYBUTTONDOWN and e.button == 1:
+                self.pausa = False
+            elif self.pausa and e.type == pg.JOYBUTTONDOWN and e.button == 0:
+                if self.OPCIONES[self.opcion] == "Salir":
+                    return True
+                self.pausa = False
         return False
 
 
 def escalon(escena, sensores, e, calentar, procesos, paso=1, total=1):
     escena.memoria(e["mem"])
+    escena.objetos, escena.pausa = e.get("objetos", 0), e.get("pausa", False)
     while len(procesos) < e["cpu"]:
         p = multiprocessing.Process(target=_quemar, daemon=True)
         p.start()
@@ -289,13 +397,19 @@ def escalon(escena, sensores, e, calentar, procesos, paso=1, total=1):
     while time.perf_counter() - inicio < calentar + e["segundos"]:
         # Los tirones de carga: cada 6 s, medio segundo con el triple de trabajo.
         pico = e.get("tirones") and (time.perf_counter() - inicio) % 6 < 0.5
-        escena.cuadro(min(320, e["nivel"] * 3) if pico else e["nivel"])
+        nivel = max(5, min(320, round(e["nivel"] * escena.factor)))
+        escena.cuadro(min(320, nivel * 3) if pico else nivel)
+        if e.get("fps"):  # un juego no corre sin límite
+            time.sleep(max(0.0, 1 / e["fps"] - (time.perf_counter() - antes)))
         ahora = time.perf_counter()
         dura, antes = (ahora - antes) * 1000, ahora
         if ahora >= siguiente:
             siguiente = ahora + 0.25
             progreso = _leer(f"{SALIDA}/progreso.json")
-            escena.rotulo(rotulo_texto(json.loads(progreso) if progreso else None, time.time(), paso, total))
+            texto = rotulo_texto(json.loads(progreso) if progreso else None, time.time(), paso, total)
+            if escena.juego:
+                texto = f"{e['fase']} · momento {paso} de {total} · Start: pausa"
+            escena.rotulo(texto)
             s = sensores.leer()
             if max(s.get("temp_gpu") or 0, s.get("temp_cpu") or 0) >= TEMP_MAX:
                 motivo = f"temperatura de {TEMP_MAX} °C"
@@ -308,7 +422,10 @@ def escalon(escena, sensores, e, calentar, procesos, paso=1, total=1):
         cuenta += 1
         if ahora - vivo >= 1:  # lo lee condiciones.py mientras mide
             with open(f"{SALIDA}/carga-vivo.json", "w") as f:
-                json.dump({"t": time.time(), "fps": round(cuenta / (ahora - vivo), 1)}, f)
+                fps = round(cuenta / (ahora - vivo), 1)
+                json.dump({"t": time.time(), "fps": fps, "fase": e["fase"], "pausa": escena.pausa, "entradas": escena.entradas, "factor": round(escena.factor, 2)}, f)
+            if escena.adaptar and not escena.pausa and e["fase"] != "carga":
+                escena.factor = ajustar(escena.factor, fps, e["fps"], sensores.leer().get("gpu"))
             vivo, cuenta = ahora, 0
         if dura > (5000 if e["fase"] == "fija" or "tirones" in e else 500) and len(ms) > 3:  # en las escenas un parón es un dato, no un motivo para parar
             motivo = "un fotograma tardó más de medio segundo"
@@ -321,12 +438,15 @@ def escalon(escena, sensores, e, calentar, procesos, paso=1, total=1):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("modo", nargs="?", default="rampa", choices=("rampa", "fija", "escenas"))
+    ap.add_argument("modo", nargs="?", default="rampa", choices=("rampa", "fija", "escenas", "juego"))
     ap.add_argument("--segundos", type=float, default=12)
     ap.add_argument("--nivel", type=int, default=90)
     ap.add_argument("--memoria", type=int, default=512)
     ap.add_argument("--minutos", type=float, default=10, help="fija: se cierra solo")
     ap.add_argument("--prueba", action="store_true")
+    ap.add_argument("--tipo", choices=tuple(TIPOS), default="medio", help="juego: bajo, medio o alto")
+    ap.add_argument("--semilla", type=int, help="juego: misma semilla, misma partida (sin ella, una al azar)")
+    ap.add_argument("--adaptar", action="store_true", help="juego: ajusta la gráfica para sostener los FPS")
     ap.add_argument("--cpu", type=int, default=0, help="fija: procesos quemando CPU")
     ap.add_argument("--llenar", type=int, default=0, help="fija: ocupar RAM hasta dejar libres estos MB")
     ap.add_argument("--copiar", type=int, default=0, help="fija: procesos copiando memoria sin parar")
@@ -367,6 +487,17 @@ def main():
             print("no se pudo quitar el límite de FPS:", e)
     if a.modo == "fija":
         pasos = [{"fase": "fija", "nivel": a.nivel, "mem": a.memoria, "cpu": a.cpu, "segundos": a.minutos * 60}]
+    elif a.modo == "juego":
+        escena.juego, escena.adaptar = True, a.adaptar
+        if a.semilla is None:
+            a.semilla = random.randrange(1, 100000)
+        print(f"partida: tipo {a.tipo}, semilla {a.semilla}", flush=True)
+        pasos = guion(a.tipo, a.minutos, a.semilla)
+        if a.prueba:  # uno de cada momento, muy corto
+            vistos = {}
+            for x in guion(a.tipo, 20, a.semilla):
+                vistos.setdefault(x["fase"], {**x, "segundos": 1})
+            pasos = list(vistos.values())
     elif a.modo == "escenas":
         pasos = escenas(a.minutos, 1 if a.prueba else a.segundos)[:3 if a.prueba else None]
     else:
@@ -390,7 +521,7 @@ def main():
             r["limite_reaplicado"] = estado["veces"] - antes
             res.append(r)
             with open(ruta, "w") as f:
-                json.dump({"pantalla": escena.tam, "parado": motivo, "escalones": res}, f, ensure_ascii=False, indent=1)
+                json.dump({"pantalla": escena.tam, "parado": motivo, **({"tipo": a.tipo, "semilla": a.semilla} if a.modo == "juego" else {}), "escalones": res}, f, ensure_ascii=False, indent=1)
             print(f"{r['fase']:12} nivel {r['nivel']:3} mem {r['mem']:4} cpu {r['cpu']} → {r['fps']:6} FPS (1 %: {r['fps_1']}) · gpu {r.get('gpu', '-')}% "
                   f"{r.get('mhz', '-')} MHz {r.get('watts', '-')} W · {r.get('temp_gpu', '-')}/{r.get('temp_cpu', '-')} °C · {r.get('vent_rpm', '-')} rpm", flush=True)
             if motivo:
