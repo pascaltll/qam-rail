@@ -8,6 +8,10 @@
 - Arreglo del benchmark: los procesos que cargan la CPU se colgaban al cerrar y Steam no lanzaba el siguiente nivel (tandas con el nivel equivocado). Ahora mueren con la señal, `cerrar()` termina a la fuerza si hace falta y `lanzar()` comprueba que arrancó el nivel pedido.
 
 ## Herramientas (15-12)
+- Pasada larga independiente (`scripts/pasada_larga.py`): servicio de usuario de systemd que sigue sin terminal, sin sesión y sin internet. `resistencia.py --juego` rota bajo, medio y alto cada 20 min con semillas nuevas, vigila el benchmark (lo relanza si se atasca o va a menos de la mitad de FPS), avisa con «ALERTA» y al final devuelve potencia y límite de FPS, escribe `pasada-larga-fin.json` y suspende la consola.
+- Primera pasada de 4 h (22:08–01:54, 10/15/25 W, 40/60 FPS): 0 fallos, 0 errores, árboles 23 → 23, memoria +65 MB. Mediana del peor parón (bajo / medio / alto): abrir panel 142 / 182 / 275 ms; cerrar panel 147 / 160 / 179; búsqueda 105 / 141 / 193. Dos avisos de FPS (16 y 5,9 de 40), sin comprobar la causa.
+- Fallo visto al final: una orden a Steam dio timeout y la limpieza se cortó dejando un benchmark vivo. Ahora cierra primero el benchmark y cada paso se intenta aunque otro falle (sin probar con un fallo real).
+
 - Benchmark: modo `juego` (bajo, medio, alto) con momentos al azar, memoria que sube y baja, muchos objetos y menú de pausa. Cada semilla sale hasta un 20 % más pesada o ligera. Medido a 15 W: la gráfica va al 15 %, 39–55 % y 64–89 % (antes de añadir la variación).
 - `scripts/consumo.py`: lee el consumo de un juego real para compararlo. `scripts/suspender.py`: suspender y despertar (probado con suspensión real: con el panel cerrado o abierto todo vuelve igual).
 
