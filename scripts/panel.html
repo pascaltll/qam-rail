@@ -63,6 +63,7 @@ details{margin-top:8px}summary{cursor:pointer;color:var(--suave)}
 </section>
 <section data-p="Situaciones">
 <h2>Menús en situaciones difíciles</h2><div class="tarjeta" id="situaciones"></div><div class="tarjeta" id="consola"></div>
+<h2>Cuánta potencia subir al abrir</h2><div class="tarjeta" id="impulso"></div>
 <h2>Con y sin tema</h2><div id="temas"></div>
 </section>
 <section data-p="Versiones">
@@ -164,6 +165,13 @@ $("falta").innerHTML=`<ul>${[...sinSit,...D.falta].map(x=>`<li>${esc(x)}</li>`).
 if(P.length){const acc=D.actual.map(x=>x.nombre);
  $("historico").innerHTML=`<div class="sub">Cada columna es una pasada (mediana en ms). Las cortas y las de otras condiciones también salen, pero compáralas con cuidado.</div><div class="rueda">${tabla(["Acción",...P.map(p=>`${esc(p.version)}<br><small>${esc(p.cuando.slice(5))} · ${p.minutos} min</small>`)],
  acc.map(a=>[esc(nm(a)),...P.map(p=>p.acciones[a]?p.acciones[a].mediana:"—")]))}</div>`}
+
+// niveles de impulso
+const IM=D.impulso;
+if(IM&&IM.filas.length){const niv=[...new Set(IM.filas.map(f=>f.nivel))],et=n=>n==="+0"?"sin subir":n.startsWith("+")?n+" W":n+" W fijos",grupos=[...new Set(IM.filas.map(f=>`${f.base}|${f.carga}|${f.accion}`))];
+ $("impulso").innerHTML=`<div class="sub">${esc(IM.version)} · ${esc(IM.cuando)}. Mediana en ms; debajo, cuántas de las veces tardó más de 250 ms.</div><div class="rueda"><table class="calor"><tr><th>Base y carga</th>${niv.map(n=>`<th>${et(n)}</th>`).join("")}</tr>${grupos.map(g=>{const [b,c,a]=g.split("|");return `<tr><td>${b} W · ${esc(c)} · ${esc(CORTO[a]||a)}</td>${niv.map(n=>{const f=IM.filas.find(f=>f.base==b&&f.carga===c&&f.accion===a&&f.nivel===n);
+ return f?`<td style="${tono(f.mediana)}">${ms(f.mediana)}<br><small>${f.lentas}/${f.n}</small></td>`:"<td>—</td>"}).join("")}</tr>`}).join("")}</table></div>`}
+else $("impulso").textContent="Ejecuta scripts/impulso.py.";
 
 // pestañas
 const PS=["Resumen","Situaciones","Versiones","Consola"];

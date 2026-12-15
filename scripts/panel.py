@@ -269,12 +269,23 @@ def condiciones():
     return {"situaciones": situaciones, "temas": temas}
 
 
+def impulso():
+    """La última prueba de niveles de subida de potencia."""
+    for d in sorted(glob.glob(f"{DATOS}/impulso-*"), reverse=True):
+        try:
+            x = json.loads(_leer(f"{d}/datos.json"))
+        except ValueError:
+            continue
+        return {"cuando": x.get("cuando", ""), "version": x.get("version", ""), "filas": [{k: v for k, v in f.items() if k != "ms"} for f in x.get("filas", [])]}
+    return None
+
+
 def datos():
     ps = pasadas()
     hist = versiones_instaladas()
     cond = condiciones()
     return {"actual": situacion_actual(ps, cond["situaciones"]), "falta": pendientes(_leer(f"{RAIZ}/docs/falta-medir.md")), "meta_ms": META_MS, "pasadas": ps, "avance": avance(ps), "versiones": versiones(_leer(f"{RAIZ}/CHANGELOG.md")),
-            "historia": hist, "tiempos": tiempos(hist, filas_matriz(), ps), **cond, **matrices()}
+            "historia": hist, "tiempos": tiempos(hist, filas_matriz(), ps), **cond, "impulso": impulso(), **matrices()}
 
 
 def pagina():
