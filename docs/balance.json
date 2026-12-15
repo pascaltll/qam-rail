@@ -16,6 +16,9 @@
  {"area": "Parón al abrir el panel (15 W, gráfica al límite)", "antes": 232, "ahora": 214, "version": "dev.233 → dev.237", "nota": "Dentro de la variación."},
  {"area": "Restos de navegación que se acumulan", "antes": 72, "ahora": 10, "unidad": "árboles", "version": "dev.229", "nota": "Fuga arreglada."},
  {"area": "Panel siempre montado (15 W, gráfica al límite)", "antes": 210, "ahora": 0, "estado": "pendiente", "version": "sin versión", "nota": "Conseguido desde la consola de depuración; el plugin aún no lo hace (docs/panel-montado.md)."},
- {"area": "Con un juego real", "estado": "sin medir", "nota": "Todo lo anterior es con el benchmark propio."},
- {"area": "Fluidez al deslizar y con las flechas", "estado": "sin medir", "nota": ""}
+ {"area": "Fluidez al deslizar y con las flechas", "estado": "sin medir", "nota": ""},
+ {"area": "Panel mínimo en juego alto (15 W): parón al abrir", "antes": 280, "ahora": 286, "version": "dev.238", "nota": "Un paso, completo frente a mínimo. El tamaño del panel no es la causa."},
+ {"area": "Panel mínimo en juego alto (10 W): parón al abrir", "antes": 456, "ahora": 619, "version": "dev.238", "nota": "Dentro de la variación (12 medidas cada uno)."},
+ {"area": "Panel mínimo en juego medio (10 W): parón al abrir", "antes": 223, "ahora": 201, "version": "dev.238", "nota": "Dentro de la variación."},
+ {"area": "Con un juego real", "estado": "sin medir", "nota": "Todo lo anterior es con el benchmark propio."}
 ]

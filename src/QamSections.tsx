@@ -474,6 +474,12 @@ const SteamPerfCard: FC<{ view: PerfView | null; write: ReturnType<typeof usePer
   );
 };
 
+/** Solo el límite de FPS de Steam (para el panel mínimo). */
+export const QuickFps: FC<{ gameKey: string; notify: (t: string) => void; onNative: () => void }> = ({ gameKey, notify, onNative }) => {
+  const { view, write } = usePerf(gameKey);
+  return <SteamPerfCard view={view} write={write} onNative={onNative} notify={notify} />;
+};
+
 // ---------------- Sonido (ecualizador de Panel de Control, version simple) ----------------
 /** Lo esencial del ecualizador de Panel: encendido, preset y nivelar volumen, por juego. El detalle (bandas) se abre en Panel. */
 export const SoundCard: FC<{ notify: (t: string) => void; onPanel: () => void }> = ({ notify, onPanel }) => {

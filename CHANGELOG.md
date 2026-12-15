@@ -1,5 +1,12 @@
 # Cambios
 
+## dev.238
+- Panel mínimo (experimento, apagado por defecto: `localStorage` «qam-rail:lite» = «on»): Inicio solo con modos de energía, límite de FPS, «Mostrar FPS», brillo, volumen y un botón «Todo».
+- `scripts/estrategias.py`: compara completo/mínimo y uno/dos pasos por nivel del benchmark. Resultado a 12 medidas cada uno: el panel mínimo **no mejora** el parón al abrir (15 W alto: 280 → 286 ms; 10 W medio: 223 → 201 ms, dentro de la variación). Los dos pasos adelantan el marco (15 W alto: 370 → 189 ms) y retrasan el contenido (→ 594 ms). Con juego alto ningún modo quita los parones de más de 250 ms.
+- Benchmark más parecido a un juego (`scripts/ambiente.py`, solo en modo `juego`; `--sin-ambiente` lo quita): lectura de disco a ráfagas, subida de texturas a la gráfica, red en el bucle local (no pasa por el wifi), sonido en silencio con varias voces, guardado automático y desde el menú de pausa, CPU en cada fotograma y tirones puntuales. Todo escala con el nivel (bajo, medio, alto) y el momento (la carga lee mucho más disco), y es inventado: **sin comparar con un juego real**. Medido en «medio» (semilla 7): casi no cambia la carga media (gráfica 39 %, CPU 18 % frente a 17 %) pero sí los tirones (el 1 % peor llegó a 33 FPS).
+- `consumo.py` y el benchmark anotan también el disco leído (MB/s) y la red real (KB/s).
+- Arreglo del benchmark: los procesos que cargan la CPU se colgaban al cerrar y Steam no lanzaba el siguiente nivel (tandas con el nivel equivocado). Ahora mueren con la señal, `cerrar()` termina a la fuerza si hace falta y `lanzar()` comprueba que arrancó el nivel pedido.
+
 ## Herramientas (15-12)
 - Benchmark: modo `juego` (bajo, medio, alto) con momentos al azar, memoria que sube y baja, muchos objetos y menú de pausa. Cada semilla sale hasta un 20 % más pesada o ligera. Medido a 15 W: la gráfica va al 15 %, 39–55 % y 64–89 % (antes de añadir la variación).
 - `scripts/consumo.py`: lee el consumo de un juego real para compararlo. `scripts/suspender.py`: suspender y despertar (probado con suspensión real: con el panel cerrado o abierto todo vuelve igual).

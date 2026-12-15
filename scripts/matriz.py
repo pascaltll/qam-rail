@@ -42,16 +42,46 @@ def esperar(cond, segundos):
 
 
 def lanzar(pag, opciones):
+    if procesos():
+        raise SystemExit("ya hay un benchmark en marcha: no se lanza otro encima")
     if pag.js(LANZAR % json.dumps(f"{CARGA} {opciones}")) is None:
         raise SystemExit("falta el acceso «QAM Benchmark» en la biblioteca")
     if not esperar(procesos, 40):
         raise SystemExit("el benchmark no arrancó (ver ~/qam-tirones/carga.log)")
+    if not coincide(_leer(f"/proc/{procesos()[0]}/cmdline"), opciones):
+        raise SystemExit("arrancó un benchmark distinto del pedido")
+
+
+def coincide(cmdline, opciones):
+    """¿La línea de órdenes del proceso lleva las opciones pedidas, en orden? (puro, probado)"""
+    return " ".join(cmdline.rstrip("\0").split("\0")).endswith(opciones)
+
+
+def _hijos(pid):
+    out = []
+    for d in glob.glob("/proc/[0-9]*"):
+        try:
+            if _leer(f"{d}/stat").rsplit(")", 1)[1].split()[1] == str(pid):
+                out.append(int(d[6:]))
+        except (OSError, IndexError):
+            pass
+    return out
 
 
 def cerrar():
-    for p in procesos():
+    """Cierra el benchmark; si en 10 s no cae, a la fuerza (con sus hijos: si no, quedan huérfanos)."""
+    vivos = procesos()
+    hijos = [h for p in vivos for h in _hijos(p)]
+    for p in vivos:
         os.kill(p, signal.SIGTERM)
-    esperar(lambda: not procesos(), 30)
+    if not esperar(lambda: not procesos(), 10):
+        for p in procesos() + hijos:
+            try:
+                os.kill(p, signal.SIGKILL)
+            except OSError:
+                pass
+        print("el benchmark no cerró con la señal normal: se terminó a la fuerza", flush=True)
+    esperar(lambda: not procesos(), 20)
     time.sleep(8)
 
 

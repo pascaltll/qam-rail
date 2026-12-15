@@ -7,16 +7,21 @@
   carga.py juego --tipo medio --minutos 10 [--semilla 7] [--adaptar]
                                       partida inventada: bajo, medio o alto; momentos al azar (explorar, combate, ciudad,
                                       carga, pausa), memoria que sube y baja, muchos objetos y menú de pausa (Start).
-                                      Con la misma semilla sale la misma partida. --adaptar ajusta la gráfica para
+                                      Con la misma semilla sale la misma partida. Además de dibujar imita lo que hace un
+                                      juego: leer disco, subir texturas, red (solo local), sonido (en silencio), guardados,
+                                      CPU en cada fotograma y tirones (scripts/ambiente.py; --sin-ambiente lo quita).
+                                      --adaptar ajusta la gráfica para
                                       sostener los FPS del tipo (para estresar; NO para comparar versiones o potencias)
   carga.py fija --cpu 12 --llenar 1500 --copiar 4    CPU a tope, RAM llena (deja 1,5 GB libres) y memoria en movimiento
   carga.py rampa --prueba             comprobación rápida sin pantalla (ventana pequeña, escalones de 1 s)
 
 Seguridad: se para solo si la gráfica o la CPU llegan a 95 °C, si un fotograma tarda más de medio segundo o si queda
 menos de 1 GB de RAM. Registro en ~/qam-tirones/carga-*.json. Solo lee sensores: no cambia potencia ni ventiladores."""
-import argparse, ctypes, glob, json, multiprocessing, os, random, signal, statistics, sys, threading, time
+import argparse, ctypes, glob, json, multiprocessing, os, random, re, signal, statistics, sys, threading, time
 
 SALIDA = os.path.expanduser("~/qam-tirones")
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from ambiente import Ambiente  # noqa: E402
 TEMP_MAX = 95
 OBJETIVO_FPS = 60
 
@@ -142,6 +147,27 @@ def _hwmon(nombre, archivo):
     return ""
 
 
+def bytes_disco(texto):
+    """Bytes leídos desde el arranque por los discos reales (no particiones ni virtuales) en /proc/diskstats. Puro."""
+    total = 0
+    for linea in texto.splitlines():
+        c = linea.split()
+        if len(c) > 5 and re.fullmatch(r"nvme\d+n\d+|mmcblk\d+|sd[a-z]+|vd[a-z]+", c[2]):
+            total += int(c[5]) * 512
+    return total
+
+
+def bytes_red(texto):
+    """Bytes recibidos y enviados por las interfaces reales (sin el bucle local) en /proc/net/dev. Puro."""
+    total = 0
+    for linea in texto.splitlines()[2:]:
+        nombre, _, resto = linea.partition(":")
+        c = resto.split()
+        if len(c) > 8 and nombre.strip() != "lo":
+            total += int(c[0]) + int(c[8])
+    return total
+
+
 class Sensores:
     def __init__(self):
         gpu = next(iter(glob.glob("/sys/class/drm/card*/device/gpu_busy_percent")), "")
@@ -163,12 +189,21 @@ class Sensores:
             total, quieto = sum(map(int, ahora)), int(ahora[3]) + int(ahora[4])
             antes, self.cpu_antes = getattr(self, "cpu_antes", None), (total, quieto)
             out["cpu_pct"] = round(100 * (1 - (quieto - antes[1]) / (total - antes[0])), 1) if antes and total > antes[0] else None
+        ahora_t, contadores = time.monotonic(), (bytes_disco(_leer("/proc/diskstats")), bytes_red(_leer("/proc/net/dev")))
+        antes_c = getattr(self, "contadores", None)
+        self.contadores = (ahora_t, *contadores)
+        if antes_c and ahora_t > antes_c[0]:  # lo que el equipo lee de disco y mueve por la red, no solo este programa
+            dt = ahora_t - antes_c[0]
+            out["disco_mb_s"] = round(max(0, contadores[0] - antes_c[1]) / 1048576 / dt, 1)
+            out["red_kb_s"] = round(max(0, contadores[1] - antes_c[2]) / 1024 / dt)
         out["ram_libre_mb"] = mem.get("MemAvailable")
         out["swap_mb"] = mem.get("SwapTotal", 0) - mem.get("SwapFree", 0)
         return out
 
 
 def _quemar():
+    for s in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):  # sin esto hereda el manejador del padre y se cuelga al salir
+        signal.signal(s, signal.SIG_DFL)
     x = 1.0
     while True:
         x = (x * 1.000001) % 1000.0
@@ -377,6 +412,8 @@ class Escena:
             elif self.pausa and e.type == pg.JOYBUTTONDOWN and e.button == 0:
                 if self.OPCIONES[self.opcion] == "Salir":
                     return True
+                if self.OPCIONES[self.opcion] == "Guardar partida" and getattr(self, "ambiente", None):
+                    self.ambiente.guardar()
                 self.pausa = False
         return False
 
@@ -384,6 +421,9 @@ class Escena:
 def escalon(escena, sensores, e, calentar, procesos, paso=1, total=1):
     escena.memoria(e["mem"])
     escena.objetos, escena.pausa = e.get("objetos", 0), e.get("pausa", False)
+    amb = getattr(escena, "ambiente", None)
+    if amb:
+        amb.momento(e["fase"])
     while len(procesos) < e["cpu"]:
         p = multiprocessing.Process(target=_quemar, daemon=True)
         p.start()
@@ -399,6 +439,8 @@ def escalon(escena, sensores, e, calentar, procesos, paso=1, total=1):
         pico = e.get("tirones") and (time.perf_counter() - inicio) % 6 < 0.5
         nivel = max(5, min(320, round(e["nivel"] * escena.factor)))
         escena.cuadro(min(320, nivel * 3) if pico else nivel)
+        if amb:  # disco, texturas, CPU por fotograma, tirones y guardados
+            amb.cuadro(escena, time.perf_counter(), max(0.0, time.perf_counter() - antes), escena.pausa)
         if e.get("fps"):  # un juego no corre sin límite
             time.sleep(max(0.0, 1 / e["fps"] - (time.perf_counter() - antes)))
         ahora = time.perf_counter()
@@ -447,6 +489,7 @@ def main():
     ap.add_argument("--tipo", choices=tuple(TIPOS), default="medio", help="juego: bajo, medio o alto")
     ap.add_argument("--semilla", type=int, help="juego: misma semilla, misma partida (sin ella, una al azar)")
     ap.add_argument("--adaptar", action="store_true", help="juego: ajusta la gráfica para sostener los FPS")
+    ap.add_argument("--sin-ambiente", action="store_true", help="juego: solo dibujar (sin disco, red, sonido, guardados ni tirones)")
     ap.add_argument("--cpu", type=int, default=0, help="fija: procesos quemando CPU")
     ap.add_argument("--llenar", type=int, default=0, help="fija: ocupar RAM hasta dejar libres estos MB")
     ap.add_argument("--copiar", type=int, default=0, help="fija: procesos copiando memoria sin parar")
@@ -492,6 +535,8 @@ def main():
         if a.semilla is None:
             a.semilla = random.randrange(1, 100000)
         print(f"partida: tipo {a.tipo}, semilla {a.semilla}", flush=True)
+        if not a.sin_ambiente:
+            escena.ambiente = Ambiente(a.tipo, a.semilla, SALIDA, pygame, archivo_mb=8 if a.prueba else None)
         pasos = guion(a.tipo, a.minutos, a.semilla)
         if a.prueba:  # uno de cada momento, muy corto
             vistos = {}
@@ -521,7 +566,8 @@ def main():
             r["limite_reaplicado"] = estado["veces"] - antes
             res.append(r)
             with open(ruta, "w") as f:
-                json.dump({"pantalla": escena.tam, "parado": motivo, **({"tipo": a.tipo, "semilla": a.semilla} if a.modo == "juego" else {}), "escalones": res}, f, ensure_ascii=False, indent=1)
+                json.dump({"pantalla": escena.tam, "parado": motivo, **({"tipo": a.tipo, "semilla": a.semilla} if a.modo == "juego" else {}),
+                           **({"ambiente": escena.ambiente.cuentas()} if getattr(escena, "ambiente", None) else {}), "escalones": res}, f, ensure_ascii=False, indent=1)
             print(f"{r['fase']:12} nivel {r['nivel']:3} mem {r['mem']:4} cpu {r['cpu']} → {r['fps']:6} FPS (1 %: {r['fps_1']}) · gpu {r.get('gpu', '-')}% "
                   f"{r.get('mhz', '-')} MHz {r.get('watts', '-')} W · {r.get('temp_gpu', '-')}/{r.get('temp_cpu', '-')} °C · {r.get('vent_rpm', '-')} rpm", flush=True)
             if motivo:
@@ -530,6 +576,8 @@ def main():
     finally:
         for p in procesos + extra:
             p.terminate()
+        if getattr(escena, "ambiente", None):
+            escena.ambiente.cerrar()
         pygame.quit()
         if original:
             estado["vivo"] = False

@@ -43,10 +43,11 @@ import { crumb } from "./crumbs";
 import { DIR, ctrlRef, focusBegin, focusFlush, focusMove, focusSection, focusTap } from "./focusLog";
 import { checkTvAudio } from "./audioTv";
 import { liteCss, menuClosed, menuOpened, pulse } from "./menuEfficiency";
+import { litePanel } from "./litePanel";
 import { BenchView } from "./QamBench";
 import { Fade, HomeGame, HomeNormal } from "./QamHome";
 import {
-  AppGrid, AppRow, Card, DisplaySection, Fold, FpsOverlayCard, SteamExtras, setHelpSink, GameKindAuto, GameKindCard, GameProfileCard, EnergyExtras, PanelSaver, PowerModes, Label, MusicCard, PluginIcons, QuickDisplay, GameCard, QuickToggles, Shortcut, useApps, useNight,
+  AppGrid, AppRow, Card, DisplaySection, Fold, FpsOverlayCard, SteamExtras, setHelpSink, GameKindAuto, GameKindCard, GameProfileCard, EnergyExtras, PanelSaver, PowerModes, QuickFps, Label, MusicCard, PluginIcons, QuickDisplay, GameCard, QuickToggles, Shortcut, useApps, useNight,
 } from "./QamSections";
 import { FriendColumn, GroupColumn, SocialSection, VoiceBar, useUnread } from "./QamSocial";
 import { once, useTap } from "./tap";
@@ -102,6 +103,7 @@ export const QamApp: FC<{ log: (m: string) => void; onNative: (tab?: number) => 
   const beforeMute = useRef(0.5);
   const [toast, setToast] = useState("");
   const [bench, setBench] = useState(false);
+  const [lite, setLite] = useState(litePanel);
   const visited = useRef<SectionId[]>([]);
   // Primero se pinta el raíl y el marco, y el contenido dos fotogramas después.
   const [ready, setReady] = useState(() => !twoStep());
@@ -488,7 +490,16 @@ export const QamApp: FC<{ log: (m: string) => void; onNative: (tab?: number) => 
   let body: ReactNode;
   switch (sec) {
     case "home":
-      body = (
+      body = lite ? (
+        <>
+          <PowerModes notify={notify} brightPct={bright * 100} inGame={!!game} />
+          <QuickFps gameKey={game ? game.key : "steam"} notify={notify} onNative={() => onNative(TAB.perf)} />
+          <FpsOverlayCard notify={notify} />
+          {brightCard}
+          {volCard}
+          <Chip onClick={() => { setLite(false); window.setTimeout(() => focusBody(), 90); }}>Todo</Chip>
+        </>
+      ) : (
         <Fade k={mode}>
           {hideBars() && (
             <Focusable flow-children="horizontal" style={{ display: "flex", gap: 8 }}>

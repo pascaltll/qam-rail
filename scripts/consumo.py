@@ -11,7 +11,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from carga import SALIDA, Sensores  # noqa: E402
 
 CAMPOS = (("gpu", "gráfica %"), ("cpu_pct", "CPU %"), ("watts", "W"), ("mhz", "MHz"), ("vram_mb", "VRAM MB"),
-          ("gtt_mb", "GTT MB"), ("ram_libre_mb", "RAM libre MB"), ("temp_gpu", "°C"), ("tdp_w", "TDP"))
+          ("gtt_mb", "GTT MB"), ("ram_libre_mb", "RAM libre MB"), ("temp_gpu", "°C"), ("tdp_w", "TDP"),
+          ("disco_mb_s", "disco MB/s"), ("red_kb_s", "red KB/s"))
 
 
 def resumen(lecturas):

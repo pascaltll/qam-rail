@@ -3,7 +3,7 @@ import os
 import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", "scripts"))
-from carga import TIPOS, ajustar, conclusiones, cuanto_llenar, guion, plan, resumir, rotulo_texto  # noqa: E402
+from carga import TIPOS, bytes_disco, bytes_red, ajustar, conclusiones, cuanto_llenar, guion, plan, resumir, rotulo_texto  # noqa: E402
 
 p = plan(12)
 assert {e["fase"] for e in p} == {"gráfica", "memoria", "cpu+gráfica"} and all(e["segundos"] == 12 for e in p)
@@ -25,4 +25,8 @@ for k in ("nivel", "mem", "cpu", "objetos"):
     assert media("bajo", k) < media("medio", k) < media("alto", k), k
 assert ajustar(1.0, 30, TIPOS["medio"]["fps"], 99) < 1 < ajustar(1.0, 60, 60, 40) and ajustar(1.0, 60, 60, 95) == 1.0
 assert ajustar(0.2, 1, 60, 99) == 0.2 and ajustar(3.0, 60, 60, 10) == 3.0
+ds = "259 0 nvme0n1 10 0 2000 5 0 0 0 0 0 0 0\n259 1 nvme0n1p1 9 0 1000 4 0 0 0 0 0 0 0\n  7 0 loop0 1 0 50 0 0 0 0 0 0 0 0\n"
+assert bytes_disco(ds) == 2000 * 512  # el disco, no su partición ni los virtuales
+nd = "Inter-|   Rx\n face |bytes packets errs drop fifo frame compressed multicast|bytes\n    lo: 500 1 0 0 0 0 0 0 500 1 0 0 0 0 0 0\n wlan0: 1000 1 0 0 0 0 0 0 300 1 0 0 0 0 0 0\n"
+assert bytes_red(nd) == 1300  # sin el bucle local
 print("OK")
