@@ -4,6 +4,10 @@
 
 Estado al pasar el trabajo del chat de claude.ai a Claude Code en la propia Ally. Léelo junto con `CLAUDE.md`.
 
+## 15-dic · dev.237 y panel siempre montado
+- Instalado en la Ally: dev.237 (en `dev` de GitHub). Sin confirmar a mano: tarjetas «Mostrar FPS» y «Nivel de potencia», selector Juego · Inicio y la doble pulsación solo con apps de escritorio.
+- Panel siempre montado: conseguido desde la consola de depuración, sin implementar. Pasos, medidas y riesgos en `docs/panel-montado.md`.
+
 ## 14-dic · dev.195: servicio de TDP propio
 - Instalado y en uso en la Ally; control de TDP de Panel de Control apagado. Documentado en `docs/servicio-tdp.md` (incluye lo que falta frente a Panel, por prioridad).
 - Sin subir a GitHub ni publicar.
