@@ -1,5 +1,8 @@
 # Cambios
 
+## dev.234
+- En prueba, apagado (`qam-rail:two-step`): dibujar primero el raíl y el marco y el contenido dos fotogramas después. Medido: el marco aparece en la mitad de tiempo (15 W, juego medio: 134 → 64 ms), pero el contenido tarda más (134 → 182 ms; a 10 W con la gráfica al límite, 396 → 786 ms).
+
 ## dev.233
 - Impulso al abrir: la potencia sube a 25 W durante 5 s ANTES de dibujar el panel y en cada cambio de sección (antes solo actuaba a ≤ 8 W, hasta 9 W y con el panel ya pintado). Medido a 10 W con la gráfica al límite: cambiar de sección ~230 ms → sin parón (dos pruebas). En la apertura no está confirmado: salió 500 → 188 ms en una prueba y sin cambio en otra (cae en dos grupos, ~190 o ~500 ms). Gasta algo de batería; se apaga en «Impulso al abrir». Necesita el servicio de potencia propio.
 

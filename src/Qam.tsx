@@ -36,6 +36,7 @@ import { situation } from "./situation";
 import { PANEL_H, panelHeight, panelView } from "./panelSize";
 import { noteCss, tuneNote } from "./note";
 import { StatusLine } from "./StatusLine";
+import { afterPaint, twoStep } from "./twoStep";
 import { dressBars, hideBars } from "./steamBars";
 import { display, onDisplayChange, refreshDisplay } from "./display";
 import { crumb } from "./crumbs";
@@ -102,6 +103,9 @@ export const QamApp: FC<{ log: (m: string) => void; onNative: (tab?: number) => 
   const [toast, setToast] = useState("");
   const [bench, setBench] = useState(false);
   const visited = useRef<SectionId[]>([]);
+  // En prueba (apagado): primero se pinta el raíl y el marco, y el contenido dos fotogramas después.
+  const [ready, setReady] = useState(() => !twoStep());
+  useEffect(() => (ready ? undefined : afterPaint(rootEl.current?.ownerDocument?.defaultView ?? window, () => setReady(true))), []);
   const [diag, setDiag] = useState(false);
   const [usage, setUsage] = useState(loadUsage);
   // Plugin de Decky abierto en la columna de la izquierda (null = ninguno) y quien la abrio (para devolverle el foco).
@@ -700,7 +704,7 @@ export const QamApp: FC<{ log: (m: string) => void; onNative: (tab?: number) => 
           style={{ flex: 1, minWidth: 0, boxSizing: "border-box", padding: 14, borderRadius: 28, ...surfaceStyle(lowPower()), boxShadow: outlineShadow(), overflowY: "auto", display: "flex", flexDirection: "column", gap: 10, position: "relative", scrollPaddingBlock: 14 }}>
           <FluencyBanner />
           <VoiceBar notify={notify} />
-          {SECTIONS.filter((x) => visited.current.includes(x.id)).map((x) => (
+          {ready && SECTIONS.filter((x) => visited.current.includes(x.id)).map((x) => (
             <Pane key={`${x.id}:${apv}`} active={x.id === section}><PaneTitle text={x.label} status={tall} />{renderSection(x.id)}</Pane>
           ))}
           {help && HELP[help] && (
