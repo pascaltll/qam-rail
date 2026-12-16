@@ -17,5 +17,11 @@ describe("Pizarra", () => {
     expect(tuneNote(noteCss("h", "t"), {})).not.toContain("rgba(94,230,197,.42)");
     expect(tuneNote("x{}", { slate: true })).toBe("x{}");
   });
+  it("el tablero verde usa sus colores, también en el trazo de tiza y el marco", () => {
+    const css = tuneNote(noteCss("h", "t"), { slate: true, board: "verde" });
+    expect(css).toContain("#1f3d33"); expect(css).toContain("#8a6440"); expect(css).not.toContain("#1d1f24");
+    expect(css).toContain("%23f3f1e4");
+    expect(slate("b{border-color:rgba(42,38,33,.3)}", "verde")).toBe("b{border-color:rgba(243,241,228,.3)}");
+  });
   it("en claro no toca nada", () => { expect(tuneNote("x{color:#2a2621}", {})).toBe("x{color:#2a2621}"); expect(SLATE_PALETTE.accent).toBe("#5ee6c5"); expect(NOTE_PALETTE.accent).toBe("#6a3fd6"); });
 });

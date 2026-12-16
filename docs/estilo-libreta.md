@@ -26,6 +26,8 @@ Un cuaderno sobre la mesa: papel, tinta, un rotulador y cinta adhesiva. Viene de
 
 **Pizarra (la versión oscura, Temas › «Tono»).** Grafito casi negro con tizas vivas (elegido el 16-12-2026); `slate()` en `note.ts` cambia cada color por su pareja: papel `#1d1f24`, tarjeta `#272a31`, foto `#343842`, papel oscuro `#2c2f37`, separador `#31353e`, puntos y rayas `#3d414b` `#343842`, tiza (texto y contornos) `#f4f4f0`, tiza suave `#a4a8b2`, detalle `#454b55`. Lo activo es menta `#5ee6c5` (con texto `#14161a`) en lugar del violeta. Rotulador intenso para leer tiza encima: `#8a7200`/`#4d4315` · `#3f7a2a`/`#24401f` · `#b0406e`/`#4a2336` · `#2577a8`/`#173a50`. En el panel además: marco `#3a3d46`, margen azul `rgba(94,200,255,.6)`, subrayado rosa `#ff7fb0`, polvo y borrones de tiza y contorno de trazo de tiza.
 
+**Pizarrón verde** (segundo tablero, Temas › «Tono» › Verde): papel `#1f3d33`, tarjeta `#27493d`, foto `#2f5547`, papel oscuro `#2a4a3e`, separador `#315548`, rayas `#3c6253`, detalle `#46685a`, tiza `#f3f1e4`, tiza suave `#a9c2b4`, activo amarillo `#ffe27a`, marco de madera `#8a6440`, margen `rgba(255,157,138,.7)`. Rotulador: `#8a7200`/`#55491a` · `#5f8f1f`/`#3a5a22` · `#a8485f`/`#553040` · `#2a6f94`/`#1f4a5c`.
+
 No entran colores nuevos sin añadirlos aquí (lo comprueba `tests/estilo.test.ts`).
 
 ## Letra

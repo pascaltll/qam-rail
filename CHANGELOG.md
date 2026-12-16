@@ -1,5 +1,8 @@
 # Cambios
 
+## dev.242
+- Segundo tablero de pizarra: «Verde» (el de la escuela, con marco de madera y lo activo en amarillo). Temas › Tono pasa a Claro · Grafito · Verde.
+
 ## dev.241
 - «Pizarra» (Libreta oscura) pasa a grafito casi negro con tizas vivas: lo activo en menta en vez de violeta, subrayados rosa, margen azul, contornos con trazo de tiza, polvo y borrones y marco. Antes era un marrón grisáceo con los rotuladores apagados y se veía turbia. El modo claro no cambia. Las franjas y pantallas de Steam vestidas toman los mismos colores (sin confirmar visualmente).
 
