@@ -314,6 +314,25 @@ class Plugin:
         """Juegos que publica Forgeinator, para el selector de Inicio."""
         return qam_forge.read(_home()) if qam_forge is not None else []
 
+    async def _forge_new_cmd(self, module: str, args: list, timeout: float = 30) -> dict:
+        """Órdenes de instalar un juego nuevo: el primer argumento tras la orden es el id del catálogo."""
+        if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,120}", args[1]):
+            return {"ok": False, "error": "juego no válido"}
+        return await self._forge_cmd(module, args, timeout)
+
+    async def forge_plan(self, game: str, tag: str) -> dict:
+        return await self._forge_new_cmd("hub.nuevo", ["plan", str(game), str(tag)[:80]] if tag else ["plan", str(game)])
+
+    async def forge_copies(self, game: str) -> dict:
+        return await self._forge_new_cmd("hub.nuevo", ["copias", str(game)], 120)   # la primera vez indexa tus carpetas
+
+    async def forge_use(self, game: str, path: str, anyway: bool) -> dict:
+        args = ["usar", str(game), str(path)]
+        return await self._forge_new_cmd("hub.nuevo", [*args, "igual"] if anyway else args, 180)   # comprobar un disco grande tarda
+
+    async def forge_new(self, game: str, tag: str) -> dict:
+        return await self._forge_new_cmd("hub.trabajos", ["new", str(game), str(tag)[:80]], 90)
+
     async def forge_cats(self) -> dict:
         """Explorar dentro de Steam: consolas y recuentos."""
         return await self._forge_cmd("hub.explorar", ["cats"])

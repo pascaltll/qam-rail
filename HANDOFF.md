@@ -1,5 +1,11 @@
 # Traspaso de la conversación (25-nov-2026, dev.104)
 
+## 16-12-2026 · dev.253 + Forgeinator 3.67 (instalados)
+- Forge: instalar un juego nuevo desde Steam (src/ForgeNew.tsx, ruta /qam-rail/forge-new).
+- Comprobado en la Ally con TP Dusklight: la página carga en ~3 s, encuentra la ISO, abre y cierra las hojas de copia y versión.
+- El tema de los diálogos pinta el texto con !important: las filas enfocadas necesitan una regla más específica (forgeStyle.ts).
+- Sin confirmar: confirmar una copia, instalar de verdad, el acceso de Steam al terminar, «Buscar en otra carpeta» y la cruceta física.
+
 ## 16-12-2026 · dev.252 + Forgeinator 3.65 (instalados)
 - Forge › Explorar (src/ForgeExplore.tsx) sobre `hub.explorar`: consolas, listas, búsqueda. Sin instalar → «Instalar en Forgeinator» abre la app en ese juego (`forgeinator:cat:<id>`).
 - `_run_script` recortaba a 4.000 caracteres: Forge pide hasta 200.000.

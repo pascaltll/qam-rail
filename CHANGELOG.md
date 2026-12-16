@@ -1,5 +1,8 @@
 # Cambios
 
+## dev.253
+- **Instalar un juego nuevo desde Steam** (Explorar › un juego › Instalar): tres pasos a la vista, tu copia se busca sola y la confirmas, se elige versión, se instala el build de Linux y se añade a Steam. Lo que no se puede (compilar, solo Windows, varios discos…) lo dice y abre la app. Necesita Forgeinator 3.67. Una instalación real está sin confirmar.
+
 ## dev.252
 - **Explorar** dentro de Forge: consolas, juegos y búsqueda (X) del catálogo de Forgeinator, sin abrir su app. Instalar un juego nuevo sigue en la app, que se abre directamente en ese juego (necesita Forgeinator 3.65).
 

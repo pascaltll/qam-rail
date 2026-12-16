@@ -1,9 +1,10 @@
 // Explorar dentro de Steam: consolas, juegos y búsqueda del catálogo de Forgeinator, sin arrancar su app (`hub.explorar`).
-// Instalar un juego nuevo (tu copia, acceso de Steam, arte) sigue en la app: desde aquí se abre directamente en ese juego.
+// Un juego sin instalar lleva a su página de instalar (ForgeNew).
 import { useEffect, useRef, useState, type FC } from "react";
 import { ConfirmModal, Focusable, Navigation, showModal, TextField } from "@decky/ui";
 import { callable, toaster } from "@decky/api";
 import { openForgePage } from "./ForgePage";
+import { openForgeNew } from "./ForgeNew";
 import { gameActions, type CatalogGame } from "./forgeModel";
 import { STEAM_CSS } from "./forgeStyle";
 
@@ -23,7 +24,7 @@ const open = (key: string) => void forgeOpen(key).then((r) => { if (!r?.ok) toas
 
 function showGame(g: CatalogGame): void {
   const a = gameActions(g);
-  const run = (x: (typeof a)[number]) => (x.id === "versions" ? openForgePage(x.key, g.name) : open(x.key));
+  const run = (x: (typeof a)[number]) => (x.id === "versions" ? openForgePage(x.key, g.name) : x.id === "new" ? openForgeNew(x.key, g.name) : open(x.key));
   showModal(<ConfirmModal strTitle={g.name} strDescription={<div style={{ whiteSpace: "pre-line" }}>{[[g.platform, g.installed ? `instalado ${g.version}` : ""].filter(Boolean).join(" · "), g.repo, g.notes].filter(Boolean).join("\n")}</div>}
     strOKButtonText={a[0].label} onOK={() => run(a[0])} strMiddleButtonText={a[1]?.label} onMiddleButton={a[1] ? () => run(a[1]) : undefined} strCancelButtonText="Cerrar" />);
 }

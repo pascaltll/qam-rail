@@ -1,7 +1,7 @@
 // Lógica pura de las páginas de Forge (probada en tests/forge.test.ts).
 import { toGame, type ForgeCard, type SelectorGame, type SelectorStore } from "./selectorModel";
 export interface Release { tag: string; date: string; prerelease: boolean; installed: boolean; newer: boolean; linux: number; windows: number }
-export interface Job { job: string; id: string; tag: string; state: "queued" | "downloading" | "installing" | "done" | "error"; progress: number; message: string }
+export interface Job { job: string; id: string; title?: string; tag: string; state: "queued" | "downloading" | "installing" | "done" | "error"; progress: number; message: string }
 
 export const isActive = (j: Job | undefined): boolean => !!j && (j.state === "queued" || j.state === "downloading" || j.state === "installing");
 
@@ -59,7 +59,7 @@ export function downloadRows(saved: Saved[], jobs: Job[], cards: ForgeCard[], no
     ({ id, appid: c?.appid ?? 0, key: c?.key ?? "", title: c?.title ?? title, text, kind, progress });
   const out: Row[] = [];
   const live = jobs.filter((j) => isActive(j) || j.state === "error");
-  for (const j of live) out.push(row(j.job, byKey.get(j.id), j.id, jobText(j), j.state === "error" ? "error" : "active", j.state === "downloading" ? j.progress : null));
+  for (const j of live) out.push(row(j.job, byKey.get(j.id), j.title || j.id, jobText(j), j.state === "error" ? "error" : "active", j.state === "downloading" ? j.progress : null));
   const busy = new Set(out.map((r) => r.title.toLowerCase()));
   const done: Row[] = [];
   saved.forEach((d, i) => {
@@ -94,8 +94,39 @@ export function insertBeforeSections(tree: unknown, block: { key: string }, dept
 
 export interface CatalogGame { id: string; name: string; platform: string; repo: string; notes: string; installed: boolean; lid: string; version: string }
 
-/** Lo que se puede hacer con un juego del catálogo. Instalado: ver versiones o gestionarlo; si no, abrirlo en la app para instalarlo. Puro (probado). */
-export function gameActions(g: CatalogGame): { id: "versions" | "app"; label: string; key: string }[] {
+/** Lo que se puede hacer con un juego del catálogo. Instalado: ver versiones o gestionarlo; si no, instalarlo. Puro (probado). */
+export function gameActions(g: CatalogGame): { id: "versions" | "app" | "new"; label: string; key: string }[] {
   if (g.installed && g.lid) return [{ id: "versions", label: "Versiones", key: `forgeinator:${g.lid}` }, { id: "app", label: "Gestionar en la app", key: `forgeinator:${g.lid}` }];
-  return [{ id: "app", label: "Instalar en Forgeinator", key: `forgeinator:cat:${g.id}` }];
+  return [{ id: "new", label: "Instalar", key: g.id }, { id: "app", label: "Abrir en Forgeinator", key: `forgeinator:cat:${g.id}` }];
 }
+
+export interface Plan {
+  ok: boolean; error?: string; name?: string; platform?: string; repo?: string; installed?: boolean; why_app?: string; occupied?: boolean;
+  need?: boolean; need_line?: string; copy?: string; copy_name?: string; tag?: string; size?: number; free?: number; lid?: string;
+  versions?: { tag: string; date: string; prerelease: boolean }[];
+}
+export interface Copy { v: "si" | "duda" | "no"; why: string; path: string; name: string; size: number }
+export type NextStep = "loading" | "done" | "wait" | "app" | "copy" | "install";
+
+/** Qué hace el botón principal: siempre lo siguiente que falta. Puro (probado). */
+export function nextStep(p: Plan | null, job: Job | undefined): NextStep {
+  if (isActive(job)) return "wait";
+  if (!p) return "loading";
+  if (p.installed || job?.state === "done") return "done";
+  if (!p.ok || p.why_app || p.occupied) return "app";
+  return p.need && !p.copy ? "copy" : "install";
+}
+
+export const copyText = (c: Copy): string => `${mb(c.size)} · ${c.v === "si" ? "comprobado ✓" : c.v === "duda" ? "sin comprobar" : c.why}`;
+
+/** Lo que dice el paso «Tu copia». `found` = null mientras se busca. */
+export function copyStep(p: Plan, found: Copy[] | null): string {
+  if (!p.need) return "Este juego no pide ningún archivo tuyo";
+  if (p.copy) return p.copy_name ?? "";
+  if (!found) return "Buscando en tus carpetas…";
+  const usable = found.filter((c) => c.v !== "no").length;
+  if (usable) return usable === 1 ? `Encontré ${found.find((c) => c.v !== "no")!.name}: confírmalo` : `${usable} archivos posibles: elige cuál`;
+  return p.need_line || "No encontré ningún archivo de este juego";
+}
+
+export const sizeText = (p: Plan): string => [p.size ? `Ocupa ${mb(p.size)}` : "", p.free ? `quedan ${mb(p.free)} libres` : ""].filter(Boolean).join(" · ");

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { downloadRows, gameActions, insertBeforeSections, insertAfterRoute, isActive, jobFor, jobText, releaseText, type Job } from "../src/forgeModel";
+import { copyStep, nextStep, downloadRows, gameActions, insertBeforeSections, insertAfterRoute, isActive, jobFor, jobText, releaseText, type Job } from "../src/forgeModel";
 
 const j = (state: Job["state"], extra: Partial<Job> = {}): Job => ({ job: "g1", id: "a", tag: "v2", state, progress: 0.42, message: "", ...extra });
 
@@ -65,6 +65,22 @@ describe("sección dentro de la lista de Steam", () => {
 
 describe("juego del catálogo", () => {
   const g = { id: "cat-a", name: "A", platform: "NES", repo: "u/a", notes: "", installed: false, lid: "", version: "" };
-  it("sin instalar se abre en la app por su id de catálogo", () => expect(gameActions(g)).toEqual([{ id: "app", label: "Instalar en Forgeinator", key: "forgeinator:cat:cat-a" }]));
+  it("sin instalar: instalar aquí o abrir la app", () => expect(gameActions(g).map((x) => [x.id, x.key])).toEqual([["new", "cat-a"], ["app", "forgeinator:cat:cat-a"]]));
   it("instalado: versiones primero", () => expect(gameActions({ ...g, installed: true, lid: "a" }).map((x) => [x.id, x.key])).toEqual([["versions", "forgeinator:a"], ["app", "forgeinator:a"]]));
+});
+
+describe("instalar un juego nuevo", () => {
+  const p = { ok: true, need: true, copy: "", why_app: "", installed: false };
+  const c = (v: "si" | "duda" | "no", name: string) => ({ v, why: "", path: name, name, size: 5e6 });
+  it("el botón hace siempre lo siguiente que falta", () => {
+    const j = { job: "g1", id: "a", tag: "v1", state: "downloading" as const, progress: 0, message: "" };
+    expect([nextStep(null, undefined), nextStep(p, undefined), nextStep({ ...p, copy: "/x" }, undefined), nextStep({ ...p, why_app: "varios discos" }, undefined),
+      nextStep(p, j), nextStep(p, { ...j, state: "done" })]).toEqual(["loading", "copy", "install", "app", "wait", "done"]);
+  });
+  it("lo que dice el paso de tu copia", () => {
+    expect(copyStep(p, null)).toBe("Buscando en tus carpetas…");
+    expect(copyStep(p, [c("duda", "a.iso"), c("no", "b.iso")])).toBe("Encontré a.iso: confírmalo");
+    expect(copyStep({ ...p, need_line: "Un .z64" }, [c("no", "b")])).toBe("Un .z64");
+    expect(copyStep({ ...p, need: false }, null)).toContain("no pide");
+  });
 });

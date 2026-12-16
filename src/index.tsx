@@ -29,6 +29,7 @@ import { situation } from "./situation";
 import { ForgePage, FORGE_ROUTE } from "./ForgePage";
 import { ForgeHome, FORGE_HOME } from "./ForgeHome";
 import { ForgeExplore, FORGE_EXPLORE } from "./ForgeExplore";
+import { ForgeNew, FORGE_NEW } from "./ForgeNew";
 import { addForgeMenu } from "./forgeMenu";
 import { ForgeDownloads } from "./ForgeDownloads";
 import { unpatchDownloads } from "./forgeDownloadsPatch";
@@ -106,6 +107,7 @@ export default definePlugin(() => {
     try { routerHook.addRoute(FORGE_ROUTE, ForgePage, { exact: true }); } catch { /* sin ruta: Versiones no abre */ }
     try { routerHook.addRoute(FORGE_HOME, ForgeHome, { exact: true }); } catch { /* sin ruta: no hay sección Forge */ }
     try { routerHook.addRoute(FORGE_EXPLORE, ForgeExplore, { exact: true }); } catch { /* sin ruta: Explorar no abre */ }
+    try { routerHook.addRoute(FORGE_NEW, ForgeNew, { exact: true }); } catch { /* sin ruta: no se instala desde Steam */ }
     try {
       dlPatch = routerHook.addPatch("/library/downloads", (route: any) => ({ ...route, children: <ForgeDownloads>{route.children}</ForgeDownloads> }));
     } catch { /* sin parche: las Descargas de Steam, como siempre */ }
@@ -283,6 +285,7 @@ export default definePlugin(() => {
       try { unhookSw(); } catch { /* nada */ }
       try { routerHook.removeRoute(FORGE_ROUTE); } catch { /* nada */ }
       try { routerHook.removeRoute(FORGE_EXPLORE); } catch { /* nada */ }
+      try { routerHook.removeRoute(FORGE_NEW); } catch { /* nada */ }
       try { removeForgeMenu(); routerHook.removeRoute(FORGE_HOME); } catch { /* nada */ }
       if (swRoute) { try { routerHook.removeRoute(SWITCHER_ROUTE); } catch { /* nada */ } }
       if (kbListening) { try { removeEventListener("qam_kb", onKbCombo); } catch { /* nada */ } }
