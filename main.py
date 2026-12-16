@@ -319,9 +319,11 @@ class Plugin:
         app = qam_forge.request(_home(), str(key)) if qam_forge is not None else ""
         if not app:
             return {"ok": False}
-        if app in ((await self.apps_running()).get("ids") or []):
-            return {"ok": True, "running": True}      # relanzarlo cerraría el abierto (y sus descargas): él lee la petición
-        return await self.apps_run(app)
+        found = next((x for x in (await self.apps_list())["apps"] if x["id"] == app), None)
+        if not found or not found.get("launch"):
+            return {"ok": False}
+        # «show»: la abre si está cerrada y trae su ventana al frente si ya estaba (relanzarla cerraría el abierto y sus descargas).
+        return await self._apps_native(found, "show")
 
     async def forge_versions(self, key: str) -> dict:
         """Versiones de un juego de Forgeinator (sin su interfaz), para la página dentro de Steam."""

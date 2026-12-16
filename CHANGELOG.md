@@ -1,5 +1,8 @@
 # Cambios
 
+## dev.249
+- «Gestionar en Forgeinator» no hacía nada visible si la app ya estaba abierta en segundo plano: leía la petición pero su ventana no salía al frente. Ahora se muestra.
+
 ## dev.248
 - Prueba: **Y › Versiones** abre una página dentro de Steam con las versiones de un juego de Forgeinator (3.61), sin arrancar su app. Solo lectura; muestra cuánto tardó.
 - El Inicio propio ya no lleva la foto «Biblioteca» (se entra por el menú de Steam); solo sale si no hay juegos jugados.

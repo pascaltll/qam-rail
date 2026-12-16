@@ -1,5 +1,9 @@
 # Traspaso de la conversación (25-nov-2026, dev.104)
 
+## 16-12-2026 · dev.249
+- «Gestionar» ya trae al frente a Forgeinator si estaba abierto (usa «show» de las apps de QAM). Probado en la Ally con forge_open: abre la ficha del juego.
+- La ficha de Tenkaichi 3 USA dice «Falta el archivo de tu copia» aunque se juega: revisar antes de clasificar logrado/en proceso.
+
 ## 16-12-2026 · Prueba de página dentro de Steam (dev.248 + Forgeinator 3.61)
 - Y › Versiones abre /qam-rail/forge: 201 ms frente a ~3 s y tirones de la app. Solo lectura. Sin Biblioteca en el Inicio.
 - Sin confirmar con el mando. Siguiente: decidir si el camino C sigue (actualizar/volver a una versión desde la página).
