@@ -23,5 +23,14 @@ describe("Pizarra", () => {
     expect(css).toContain("%23f3f1e4");
     expect(slate("b{border-color:rgba(42,38,33,.3)}", "verde")).toBe("b{border-color:rgba(243,241,228,.3)}");
   });
+  it("el papel elegido (puntos, rayas, liso) cambia el fondo del panel en los tres tonos", () => {
+    for (const tone of [{}, { slate: true }, { slate: true, board: "verde" as const }]) {
+      const de = (paper: "puntos" | "rayas" | "liso") => tuneNote(noteCss("h", "t"), { ...tone, paper });
+      const fondo = (css: string) => css.slice(css.lastIndexOf("[data-qr-page]{"), css.indexOf("background-size", css.lastIndexOf("[data-qr-page]{")));
+      expect(fondo(de("puntos"))).toMatch(/radial-gradient\(#[0-9a-f]{6} 1px/);
+      expect(fondo(de("rayas"))).toContain("calc(100% - 1px)");
+      expect(fondo(de("liso"))).not.toMatch(/radial-gradient\(#[0-9a-f]{6} 1px|calc\(100% - 1px\)/);
+    }
+  });
   it("en claro no toca nada", () => { expect(tuneNote("x{color:#2a2621}", {})).toBe("x{color:#2a2621}"); expect(SLATE_PALETTE.accent).toBe("#5ee6c5"); expect(NOTE_PALETTE.accent).toBe("#6a3fd6"); });
 });

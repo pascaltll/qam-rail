@@ -1,5 +1,8 @@
 # Cambios
 
+## dev.243
+- Arreglado: en las pizarras (Grafito y Verde) «Papel: Puntos · Rayas · Liso» no hacía nada en el panel, porque el fondo de tiza sustituía al del papel (fallo de dev.241). Ahora el papel va debajo del polvo y los borrones.
+
 ## dev.242
 - Segundo tablero de pizarra: «Verde» (el de la escuela, con marco de madera y lo activo en amarillo). Temas › Tono pasa a Claro · Grafito · Verde.
 

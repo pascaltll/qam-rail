@@ -84,7 +84,7 @@ export function tuneNote(css: string, t: NoteTune): string {
   out = out.replace(/#ffd630/g, strong).replace(/#fff3b8/g, soft);
   if (t.hand === false) out = out.replace(/\bqr(Hand|Title),/g, '"Motiva Sans",');
   if (!t.slate) return out;
-  return slate(out, t.board) + (out.includes("[data-qr-page]") ? chalkCss(t.board) : "");
+  return slate(out, t.board) + (out.includes("[data-qr-page]") ? chalkCss(t.board, t.paper) : "");
 }
 
 const svgUrl = (body: string, size: number) => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='${size}' height='${size}'>${body}</svg>`)}")`;
@@ -94,14 +94,16 @@ const DUST = svgUrl(Array.from({ length: 130 }, (_, i) =>
 const chalkFrame = (ink: string) => svgUrl(`<path d='M9 5Q50 2 93 5Q97 6 96 13Q98 50 95 89Q95 96 87 95Q50 98 12 95Q4 96 5 88Q2 50 5 12Q4 5 9 5Z' fill='none' stroke='${ink}' stroke-width='2' stroke-dasharray='31 1.5 12 1'/>`
   + `<path d='M13 7Q55 5 91 3M97 16Q95 55 97 86M84 97Q45 94 9 97M3 84Q5 45 3 15' fill='none' stroke='${ink}' stroke-width='1' opacity='.5' stroke-dasharray='9 2'/>`, 100);
 /** Lo propio de la pizarra en el panel: sin rayas ni perforaciones; polvo, borrones, marco y trazo de tiza. */
-export function chalkCss(board: Board = "grafito"): string {
+export function chalkCss(board: Board = "grafito", paper: Paper = "puntos"): string {
   const r = "[data-qrail-root][data-note]";
   const c = BOARDS[board] ?? BOARDS.grafito;
+  // El papel elegido va debajo del polvo y los borrones: este fondo sustituye al del panel y sin él la opción no hacía nada.
+  const sheet = paper === "liso" ? "" : paper === "rayas" ? `,linear-gradient(transparent calc(100% - 1px),${c.line} calc(100% - 1px))` : `,radial-gradient(${c.line} 1px,transparent 1.3px)`;
   return `
 ${r} [data-qr-page]{background-color:${c.paper}!important;
- background-image:linear-gradient(90deg,transparent 29px,${c.margin} 29px,${c.margin} 31px,transparent 31px),${DUST},radial-gradient(ellipse 70% 7% at 40% 28%,rgba(255,255,255,.07),transparent 70%),radial-gradient(ellipse 60% 6% at 68% 64%,rgba(255,255,255,.055),transparent 70%),radial-gradient(ellipse 55% 14% at 32% 92%,rgba(255,255,255,.045),transparent 70%)!important;
- background-size:100% 100%,200px 200px,100% 100%,100% 100%,100% 100%!important;background-position:0 0!important;
- background-repeat:no-repeat,repeat,no-repeat,no-repeat,no-repeat!important;
+ background-image:linear-gradient(90deg,transparent 29px,${c.margin} 29px,${c.margin} 31px,transparent 31px),${DUST},radial-gradient(ellipse 70% 7% at 40% 28%,rgba(255,255,255,.07),transparent 70%),radial-gradient(ellipse 60% 6% at 68% 64%,rgba(255,255,255,.055),transparent 70%),radial-gradient(ellipse 55% 14% at 32% 92%,rgba(255,255,255,.045),transparent 70%)${sheet}!important;
+ background-size:100% 100%,200px 200px,100% 100%,100% 100%,100% 100%${sheet ? ",16px 16px" : ""}!important;background-position:0 0!important;
+ background-repeat:no-repeat,repeat,no-repeat,no-repeat,no-repeat${sheet ? ",repeat" : ""}!important;
  box-shadow:inset 0 0 0 5px ${c.frame},inset 0 0 28px rgba(0,0,0,.45),0 6px 18px rgba(0,0,0,.5)!important}
 ${r} [data-qr-ink]::after{border-image:${chalkFrame(c.ink)} 10 stretch!important}
 ${r} [data-qr-fill]{background:repeating-linear-gradient(45deg,${c.fill} 0 2px,transparent 2px 7px)!important}
