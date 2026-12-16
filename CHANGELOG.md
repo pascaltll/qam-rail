@@ -1,5 +1,8 @@
 # Cambios
 
+## dev.241
+- «Pizarra» (Libreta oscura) pasa a grafito casi negro con tizas vivas: lo activo en menta en vez de violeta, subrayados rosa, margen azul, contornos con trazo de tiza, polvo y borrones y marco. Antes era un marrón grisáceo con los rotuladores apagados y se veía turbia. El modo claro no cambia. Las franjas y pantallas de Steam vestidas toman los mismos colores (sin confirmar visualmente).
+
 ## dev.240
 - Avisos, más al estilo Libreta: cada aviso es una nota con marco a pluma e icono de línea según su tipo (antes todos llevaban la misma campana); lo nuevo va marcado con rotulador amarillo en vez de un punto; los grupos llevan contador; «Quitar todos» pasa abajo; si Steam no da título se dice qué es en vez de repetir el grupo.
 

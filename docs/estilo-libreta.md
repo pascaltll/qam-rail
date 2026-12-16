@@ -24,7 +24,7 @@ Un cuaderno sobre la mesa: papel, tinta, un rotulador y cinta adhesiva. Viene de
 | Margen | rojo `rgba(196,68,68,.55)` | la línea del margen |
 | Apoyo | `#ffffff` `#2b2e32` `#b9cbe0` | texto sobre verde o violeta, perforaciones, detalles |
 
-**Pizarra (la versión oscura, Temas › «Tono»).** Mismos materiales; `slate()` en `note.ts` cambia cada color por su pareja: papel `#23211e`, tarjeta `#2c2925`, foto `#3a362f`, papel oscuro `#34302b`, separador `#3b372f`, puntos y rayas `#48443b` `#403c34`, tiza (texto y contornos) `#ece5d4`, tiza suave `#a89f8d`, detalle `#454b55`. Rotulador apagado para leer tiza encima: `#7a600c`/`#4a3f1a` · `#3f6b22`/`#2c3d1e` · `#8a3a5c`/`#43252f` · `#2a5f86`/`#1f3445`.
+**Pizarra (la versión oscura, Temas › «Tono»).** Grafito casi negro con tizas vivas (elegido el 16-12-2026); `slate()` en `note.ts` cambia cada color por su pareja: papel `#1d1f24`, tarjeta `#272a31`, foto `#343842`, papel oscuro `#2c2f37`, separador `#31353e`, puntos y rayas `#3d414b` `#343842`, tiza (texto y contornos) `#f4f4f0`, tiza suave `#a4a8b2`, detalle `#454b55`. Lo activo es menta `#5ee6c5` (con texto `#14161a`) en lugar del violeta. Rotulador intenso para leer tiza encima: `#8a7200`/`#4d4315` · `#3f7a2a`/`#24401f` · `#b0406e`/`#4a2336` · `#2577a8`/`#173a50`. En el panel además: marco `#3a3d46`, margen azul `rgba(94,200,255,.6)`, subrayado rosa `#ff7fb0`, polvo y borrones de tiza y contorno de trazo de tiza.
 
 No entran colores nuevos sin añadirlos aquí (lo comprueba `tests/estilo.test.ts`).
 

@@ -10,8 +10,10 @@ export const NOTE_PALETTE = {
   accent: "#6a3fd6", onAccent: "#ffffff", focus: INK, outline: null as string | null, cardRadius: 8, radiusSm: 6,
 };
 
+// «Pizarra» es grafito casi negro con tizas vivas (elegido el 16-12 sobre tres maquetas).
 export const SLATE_PALETTE: typeof NOTE_PALETTE = {
-  ...NOTE_PALETTE, panel: "#23211e", card: "#2c2925", track: "#3b372f", text: "#ece5d4", muted: "#a89f8d", focus: "#ece5d4",
+  ...NOTE_PALETTE, panel: "#1d1f24", card: "#272a31", track: "#31353e", text: "#f4f4f0", muted: "#a4a8b2",
+  accent: "#5ee6c5", onAccent: "#14161a", focus: "#f4f4f0",
 };
 
 /** Contorno a pluma como imagen fija (un filtro de temblor costaría GPU al desplazar): dos trazos que no coinciden. */
@@ -27,16 +29,17 @@ export interface NoteTune { paper?: Paper; marker?: Marker; hand?: boolean; slat
 
 /** «Pizarra», la versión oscura: cada color claro y su pareja. La tinta pasa a tiza y el rotulador se apaga para leerse encima. */
 export const SLATE: Record<string, string> = {
-  "#f6f1e4": "#23211e", "#fbf8ef": "#2c2925", "#fffdf7": "#3a362f", "#efe8d6": "#34302b", "#e6ddc6": "#3b372f",
-  "#cdc3ac": "#48443b", "#d8cfb8": "#403c34", "#d9cfb6": "#403c34", "#2a2621": "#ece5d4", "#6c6458": "#a89f8d", "#b9cbe0": "#454b55",
-  "#ffd630": "#7a600c", "#fff3b8": "#4a3f1a", "#a6e36b": "#3f6b22", "#ddf5c4": "#2c3d1e",
-  "#ffa3c4": "#8a3a5c", "#ffdbe8": "#43252f", "#93d4ff": "#2a5f86", "#d3edff": "#1f3445",
+  "#f6f1e4": "#1d1f24", "#fbf8ef": "#272a31", "#fffdf7": "#343842", "#efe8d6": "#2c2f37", "#e6ddc6": "#31353e",
+  "#cdc3ac": "#3d414b", "#d8cfb8": "#343842", "#d9cfb6": "#343842", "#2a2621": "#f4f4f0", "#6c6458": "#a4a8b2", "#b9cbe0": "#454b55",
+  "#ffd630": "#8a7200", "#fff3b8": "#4d4315", "#a6e36b": "#3f7a2a", "#ddf5c4": "#24401f",
+  "#ffa3c4": "#b0406e", "#ffdbe8": "#4a2336", "#93d4ff": "#2577a8", "#d3edff": "#173a50",
+  "#6a3fd6": "#5ee6c5",
 };
 /** Puro (probado): pasa una hoja clara a «Pizarra». El velo (tinta casi opaca) se queda oscuro. */
 export function slate(css: string): string {
   return css
     .replace(/(#|%23)([0-9a-fA-F]{6})\b/g, (m, p: string, h: string) => { const to = SLATE[`#${h.toLowerCase()}`]; return to ? p + to.slice(1) : m; })
-    .replace(/rgba\(42, ?38, ?33, ?(0?\.[0-8]\d*)\)/g, "rgba(236,229,212,$1)")
+    .replace(/rgba\(42, ?38, ?33, ?(0?\.[0-8]\d*)\)/g, "rgba(244,244,240,$1)")
     // Los dibujos negros de Steam ya se leen sobre oscuro.
     .replace(/filter:invert\(1\) grayscale\(1\)/g, "filter:none");
 }
@@ -55,7 +58,28 @@ export function tuneNote(css: string, t: NoteTune): string {
   const [strong, soft] = MARKERS[t.marker ?? "amarillo"];
   out = out.replace(/#ffd630/g, strong).replace(/#fff3b8/g, soft);
   if (t.hand === false) out = out.replace(/\bqr(Hand|Title),/g, '"Motiva Sans",');
-  return t.slate ? slate(out) : out;
+  if (!t.slate) return out;
+  return slate(out) + (out.includes("[data-qr-page]") ? chalkCss() : "");
+}
+
+const svgUrl = (body: string, size: number) => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='${size}' height='${size}'>${body}</svg>`)}")`;
+/** Polvo de tiza: puntos fijos (sin azar en cada arranque y sin filtros, que costarían GPU). */
+const DUST = svgUrl(Array.from({ length: 130 }, (_, i) =>
+  `<circle cx='${(i * 73) % 199}' cy='${(i * 131 + 17) % 197}' r='${0.3 + (i % 5) * 0.18}' fill='#ffffff' fill-opacity='${0.05 + (i % 7) * 0.025}'/>`).join(""), 200);
+const CHALK_FRAME = svgUrl("<path d='M9 5Q50 2 93 5Q97 6 96 13Q98 50 95 89Q95 96 87 95Q50 98 12 95Q4 96 5 88Q2 50 5 12Q4 5 9 5Z' fill='none' stroke='#f4f4f0' stroke-width='2' stroke-dasharray='31 1.5 12 1'/>"
+  + "<path d='M13 7Q55 5 91 3M97 16Q95 55 97 86M84 97Q45 94 9 97M3 84Q5 45 3 15' fill='none' stroke='#f4f4f0' stroke-width='1' opacity='.5' stroke-dasharray='9 2'/>", 100);
+/** Lo propio de la pizarra en el panel: sin rayas ni perforaciones; polvo, borrones, marco y trazo de tiza. */
+export function chalkCss(): string {
+  const r = "[data-qrail-root][data-note]";
+  return `
+${r} [data-qr-page]{background-color:#1d1f24!important;
+ background-image:linear-gradient(90deg,transparent 29px,rgba(94,200,255,.6) 29px,rgba(94,200,255,.6) 31px,transparent 31px),${DUST},radial-gradient(ellipse 70% 7% at 40% 28%,rgba(255,255,255,.07),transparent 70%),radial-gradient(ellipse 60% 6% at 68% 64%,rgba(255,255,255,.055),transparent 70%),radial-gradient(ellipse 55% 14% at 32% 92%,rgba(255,255,255,.045),transparent 70%)!important;
+ background-size:100% 100%,200px 200px,100% 100%,100% 100%,100% 100%!important;background-position:0 0!important;
+ background-repeat:no-repeat,repeat,no-repeat,no-repeat,no-repeat!important;
+ box-shadow:inset 0 0 0 5px #3a3d46,inset 0 0 28px rgba(0,0,0,.45),0 6px 18px rgba(0,0,0,.5)!important}
+${r} [data-qr-ink]::after{border-image:${CHALK_FRAME} 10 stretch!important}
+${r} [data-qr-fill]{background:repeating-linear-gradient(45deg,rgba(94,230,197,.42) 0 2px,transparent 2px 7px)!important}
+${r} [data-qr-tag]{background:linear-gradient(transparent 82%,#ff7fb0 82%,#ff7fb0 96%,transparent 96%)!important}`;
 }
 
 /** Puro (probado). La hoja del panel: todo cuelga de `[data-qrail-root][data-note]`. */
