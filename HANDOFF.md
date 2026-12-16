@@ -1,5 +1,11 @@
 # Traspaso de la conversación (25-nov-2026, dev.104)
 
+## 16-12-2026 · dev.250 + Forgeinator 3.64 (instalados)
+- Rumbo: las funciones de Forgeinator pasan poco a poco a Steam (estilo Steam); la app se queda como está. Ver docs/integracion-forgeinator.md §12.
+- Hecho: entrada «Forge» en el menú bajo Biblioteca (src/forgeMenu.ts), página con los juegos (src/ForgeHome.tsx), instalar versión desde la página (forge_install → hub.trabajos → forgeinatord).
+- Comprobado en la Ally: la entrada aparece y abre; A abre Versiones; B vuelve; el diálogo de instalar cancela sin tocar nada; rechazos del servicio.
+- Sin confirmar: moverse entre carátulas con el mando físico (no se puede simular), una instalación real, la entrada del menú tras reiniciar Steam.
+
 ## 16-12-2026 · dev.249
 - «Gestionar» ya trae al frente a Forgeinator si estaba abierto (usa «show» de las apps de QAM). Probado en la Ally con forge_open: abre la ficha del juego.
 - La ficha de Tenkaichi 3 USA dice «Falta el archivo de tu copia» aunque se juega: revisar antes de clasificar logrado/en proceso.

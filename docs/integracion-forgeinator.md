@@ -181,3 +181,10 @@ no arrancó, descargando) → tonos compartidos.
 necesita versiones, copia, formas de abrirlo y registro. El bloque debe mostrar poco en el primero y todo en el segundo.
 
 **Prueba del paso 3 (dev.248):** página de versiones dentro de Steam en 201 ms (una medida), sin arrancar la app. Memoria sin medir.
+
+## 12. Rumbo decidido (16-12-2026): Forge dentro de Steam
+
+- **Todas las funciones de Forgeinator pasan poco a poco a Steam**, con estilo de Steam (no Libreta), para que sea fluido.
+- **Entrada propia «Forge» en el menú izquierdo de Steam, debajo de Biblioteca**, con sus herramientas dentro.
+- **La app Forgeinator se queda como está**: se imita y se comparte su comportamiento (el motor es el mismo, `hub/`).
+- Sin comprobar: que el menú principal de Steam admita una entrada nueva desde Decky.

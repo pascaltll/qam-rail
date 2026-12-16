@@ -1,63 +1,93 @@
-// Prueba (camino C, paso 3): las versiones de un juego de Forgeinator como página de Steam, sin arrancar su app. Solo lectura.
-import { useEffect, useState, type FC } from "react";
-import { Focusable, Navigation } from "@decky/ui";
+// Versiones de un juego de Forgeinator como página de Steam, sin arrancar su app: verlas, instalar una y seguir el progreso.
+// Quien descarga e instala es forgeinatord; aquí solo se pide y se mira.
+import { useCallback, useEffect, useRef, useState, type FC } from "react";
+import { ConfirmModal, Focusable, Navigation, showModal } from "@decky/ui";
 import { callable, toaster } from "@decky/api";
-import handFont from "../assets/PatrickHand-Regular.ttf";
-import titleFont from "../assets/Kalam-Bold.ttf";
-import { uiPrefs } from "./appearance";
-import { INK, PAPER, tuneNote } from "./note";
+import { isActive, jobFor, jobText, releaseText, type Job, type Release } from "./forgeModel";
+import { STEAM_CSS } from "./forgeStyle";
 
 export const FORGE_ROUTE = "/qam-rail/forge";
 
-export interface Release { tag: string; date: string; prerelease: boolean; installed: boolean; newer: boolean; linux: number; windows: number }
 interface Versions { ok: boolean; error?: string; installed?: string; checked?: number; releases?: Release[] }
 
 const forgeVersions = callable<[key: string], Versions>("forge_versions");
 const forgeOpen = callable<[key: string], { ok: boolean }>("forge_open");
+const forgeInstall = callable<[key: string, tag: string, clean: boolean], { ok: boolean; error?: string; job?: string }>("forge_install");
+const forgeJobs = callable<[], { ok: boolean; jobs?: Job[] }>("forge_jobs");
 
-let picked = { key: "", name: "", at: 0 };
-/** Elige el juego y abre la página (el instante sirve para medir lo que tarda en verse). */
+let picked = { key: "", name: "" };
+/** Elige el juego y abre la página. */
 export function openForgePage(key: string, name: string): void {
-  picked = { key, name, at: performance.now() };
+  picked = { key, name };
   Navigation.Navigate(FORGE_ROUTE);
 }
 
-const CSS = `
-@font-face{font-family:qrHand;src:url("${handFont}")}@font-face{font-family:qrTitle;src:url("${titleFont}")}
-.qf{position:absolute;inset:0;overflow-y:auto;padding:48px 36px 56px;box-sizing:border-box;color:${INK};font-family:qrHand,sans-serif;background:${PAPER} radial-gradient(#cdc3ac 1px,transparent 1.3px);background-size:16px 16px}
-.qf-title{font:30px qrTitle,sans-serif}.qf-title span{padding:0 8px;background:linear-gradient(transparent 55%,#ffd630 55%,#ffd630 90%,transparent 90%)}
-.qf-note{font-size:14px;opacity:.7;margin:4px 0 14px}
-.qf-row{display:flex;justify-content:space-between;gap:12px;padding:9px 14px;margin-bottom:6px;border:2px solid rgba(128,128,128,.35);border-radius:8px;font-size:18px}
-.qf-row.gpfocus{background:#ffd630;border-color:#ffd630;color:#2b2e32}`;
-
-/** Lo que dice cada fila a la derecha. Puro (probado). */
-export const releaseText = (r: Release): string =>
-  [r.installed ? "instalada" : r.newer ? "nueva" : "", r.prerelease ? "previa" : "", r.date].filter(Boolean).join(" · ");
+const say = (body: string) => toaster.toast({ title: "Forgeinator", body });
+const gameId = () => picked.key.split(":")[1] ?? "";
 
 export const ForgePage: FC = () => {
   const [data, setData] = useState<Versions | null>(null);
-  const [ms, setMs] = useState(0);
-  useEffect(() => {
-    let on = true;
-    const done = (v: Versions) => { if (on) { setData(v); setMs(Math.round(performance.now() - picked.at)); } };
+  const [job, setJob] = useState<Job | undefined>();
+  const [asking, setAsking] = useState(false);
+  const alive = useRef(true);
+  const was = useRef(false);
+  const load = useCallback(() => {
+    const done = (v: Versions) => { if (alive.current) setData(v); };
     void forgeVersions(picked.key).then(done, () => done({ ok: false, error: "Forgeinator no respondió" }));
-    return () => { on = false; };
   }, []);
-  const open = () => void forgeOpen(picked.key).then((r) => { if (!r?.ok) toaster.toast({ title: "QAM Rail", body: "No se pudo abrir Forgeinator" }); });
+  // Mira el trabajo de este juego; mientras siga, vuelve a mirar cada segundo (también si se salió y se volvió a entrar).
+  const watch = useCallback(async () => {
+    const r = await forgeJobs().catch(() => null);
+    if (!alive.current) return;
+    const j = jobFor(r?.jobs, gameId());
+    if (isActive(j)) { was.current = true; setJob(j); window.setTimeout(() => void watch(), 1000); return; }
+    if (was.current) { was.current = false; setJob(j); load(); if (j) say(j.message || jobText(j)); }
+  }, [load]);
+  useEffect(() => { alive.current = true; load(); void watch(); return () => { alive.current = false; }; }, [load, watch]);
+
+  const root = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const t = window.setTimeout(() => root.current?.querySelector<HTMLElement>(".sf-row")?.focus(), 60);
+    return () => window.clearTimeout(t);
+  }, []);
+  const open = () => void forgeOpen(picked.key).then((r) => { if (!r?.ok) say("No se pudo abrir Forgeinator"); });
+  const install = async (tag: string, clean: boolean) => {
+    setAsking(true);
+    const r = await forgeInstall(picked.key, tag, clean).catch(() => ({ ok: false, error: "no respondió" }));
+    if (!alive.current) return;
+    setAsking(false);
+    if (!r.ok) { say(`No se instala: ${r.error}`); return; }
+    was.current = true;
+    void watch();
+  };
+  const choose = (r: Release) => {
+    if (r.installed) { say("Ya tienes esa versión"); return; }
+    if (!r.linux) { say("Sin build de Linux: instálala en Forgeinator"); return; }
+    if (asking || isActive(job)) { say("Hay una instalación en marcha"); return; }
+    showModal(<ConfirmModal strTitle={`Instalar ${r.tag}`} strOKButtonText="Limpia (recomendada)" strMiddleButtonText="Por encima" strCancelButtonText="Cancelar"
+      strDescription="Limpia aparta tu copia actual a «.prev» y recupera tus partidas y ajustes. Por encima cambia solo los archivos del programa."
+      onOK={() => void install(r.tag, true)} onMiddleButton={() => void install(r.tag, false)} />);
+  };
+
   const rows = data?.releases ?? [];
   const checked = data?.checked ? new Date(data.checked * 1000).toLocaleDateString("es") : "";
   return (
-    <div className="qf">
-      <style>{tuneNote(CSS, uiPrefs())}</style>
-      <div className="qf-title"><span>{picked.name}</span></div>
-      <div className="qf-note">
-        {!data ? "Cargando…" : !data.ok ? data.error : rows.length === 0 ? "Sin versiones guardadas: ábrelo una vez en Forgeinator."
-          : `Versiones · consultadas el ${checked} · listas en ${ms} ms (prueba)`}
+    <div className="sf" ref={root}>
+      <style>{STEAM_CSS}</style>
+      <div className="sf-title">{picked.name}</div>
+      <div className="sf-note">
+        {!data ? "Cargando…" : !data.ok ? data.error : rows.length === 0 ? "Sin versiones guardadas: ábrelo una vez en Forgeinator." : `Versiones consultadas el ${checked}`}
       </div>
+      {(asking || job) && (
+        <div className="sf-job">
+          {job ? jobText(job) : "Preparando…"}
+          {job && isActive(job) && <div className="sf-bar"><i style={{ width: `${Math.round(job.progress * 100)}%` }} /></div>}
+        </div>
+      )}
       <Focusable flow-children="column">
-        <Focusable noFocusRing preferredFocus className="qf-row" onActivate={open}>Gestionar en Forgeinator</Focusable>
+        <Focusable noFocusRing preferredFocus className="sf-row" onActivate={open}>Gestionar en Forgeinator</Focusable>
         {rows.map((r) => (
-          <Focusable key={r.tag} noFocusRing className="qf-row" onActivate={open}>
+          <Focusable key={r.tag} noFocusRing className="sf-row" onActivate={() => choose(r)}>
             <span>{r.tag}</span><span>{releaseText(r)}</span>
           </Focusable>
         ))}

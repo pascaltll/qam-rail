@@ -1,5 +1,9 @@
 # Cambios
 
+## dev.250
+- Entrada **Forge** en el menú izquierdo de Steam, debajo de Biblioteca: tus juegos de Forgeinator con los de versión nueva arriba, y «Abrir Forgeinator» para lo demás. La página de versiones pasa a estilo Steam.
+- Página de versiones: **A** sobre una versión la instala (limpia o por encima) sin abrir Forgeinator, con barra de progreso; lo hace forgeinatord (3.64), que se niega si no es seguro.
+
 ## dev.249
 - «Gestionar en Forgeinator» no hacía nada visible si la app ya estaba abierta en segundo plano: leía la petición pero su ventana no salía al frente. Ahora se muestra.
 

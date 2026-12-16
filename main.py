@@ -325,19 +325,42 @@ class Plugin:
         # «show»: la abre si está cerrada y trae su ventana al frente si ya estaba (relanzarla cerraría el abierto y sus descargas).
         return await self._apps_native(found, "show")
 
-    async def forge_versions(self, key: str) -> dict:
-        """Versiones de un juego de Forgeinator (sin su interfaz), para la página dentro de Steam."""
+    async def _forge_cmd(self, module: str, args: list, timeout: float = 15) -> dict:
+        """Ejecuta `python3 -m hub.<módulo>` en la app de Forgeinator (sin su interfaz) y devuelve su línea JSON."""
         app = qam_forge.channel_app(_home()) if qam_forge is not None else ""
         folder = os.path.join(_apps_dir(), app) if app else ""
-        if not str(key).startswith("forgeinator:") or not os.path.isdir(folder):
+        if not folder or not os.path.isdir(folder):
             return {"ok": False, "error": "Forgeinator no está instalado"}
-        code, out = await self._run_script(folder, ["/usr/bin/python3", "-B", "-m", "hub.versiones", str(key).split(":", 1)[1]], 10)
+        code, out = await self._run_script(folder, ["/usr/bin/python3", "-B", "-m", module, *args], timeout)
         for line in reversed(out.splitlines() if code == 0 else []):
             try:
                 return json.loads(line)
             except ValueError:
                 continue
-        return {"ok": False, "error": "Forgeinator 3.61 o posterior no respondió"}
+        return {"ok": False, "error": "Forgeinator no respondió (¿versión antigua?)"}
+
+    async def forge_open_app(self) -> dict:
+        """Abre Forgeinator (o lo trae al frente) para lo que aún no está dentro de Steam."""
+        app = qam_forge.channel_app(_home()) if qam_forge is not None else ""
+        found = next((x for x in (await self.apps_list())["apps"] if x["id"] == app), None)
+        if not found or not found.get("launch"):
+            return {"ok": False}
+        return await self._apps_native(found, "show")
+
+    async def forge_versions(self, key: str) -> dict:
+        """Versiones de un juego de Forgeinator, para la página dentro de Steam."""
+        if not str(key).startswith("forgeinator:"):
+            return {"ok": False, "error": "juego no válido"}
+        return await self._forge_cmd("hub.versiones", [str(key).split(":", 1)[1]])
+
+    async def forge_install(self, key: str, tag: str, clean: bool) -> dict:
+        """Pide a forgeinatord instalar esa versión; él decide si es seguro."""
+        if not str(key).startswith("forgeinator:"):
+            return {"ok": False, "error": "juego no válido"}
+        return await self._forge_cmd("hub.trabajos", ["install", str(key).split(":", 1)[1], str(tag), "clean" if clean else "over"], 90)
+
+    async def forge_jobs(self) -> dict:
+        return await self._forge_cmd("hub.trabajos", ["jobs"])
 
     async def qam_double_status(self) -> dict:
         return {"pads": len(getattr(self, "_dbl_fds", {}) or {})}

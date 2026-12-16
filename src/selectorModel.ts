@@ -58,21 +58,24 @@ export function sheetActions(g: SelectorGame, favorite: boolean): SheetAction[] 
 const GAME = 1, SHORTCUT = 1073741824;
 const list = (v: Array<string | undefined>): string[] => v.filter((x): x is string => !!x);
 
+/** Un juego de Steam (o acceso) como lo usan el Inicio y Forge. */
+export function toGame(a: RawApp, store: SelectorStore): SelectorGame {
+  const id = a.appid as number;
+  return {
+    id, name: a.display_name ?? "", gameid: a.gameid ?? String(id), installed: !!a.installed, steam: a.app_type === GAME,
+    minutes: a.minutes_playtime_forever ?? 0, last: a.rt_last_time_played ?? 0,
+    covers: list([...(store.GetCustomVerticalCapsuleURLs?.(a) ?? []), a.library_capsule_filename ? `/assets/${id}/${a.library_capsule_filename}` : undefined, store.GetVerticalCapsuleURLForApp?.(a)]),
+    heroes: list([...(store.GetCustomHeroImageURLs?.(a) ?? []), `/assets/${id}/library_hero.jpg`, `https://shared.steamstatic.com/store_item_assets/steam/apps/${id}/library_hero.jpg`]),
+  };
+}
+
 export function recentGames(store: SelectorStore | undefined, max = 15): SelectorGame[] {
   if (!store?.allApps) return [];
   return store.allApps
     .filter((a) => (a.app_type === GAME || a.app_type === SHORTCUT) && (a.rt_last_time_played ?? 0) > 0 && !!a.appid && !isTool(a.display_name ?? ""))
     .sort((a, b) => (b.rt_last_time_played ?? 0) - (a.rt_last_time_played ?? 0))
     .slice(0, max)
-    .map((a) => {
-      const id = a.appid as number;
-      return {
-        id, name: a.display_name ?? "", gameid: a.gameid ?? String(id), installed: !!a.installed, steam: a.app_type === GAME,
-        minutes: a.minutes_playtime_forever ?? 0, last: a.rt_last_time_played ?? 0,
-        covers: list([...(store.GetCustomVerticalCapsuleURLs?.(a) ?? []), a.library_capsule_filename ? `/assets/${id}/${a.library_capsule_filename}` : undefined, store.GetVerticalCapsuleURLForApp?.(a)]),
-        heroes: list([...(store.GetCustomHeroImageURLs?.(a) ?? []), `/assets/${id}/library_hero.jpg`, `https://shared.steamstatic.com/store_item_assets/steam/apps/${id}/library_hero.jpg`]),
-      };
-    });
+    .map((a) => toGame(a, store));
 }
 
 export function playedText(g: Pick<SelectorGame, "minutes" | "last">, now = Date.now()): string {

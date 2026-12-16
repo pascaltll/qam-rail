@@ -27,6 +27,8 @@ import { learned } from "./menuStats";
 import { currentPalette, setUiPrefs, uiPrefs, type UiPrefs } from "./appearance";
 import { situation } from "./situation";
 import { ForgePage, FORGE_ROUTE } from "./ForgePage";
+import { ForgeHome, FORGE_HOME } from "./ForgeHome";
+import { addForgeMenu } from "./forgeMenu";
 import { addEventListener, definePlugin, removeEventListener, routerHook, toaster } from "@decky/api";
 import { BigKeyboardPage } from "./BigKeyboardPage";
 import { SwitcherPage } from "./SwitcherPage";
@@ -35,7 +37,7 @@ import { SWITCHER_ROUTE, installSwitcherHook, toggleSwitcher } from "./switcher"
 import { BIG_KEYBOARD_ROUTE, closeBigKeyboard, installKbHook, openBigKeyboard, toggleBigKeyboard } from "./bigKeyboard";
 import { Navigation, staticClasses } from "@decky/ui";
 import { useEffect, useState } from "react";
-import { FaThLarge } from "react-icons/fa";
+import { FaHammer, FaThLarge } from "react-icons/fa";
 
 import { AppsPanel } from "./AppsPanel";
 import { DEFAULT_SETTINGS, loadSettings, type Settings } from "./backend";
@@ -87,6 +89,7 @@ export default definePlugin(() => {
   let transListening = false;
   let unhookKb: () => void = () => undefined;
   let stopLink: () => void = () => undefined;
+  let removeForgeMenu: () => void = () => undefined;
   whenActive(() => {
     try { stopLink = startLink(); } catch { /* sin eventos: las apps no pueden pedir atajos */ }
     try { addEventListener("qam_kb", onKbCombo); kbListening = true; } catch { /* sin eventos: queda el chip «Teclado» */ }
@@ -97,6 +100,8 @@ export default definePlugin(() => {
       homePatch = routerHook.addPatch("/library/home", (route: any) => ({ ...route, children: <HomeSwitch>{route.children}</HomeSwitch> }));
     } catch { /* sin parche: se queda el Inicio de Steam */ }
     try { routerHook.addRoute(FORGE_ROUTE, ForgePage, { exact: true }); } catch { /* sin ruta: Versiones no abre */ }
+    try { routerHook.addRoute(FORGE_HOME, ForgeHome, { exact: true }); } catch { /* sin ruta: no hay sección Forge */ }
+    removeForgeMenu = addForgeMenu({ route: FORGE_HOME, label: "Forge", icon: <FaHammer /> });
     try { routerHook.addRoute(SWITCHER_ROUTE, SwitcherPage, { exact: true }); swRoute = true; } catch { /* sin ruta: no hay cambiador */ }
     try { addEventListener("qam_trans", onTrans); transListening = true; } catch { /* sin eventos: no hay prueba de transiciones */ }
     try { unhookKb = installKbHook(); } catch { /* sin gancho: solo falta la prueba por CDP */ }
@@ -267,6 +272,7 @@ export default definePlugin(() => {
       if (swListening) { try { removeEventListener("qam_switcher", onSwitcher); } catch { /* nada */ } }
       try { unhookSw(); } catch { /* nada */ }
       try { routerHook.removeRoute(FORGE_ROUTE); } catch { /* nada */ }
+      try { removeForgeMenu(); routerHook.removeRoute(FORGE_HOME); } catch { /* nada */ }
       if (swRoute) { try { routerHook.removeRoute(SWITCHER_ROUTE); } catch { /* nada */ } }
       if (kbListening) { try { removeEventListener("qam_kb", onKbCombo); } catch { /* nada */ } }
       if (transListening) { try { removeEventListener("qam_trans", onTrans); } catch { /* nada */ } }
