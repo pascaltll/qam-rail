@@ -5,7 +5,7 @@ import { ConfirmModal, Focusable, ModalRoot, Navigation, showModal, TextField } 
 import { callable, toaster } from "@decky/api";
 import { openForgePage } from "./ForgePage";
 import { openForgeNew } from "./ForgeNew";
-import { exploreSide, gameActions, type CatalogGame } from "./forgeModel";
+import { exploreSide, gameActions, visibleSections, type CatalogGame, type Port, type Section } from "./forgeModel";
 import { STEAM_CSS } from "./forgeStyle";
 
 export const FORGE_EXPLORE = "/qam-rail/forge-explore";
@@ -15,6 +15,8 @@ interface Listing { ok: boolean; error?: string; total?: number; items?: Catalog
 
 const forgeCats = callable<[], Cats>("forge_cats");
 const forgeList = callable<[platform: string, offset: number, query: string], Listing>("forge_list");
+const forgePorts = callable<[game: string], Sections>("forge_ports");
+interface Sections { ok: boolean; error?: string; sections?: Section[] }
 const forgeOpen = callable<[key: string], { ok: boolean }>("forge_open");
 
 // Dónde estaba: al volver de un juego o de sus versiones se sigue en la misma lista.
@@ -22,19 +24,45 @@ let place = { platform: "", query: "" };
 
 const open = (key: string) => void forgeOpen(key).then((r) => { if (!r?.ok) toaster.toast({ title: "Forge", body: "No se pudo abrir Forgeinator" }); });
 
-const Ports: FC<{ closeModal?: () => void; game: CatalogGame }> = ({ closeModal, game }) => (
-  <ModalRoot closeModal={closeModal} onCancel={closeModal}>
-    <style>{STEAM_CSS}</style>
-    <div className="sf-head">{game.name} · {game.ports?.length} proyectos</div>
-    <Focusable flow-children="column">
-      {game.ports?.map((p) => (
-        <Focusable key={p.id} noFocusRing className="sf-row" onActivate={() => { closeModal?.(); window.setTimeout(() => showGame(p), 200); }}>
-          <span>{p.port}</span><span className="sf-side">{[p.about, p.installed ? "instalado" : ""].filter(Boolean).join(" · ")}</span>
+const Ports: FC<{ closeModal?: () => void; game: CatalogGame }> = ({ closeModal, game }) => {
+  const [data, setData] = useState<Sections | null>(null);
+  const [others, setOthers] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+  useEffect(() => { void forgePorts(game.id).then(setData, () => setData({ ok: false, error: "Forgeinator no respondió" })); }, []);
+  useEffect(() => {
+    if (!data) return;
+    const t = window.setTimeout(() => root.current?.querySelector<HTMLElement>(".sf-row")?.focus(), 60);
+    return () => window.clearTimeout(t);
+  }, [data]);
+  const pick = (p: Port) => { closeModal?.(); window.setTimeout(() => showGame({ ...p, ports: [] }), 200); };
+  // Sin respuesta (o fallo), la lista sin apartados que ya venía con el juego: se puede elegir igual.
+  const sections: Section[] = data?.sections ?? (data ? [{ key: "sin", items: game.ports ?? [] }] : []);
+  return (
+    <ModalRoot closeModal={closeModal} onCancel={closeModal}>
+      <style>{STEAM_CSS}</style>
+      <div ref={root}>
+        <div className="sf-head">{game.name} · {game.ports?.length} proyectos</div>
+        {!data && <div className="sf-note">Comprobando descargas…</div>}
+        {data?.error && <div className="sf-note">{data.error}</div>}
+        <Focusable flow-children="column">
+          {visibleSections(sections, others).map((s) => (
+            <Focusable key={s.key} flow-children="column">
+              <div className="sf-note">{s.title}</div>
+              {s.items.map((p) => (
+                <Focusable key={p.id} noFocusRing className="sf-row" onActivate={() => pick(p)}>
+                  <span>{p.port}</span><span className="sf-side">{[p.about, p.installed ? "instalado" : ""].filter(Boolean).join(" · ")}</span>
+                </Focusable>
+              ))}
+              {s.folded && (
+                <Focusable noFocusRing className="sf-row" onActivate={() => setOthers(true)}><span>Mostrar</span><span className="sf-side">{sections.find((x) => x.key === "otros")?.items.length}</span></Focusable>
+              )}
+            </Focusable>
+          ))}
         </Focusable>
-      ))}
-    </Focusable>
-  </ModalRoot>
-);
+      </div>
+    </ModalRoot>
+  );
+};
 
 function showGame(g: CatalogGame): void {
   if (g.ports?.length) { showModal(<Ports game={g} />); return; }

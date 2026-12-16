@@ -99,6 +99,17 @@ export function insertBeforeSections(tree: unknown, block: { key: string }, dept
 export interface CatalogGame { id: string; name: string; platform: string; repo: string; notes: string; installed: boolean; lid: string; version: string; ports?: Port[] }
 /** Uno de los proyectos de un juego que tiene varios. */
 export interface Port extends CatalogGame { port: string; about: string }
+export type SectionKey = "recomendado" | "consola" | "sin" | "otros";
+export interface Section { key: SectionKey; items: Port[] }
+export const SECTION_NAME: Record<SectionKey, string> = { recomendado: "Recomendado", consola: "También en tu consola", sin: "Sin comprobar", otros: "Otros aparatos y mods" };
+/** Apartados a pintar: «otros» empieza plegado, salvo que no haya nada más. */
+export function visibleSections(sections: Section[], others: boolean): { key: SectionKey; title: string; items: Port[]; folded: boolean }[] {
+  const only = sections.every((s) => s.key === "otros");
+  return sections.map((s) => {
+    const folded = s.key === "otros" && !others && !only;
+    return { key: s.key, title: SECTION_NAME[s.key], items: folded ? [] : s.items, folded };
+  });
+}
 /** Texto de la derecha en la lista de Explorar. */
 export const exploreSide = (g: CatalogGame, withPlatform: boolean): string =>
   [withPlatform ? g.platform : "", g.ports?.length ? `${g.ports.length} proyectos` : "", g.installed ? "instalado" : ""].filter(Boolean).join(" · ");

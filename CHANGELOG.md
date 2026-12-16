@@ -1,5 +1,8 @@
 # Cambios
 
+## dev.256
+- Al elegir un juego con varios proyectos salen por apartados: **recomendado**, **también en tu consola**, **sin comprobar** y **otros aparatos y mods** (plegado). Las descargas se miran en GitHub al abrirlo. Necesita Forgeinator dev 3.69.
+
 ## dev.255
 - Forge › Explorar enseña **una entrada por juego**: si tiene varios proyectos, al pulsarla se elige cuál (con estrellas, versión y Linux). Necesita Forgeinator dev 3.68.
 

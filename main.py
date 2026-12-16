@@ -341,6 +341,10 @@ class Plugin:
         args = ["list", str(platform)[:60], str(max(0, int(offset)))]
         return await self._forge_cmd("hub.explorar", [*args, str(query)[:80]] if query else args)
 
+    async def forge_ports(self, game: str) -> dict:
+        """Los proyectos de un juego por apartados; puede consultar GitHub para saber qué descargas traen."""
+        return await self._forge_cmd("hub.explorar", ["ports", str(game)[:120]], 40)
+
     async def forge_downloads(self) -> dict:
         """Para el bloque Forge de las Descargas de Steam. Solo pregunta al servicio si tiene algo a medias (arranca un Python)."""
         if qam_forge is None:

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { exploreSide, copyStep, nextStep, downloadRows, gameActions, insertBeforeSections, insertAfterRoute, isActive, jobFor, jobText, releaseText, type Job } from "../src/forgeModel";
+import { exploreSide, visibleSections, copyStep, nextStep, downloadRows, gameActions, insertBeforeSections, insertAfterRoute, isActive, jobFor, jobText, releaseText, type Job } from "../src/forgeModel";
 
 const j = (state: Job["state"], extra: Partial<Job> = {}): Job => ({ job: "g1", id: "a", tag: "v2", state, progress: 0.42, message: "", ...extra });
 
@@ -97,5 +97,14 @@ describe("Explorar por juego", () => {
     const g = { id: "a", name: "Z", platform: "Nintendo 64", repo: "", notes: "", installed: true, lid: "", version: "" };
     expect(exploreSide({ ...g, ports: [{ ...g, port: "x", about: "" }, { ...g, port: "y", about: "" }] }, true)).toBe("Nintendo 64 · 2 proyectos · instalado");
     expect(exploreSide({ ...g, installed: false }, false)).toBe("");
+  });
+});
+
+describe("apartados de un juego", () => {
+  const p = { id: "a", name: "Z", platform: "", repo: "", notes: "", installed: false, lid: "", version: "", port: "x", about: "" };
+  it("«otros» empieza plegado", () => {
+    const v = visibleSections([{ key: "recomendado", items: [p] }, { key: "otros", items: [p, p] }], false);
+    expect(v.map((s) => [s.title, s.items.length, s.folded])).toEqual([["Recomendado", 1, false], ["Otros aparatos y mods", 0, true]]);
+    expect(visibleSections([{ key: "otros", items: [p] }], false)[0].folded).toBe(false);
   });
 });
