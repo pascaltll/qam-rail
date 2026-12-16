@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type FC } from "react";
 import { Focusable, Navigation } from "@decky/ui";
 import { callable, toaster } from "@decky/api";
 import { openForgePage } from "./ForgePage";
+import { FORGE_EXPLORE } from "./ForgeExplore";
 import { openGameSheet } from "./GameSheet";
 import { forgeText, withForge, type ForgeCard, type SelectorGame, type SelectorStore } from "./selectorModel";
 import { forgeShelf } from "./forgeModel";
@@ -49,8 +50,9 @@ export const ForgeHome: FC = () => {
       {rest.length > 0 && <><div className="sf-head">Instalados · {rest.length}</div><Focusable className="sf-grid" flow-children="grid">{rest.map((g, i) => tile(g, news.length + i))}</Focusable></>}
       <div className="sf-head">Herramientas</div>
       <Focusable flow-children="column">
+        <Focusable noFocusRing className="sf-row" onActivate={() => Navigation.Navigate(FORGE_EXPLORE)}><span>Explorar</span><span>Catálogo y búsqueda</span></Focusable>
         <Focusable noFocusRing className="sf-row" onActivate={() => Navigation.Navigate("/library/downloads")}><span>Descargas</span><span>En las Descargas de Steam</span></Focusable>
-        <Focusable noFocusRing className="sf-row" onActivate={app}><span>Abrir Forgeinator</span><span>Explorar y ajustes</span></Focusable>
+        <Focusable noFocusRing className="sf-row" onActivate={app}><span>Abrir Forgeinator</span><span>Instalar juegos nuevos y ajustes</span></Focusable>
       </Focusable>
     </div>
   );

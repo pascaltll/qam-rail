@@ -28,6 +28,7 @@ import { currentPalette, setUiPrefs, uiPrefs, type UiPrefs } from "./appearance"
 import { situation } from "./situation";
 import { ForgePage, FORGE_ROUTE } from "./ForgePage";
 import { ForgeHome, FORGE_HOME } from "./ForgeHome";
+import { ForgeExplore, FORGE_EXPLORE } from "./ForgeExplore";
 import { addForgeMenu } from "./forgeMenu";
 import { ForgeDownloads } from "./ForgeDownloads";
 import { unpatchDownloads } from "./forgeDownloadsPatch";
@@ -104,6 +105,7 @@ export default definePlugin(() => {
     } catch { /* sin parche: se queda el Inicio de Steam */ }
     try { routerHook.addRoute(FORGE_ROUTE, ForgePage, { exact: true }); } catch { /* sin ruta: Versiones no abre */ }
     try { routerHook.addRoute(FORGE_HOME, ForgeHome, { exact: true }); } catch { /* sin ruta: no hay sección Forge */ }
+    try { routerHook.addRoute(FORGE_EXPLORE, ForgeExplore, { exact: true }); } catch { /* sin ruta: Explorar no abre */ }
     try {
       dlPatch = routerHook.addPatch("/library/downloads", (route: any) => ({ ...route, children: <ForgeDownloads>{route.children}</ForgeDownloads> }));
     } catch { /* sin parche: las Descargas de Steam, como siempre */ }
@@ -280,6 +282,7 @@ export default definePlugin(() => {
       if (swListening) { try { removeEventListener("qam_switcher", onSwitcher); } catch { /* nada */ } }
       try { unhookSw(); } catch { /* nada */ }
       try { routerHook.removeRoute(FORGE_ROUTE); } catch { /* nada */ }
+      try { routerHook.removeRoute(FORGE_EXPLORE); } catch { /* nada */ }
       try { removeForgeMenu(); routerHook.removeRoute(FORGE_HOME); } catch { /* nada */ }
       if (swRoute) { try { routerHook.removeRoute(SWITCHER_ROUTE); } catch { /* nada */ } }
       if (kbListening) { try { removeEventListener("qam_kb", onKbCombo); } catch { /* nada */ } }

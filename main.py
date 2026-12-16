@@ -314,6 +314,14 @@ class Plugin:
         """Juegos que publica Forgeinator, para el selector de Inicio."""
         return qam_forge.read(_home()) if qam_forge is not None else []
 
+    async def forge_cats(self) -> dict:
+        """Explorar dentro de Steam: consolas y recuentos."""
+        return await self._forge_cmd("hub.explorar", ["cats"])
+
+    async def forge_list(self, platform: str, offset: int, query: str) -> dict:
+        args = ["list", str(platform)[:60], str(max(0, int(offset)))]
+        return await self._forge_cmd("hub.explorar", [*args, str(query)[:80]] if query else args)
+
     async def forge_downloads(self) -> dict:
         """Para el bloque Forge de las Descargas de Steam. Solo pregunta al servicio si tiene algo a medias (arranca un Python)."""
         if qam_forge is None:
@@ -342,7 +350,7 @@ class Plugin:
         folder = os.path.join(_apps_dir(), app) if app else ""
         if not folder or not os.path.isdir(folder):
             return {"ok": False, "error": "Forgeinator no está instalado"}
-        code, out = await self._run_script(folder, ["/usr/bin/python3", "-B", "-m", module, *args], timeout)
+        code, out = await self._run_script(folder, ["/usr/bin/python3", "-B", "-m", module, *args], timeout, keep=200_000)   # una página de Explorar ocupa decenas de KB
         for line in reversed(out.splitlines() if code == 0 else []):
             try:
                 return json.loads(line)
@@ -2655,7 +2663,7 @@ class Plugin:
         c["ev"].set()
         return {"ok": True}
 
-    async def _run_script(self, cwd: str, argv: list, timeout: float) -> tuple:
+    async def _run_script(self, cwd: str, argv: list, timeout: float, keep: int = 4000) -> tuple:
         """(codigo, salida) de un proceso como el usuario; sin esperar mas de `timeout` segundos."""
         try:
             proc = await asyncio.create_subprocess_exec(
@@ -2669,7 +2677,7 @@ class Plugin:
                 except ProcessLookupError:
                     pass
                 return -1, f"tiempo agotado ({int(timeout)} s)"
-            return proc.returncode, out.decode("utf-8", "replace")[-4000:]
+            return proc.returncode, out.decode("utf-8", "replace")[-keep:]
         except Exception as exc:  # noqa: BLE001
             return -1, str(exc)
 

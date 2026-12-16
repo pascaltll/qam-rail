@@ -14,4 +14,6 @@ export const STEAM_CSS = `
 .sf-row.gpfocus{background:#fff;color:#0e141b}
 .sf-dl{flex:0 0 auto;width:100%;box-sizing:border-box;padding:0 2.8vw 6px;color:#dcdedf;font-family:"Motiva Sans",sans-serif}.sf-dl .sf-head{margin-top:8px}
 .sf-item{justify-content:flex-start;align-items:center;gap:16px}.sf-item img,.sf-item>span{width:34px;height:51px;object-fit:cover;flex:0 0 auto}.sf-item>div{flex:1;min-width:0}.sf-item .sf-name{margin:0}.sf-item.gpfocus .sf-sub{color:#3d4450}
+.sf-cats{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));column-gap:4px}
+.sf-side{color:#8b929a;white-space:nowrap}
 .sf-job{margin-bottom:14px;font-size:16px}.sf-bar{height:6px;margin-top:6px;background:#23262e;overflow:hidden}.sf-bar i{display:block;height:100%;background:#1a9fff}`;

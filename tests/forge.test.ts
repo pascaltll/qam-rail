@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { downloadRows, insertBeforeSections, insertAfterRoute, isActive, jobFor, jobText, releaseText, type Job } from "../src/forgeModel";
+import { downloadRows, gameActions, insertBeforeSections, insertAfterRoute, isActive, jobFor, jobText, releaseText, type Job } from "../src/forgeModel";
 
 const j = (state: Job["state"], extra: Partial<Job> = {}): Job => ({ job: "g1", id: "a", tag: "v2", state, progress: 0.42, message: "", ...extra });
 
@@ -61,4 +61,10 @@ describe("sección dentro de la lista de Steam", () => {
     expect([header.length, list.length, (list[0] as { key: string }).key]).toEqual([1, 3, "f"]);
     expect(insertBeforeSections({ props: { children: [] } }, { key: "f" })).toBe(false);
   });
+});
+
+describe("juego del catálogo", () => {
+  const g = { id: "cat-a", name: "A", platform: "NES", repo: "u/a", notes: "", installed: false, lid: "", version: "" };
+  it("sin instalar se abre en la app por su id de catálogo", () => expect(gameActions(g)).toEqual([{ id: "app", label: "Instalar en Forgeinator", key: "forgeinator:cat:cat-a" }]));
+  it("instalado: versiones primero", () => expect(gameActions({ ...g, installed: true, lid: "a" }).map((x) => [x.id, x.key])).toEqual([["versions", "forgeinator:a"], ["app", "forgeinator:a"]]));
 });

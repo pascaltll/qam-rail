@@ -91,3 +91,11 @@ export function insertBeforeSections(tree: unknown, block: { key: string }, dept
   }
   return insertBeforeSections((tree as { props?: { children?: unknown } }).props?.children, block, depth + 1);
 }
+
+export interface CatalogGame { id: string; name: string; platform: string; repo: string; notes: string; installed: boolean; lid: string; version: string }
+
+/** Lo que se puede hacer con un juego del catálogo. Instalado: ver versiones o gestionarlo; si no, abrirlo en la app para instalarlo. Puro (probado). */
+export function gameActions(g: CatalogGame): { id: "versions" | "app"; label: string; key: string }[] {
+  if (g.installed && g.lid) return [{ id: "versions", label: "Versiones", key: `forgeinator:${g.lid}` }, { id: "app", label: "Gestionar en la app", key: `forgeinator:${g.lid}` }];
+  return [{ id: "app", label: "Instalar en Forgeinator", key: `forgeinator:cat:${g.id}` }];
+}

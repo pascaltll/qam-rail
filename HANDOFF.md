@@ -1,5 +1,12 @@
 # Traspaso de la conversación (25-nov-2026, dev.104)
 
+## 16-12-2026 · dev.252 + Forgeinator 3.65 (instalados)
+- Forge › Explorar (src/ForgeExplore.tsx) sobre `hub.explorar`: consolas, listas, búsqueda. Sin instalar → «Instalar en Forgeinator» abre la app en ese juego (`forgeinator:cat:<id>`).
+- `_run_script` recortaba a 4.000 caracteres: Forge pide hasta 200.000.
+- Comprobado en la Ally: consolas 0,4 s, N64 0,6 s, «Ver más», búsqueda, ficha, Versiones y vuelta, apertura de la app en un juego sin instalar.
+- Sin confirmar: cruceta física en las rejillas, teclado en pantalla al buscar (el texto se escribió por código), X como atajo de buscar.
+- Falta para no depender de la app: instalar un juego nuevo (copia, acceso de Steam, arte) y Ajustes.
+
 ## 16-12-2026 · dev.251
 - Sección «Forge» dentro de la lista de las Descargas de Steam (src/forgeDownloadsPatch.ts envuelve el render de la página; si Steam cambia, no aparece).
 - Comprobado en la Ally con datos de prueba (ya restaurados): aparece bajo la cabecera, A abre Versiones y B vuelve (3 veces), sin datos no aparece.

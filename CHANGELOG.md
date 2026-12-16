@@ -1,5 +1,8 @@
 # Cambios
 
+## dev.252
+- **Explorar** dentro de Forge: consolas, juegos y búsqueda (X) del catálogo de Forgeinator, sin abrir su app. Instalar un juego nuevo sigue en la app, que se abre directamente en ese juego (necesita Forgeinator 3.65).
+
 ## dev.251
 - Las descargas de Forge salen en las **Descargas de Steam**, como una sección más, la primera de la lista: lo que se está bajando o instalando (con progreso si se pidió desde Steam), los fallos, las actualizaciones disponibles y lo terminado en las últimas 24 h. Sin nada que contar, la página queda como siempre.
 
