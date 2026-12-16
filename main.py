@@ -345,6 +345,10 @@ class Plugin:
         """Los proyectos de un juego por apartados; puede consultar GitHub para saber qué descargas traen."""
         return await self._forge_cmd("hub.explorar", ["ports", str(game)[:120]], 40)
 
+    async def forge_mark(self, game: str, where: str) -> dict:
+        """Manda un proyecto a «otros aparatos y mods» o lo devuelve; se recuerda."""
+        return await self._forge_cmd("hub.explorar", ["mark", str(game)[:120], "otros" if where == "otros" else "juego"])
+
     async def forge_downloads(self) -> dict:
         """Para el bloque Forge de las Descargas de Steam. Solo pregunta al servicio si tiene algo a medias (arranca un Python)."""
         if qam_forge is None:

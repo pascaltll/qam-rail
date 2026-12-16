@@ -1,5 +1,8 @@
 # Cambios
 
+## dev.257
+- Con **Y** puedes mandar un proyecto a «otros aparatos y mods» (o devolverlo) y se recuerda. Necesita Forgeinator dev 3.70.
+
 ## dev.256
 - Al elegir un juego con varios proyectos salen por apartados: **recomendado**, **también en tu consola**, **sin comprobar** y **otros aparatos y mods** (plegado). Las descargas se miran en GitHub al abrirlo. Necesita Forgeinator dev 3.69.
 

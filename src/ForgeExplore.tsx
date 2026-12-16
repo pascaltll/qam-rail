@@ -17,6 +17,7 @@ const forgeCats = callable<[], Cats>("forge_cats");
 const forgeList = callable<[platform: string, offset: number, query: string], Listing>("forge_list");
 const forgePorts = callable<[game: string], Sections>("forge_ports");
 interface Sections { ok: boolean; error?: string; sections?: Section[] }
+const forgeMark = callable<[game: string, where: string], { ok: boolean; error?: string }>("forge_mark");
 const forgeOpen = callable<[key: string], { ok: boolean }>("forge_open");
 
 // Dónde estaba: al volver de un juego o de sus versiones se sigue en la misma lista.
@@ -28,7 +29,9 @@ const Ports: FC<{ closeModal?: () => void; game: CatalogGame }> = ({ closeModal,
   const [data, setData] = useState<Sections | null>(null);
   const [others, setOthers] = useState(false);
   const root = useRef<HTMLDivElement>(null);
-  useEffect(() => { void forgePorts(game.id).then(setData, () => setData({ ok: false, error: "Forgeinator no respondió" })); }, []);
+  const load = () => void forgePorts(game.id).then(setData, () => setData({ ok: false, error: "Forgeinator no respondió" }));
+  useEffect(load, []);
+  const move = (p: Port, where: string) => void forgeMark(p.id, where).then((r) => { if (r?.ok) load(); else toaster.toast({ title: "Forge", body: r?.error ?? "No se pudo mover" }); });
   useEffect(() => {
     if (!data) return;
     const t = window.setTimeout(() => root.current?.querySelector<HTMLElement>(".sf-row")?.focus(), 60);
@@ -44,12 +47,14 @@ const Ports: FC<{ closeModal?: () => void; game: CatalogGame }> = ({ closeModal,
         <div className="sf-head">{game.name} · {game.ports?.length} proyectos</div>
         {!data && <div className="sf-note">Comprobando descargas…</div>}
         {data?.error && <div className="sf-note">{data.error}</div>}
+        {data?.sections && <div className="sf-note">Y mueve un proyecto a «otros» o lo devuelve.</div>}
         <Focusable flow-children="column">
           {visibleSections(sections, others).map((s) => (
             <Focusable key={s.key} flow-children="column">
               <div className="sf-note">{s.title}</div>
               {s.items.map((p) => (
-                <Focusable key={p.id} noFocusRing className="sf-row" onActivate={() => pick(p)}>
+                <Focusable key={p.id} noFocusRing className="sf-row" onActivate={() => pick(p)}
+                  onOptionsButton={() => move(p, s.key === "otros" ? "juego" : "otros")} onOptionsActionDescription={s.key === "otros" ? "Devolver" : "Mover a otros"}>
                   <span>{p.port}</span><span className="sf-side">{[p.about, p.installed ? "instalado" : ""].filter(Boolean).join(" · ")}</span>
                 </Focusable>
               ))}
