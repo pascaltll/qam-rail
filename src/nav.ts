@@ -13,10 +13,9 @@ export function rowOf(active: Box, all: Box[], tol = 6): "first" | "last" | "onl
   return first && last ? "only" : first ? "first" : last ? "last" : "middle";
 }
 
-/** Indice de la seccion vecina (sin dar la vuelta: en la ultima, «abajo» no hace nada). */
+/** Indice de la seccion vecina, en circulo: de la ultima se pasa a la primera y al reves. */
 export function neighbor(index: number, count: number, d: 1 | -1): number | null {
-  const n = index + d;
-  return n < 0 || n >= count ? null : n;
+  return count < 2 || index < 0 ? null : (index + d + count) % count;
 }
 
 /** El item enfocable que contiene a `el` (o null). */
@@ -140,7 +139,7 @@ export function visualRows(rects: Rect[]): number[][] {
  * (`remembered(rowIndex)` devuelve el indice recordado o null); si no, el mas cercano en horizontal.
  * Devuelve el indice destino o -1 (quedarse: borde). Las filas «extra» (reproductor anclado) van siempre al final.
  */
-export function listTarget(rects: Rect[], from: number, dir: number, opts: { extra?: number[]; remembered?: (rowItems: number[]) => number | null } = {}): number {
+export function listTarget(rects: Rect[], from: number, dir: number, opts: { extra?: number[]; remembered?: (rowItems: number[]) => number | null; wrap?: boolean } = {}): number {
   const extra = new Set(opts.extra ?? []);
   const main = rects.map((_, i) => i).filter((i) => !extra.has(i));
   const rowsMain = visualRows(main.map((i) => rects[i])).map((row) => row.map((k) => main[k]));
@@ -154,7 +153,9 @@ export function listTarget(rects: Rect[], from: number, dir: number, opts: { ext
     return k >= 0 && k < row.length ? row[k] : -1;
   }
   if (dir !== BTN.UP && dir !== BTN.DOWN) return -1;
-  const target = rows[ri + (dir === BTN.DOWN ? 1 : -1)];
+  let next = ri + (dir === BTN.DOWN ? 1 : -1);
+  if (opts.wrap && rows.length > 1) next = (next + rows.length) % rows.length;   // arriba del todo → abajo, y al reves
+  const target = rows[next];
   if (!target) return -1;
   const mem = opts.remembered?.(target);
   if (mem !== null && mem !== undefined && target.includes(mem)) return mem;

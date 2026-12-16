@@ -1,5 +1,9 @@
 # Cambios
 
+## dev.244
+- Arreglado: al elegir algo en Temas (o cambiar de modo en Inicio) el mando saltaba al principio de la sección. Causa: un cambio de apariencia desmonta y vuelve a montar las secciones; ahora se anota el control enfocado y el desplazamiento y se reponen.
+- Navegación en círculo: LB/RB pasan de la última sección a la primera y al revés; con la cruceta, subir desde la primera fila (o el primer icono del raíl) lleva a la última, y bajar desde la última a la primera. Antes se paraba en los bordes.
+
 ## dev.243
 - Arreglado: en las pizarras (Grafito y Verde) «Papel: Puntos · Rayas · Liso» no hacía nada en el panel, porque el fondo de tiza sustituía al del papel (fallo de dev.241). Ahora el papel va debajo del polvo y los borrones.
 

@@ -18,8 +18,8 @@ describe("nav", () => {
     expect(rowOf(rows[0], [rows[0], rows[1]])).toBe("only");
   });
   it("vecino sin dar la vuelta", () => {
-    expect(neighbor(0, 6, -1)).toBeNull();
-    expect(neighbor(5, 6, 1)).toBeNull();
+    expect(neighbor(0, 6, -1)).toBe(5);
+    expect(neighbor(5, 6, 1)).toBe(0);
     expect(neighbor(2, 6, 1)).toBe(3);
   });
 });
@@ -101,5 +101,15 @@ describe("Panel: color, ambito y bateria", () => {
   it("linea de bateria solo con datos reales", () => {
     expect(batteryLine({ battery: { present: true, percent: 50.4, eta_seconds: 4500, health_percent: 90 } })).toBe("50 % · 1 h 15 min restantes · salud 90 %");
     expect(batteryLine({ battery: { present: false } })).toBeNull();
+  });
+});
+
+describe("cruceta en círculo", () => {
+  it("con wrap, arriba en la primera fila va a la última y abajo en la última a la primera", async () => {
+    const { BTN, listTarget } = await import("../src/nav");
+    const r = [0, 50, 100].map((top) => ({ top, bottom: top + 40, left: 0, right: 100 }));
+    expect(listTarget(r, 0, BTN.UP, { wrap: true })).toBe(2);
+    expect(listTarget(r, 2, BTN.DOWN, { wrap: true })).toBe(0);
+    expect(listTarget(r, 0, BTN.UP)).toBe(-1);
   });
 });

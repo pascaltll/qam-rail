@@ -186,13 +186,36 @@ export const QamApp: FC<{ log: (m: string) => void; onNative: (tab?: number) => 
   // Modo: solo recompone Inicio. Si el foco estaba en el contenido de Inicio (que se vuelve a montar), va al primer elemento.
   const { mode, game, toggleNormal } = useMode((t) => {
     notify(t);
-    if (zone.current === "body") window.setTimeout(() => focusBody(), 220);
+    // Se vuelve al mismo puesto, no al principio: elegir un modo no debe perder el sitio.
+    const at = lastIdx.current;
+    if (zone.current === "body") window.setTimeout(() => { const l = items(bodyEl.current); takeFocus(l[Math.min(at, l.length - 1)] ?? null); }, 220);
   });
   const conn = useConn(notify);
   const night = useNight(notify);
   // Apariencia: se relee el tema de Panel ya con el panel pintado; si cambio, las secciones se vuelven a montar.
   const apv = useSyncExternalStore(subscribeAppearance, appearanceVersion);
   useEffect(() => scheduleAppearanceRefresh(), []);
+  // Al cambiar la apariencia las secciones se desmontan: se anota antes dónde estabas (control y desplazamiento) y se repone.
+  const place = useRef<{ idx: number; top: number } | null>(null);
+  useEffect(() => subscribeAppearance(() => {
+    const root = bodyEl.current;
+    if (!root || place.current) return;
+    const act = itemOf(root.ownerDocument.activeElement, root);
+    place.current = { idx: act ? items(root).indexOf(act) : -1, top: root.scrollTop };
+  }), []);
+  useEffect(() => {
+    const at = place.current;
+    place.current = null;
+    if (!at) return undefined;
+    const back = () => { if (bodyEl.current) bodyEl.current.scrollTop = at.top; };
+    const t1 = window.setTimeout(() => {
+      const l = items(bodyEl.current);
+      if (at.idx >= 0) takeFocus(l[Math.min(at.idx, l.length - 1)] ?? null);
+      back();
+    }, 60);
+    const t2 = window.setTimeout(back, 220);
+    return () => { window.clearTimeout(t1); window.clearTimeout(t2); };
+  }, [apv]);
   // Eficiencia del menu: aviso a Panel (menu abierto), impulso opcional de potencia y modo ligero a ≤ 8 W.
   useEffect(() => {
     void menuOpened();
@@ -301,6 +324,7 @@ export const QamApp: FC<{ log: (m: string) => void; onNative: (tab?: number) => 
     const rects = all.map(rect);
     const to = listTarget(rects, from, b, {
       extra,
+      wrap: true,
       remembered: (row) => { const m = rowMemory.current.get(rowKey(row.map((i) => all[i]))); const k = m ? all.indexOf(m) : -1; return k >= 0 ? k : null; },
     });
     e.stopPropagation?.(); e.preventDefault?.();
@@ -741,7 +765,14 @@ export const QamApp: FC<{ log: (m: string) => void; onNative: (tab?: number) => 
         </Focusable>
         <Focusable
           // Izquierda = entrar en la seccion abierta.
-          onGamepadDirection={(e: { detail?: { button?: number }; stopPropagation?: () => void }) => { if (e.detail?.button === BTN.LEFT) { e.stopPropagation?.(); focusBody(); } }}
+          onGamepadDirection={(e: { detail?: { button?: number }; stopPropagation?: () => void }) => {
+            const b = e.detail?.button;
+            if (b === BTN.LEFT) { e.stopPropagation?.(); focusBody(); return; }
+            // En círculo: subir desde el primer icono lleva al último, y bajar desde el último al primero.
+            const at = rail.findIndex((s) => { const el = railEls.current[s.id]; return !!el && el.contains(el.ownerDocument.activeElement); });
+            const to = b === BTN.UP && at === 0 ? rail.length - 1 : b === BTN.DOWN && at === rail.length - 1 ? 0 : -1;
+            if (to >= 0) { e.stopPropagation?.(); focusRail(rail[to].id); }
+          }}
           // Cápsula a la medida de sus iconos, centrada en el alto del panel.
           {...({ "data-qr-tabs": "1" } as Record<string, unknown>)}
           style={{ width: 64, alignSelf: "center", maxHeight: panelH, boxSizing: "border-box", padding: "9px 0", borderRadius: 32, ...surfaceStyle(lowPower()), boxShadow: outlineShadow(), display: "flex", flexDirection: "column", alignItems: "center", gap: 4 }}
