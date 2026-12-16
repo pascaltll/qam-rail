@@ -84,3 +84,10 @@ describe("instalar un juego nuevo", () => {
     expect(copyStep({ ...p, need: false }, null)).toContain("no pide");
   });
 });
+
+describe("fila de una instalación nueva", () => {
+  it("lleva a la página de instalar y usa su nombre", () => {
+    const rows = downloadRows([], [{ job: "g1", id: "cat-a", title: "Nuevo", tag: "v1", state: "downloading", progress: 0.2, message: "" }], [], 0);
+    expect([rows[0].key, rows[0].title]).toEqual(["new:cat-a", "Nuevo"]);
+  });
+});

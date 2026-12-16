@@ -1,5 +1,9 @@
 # Cambios
 
+## dev.254
+- La hoja de un juego (Y) tiene **Todas las opciones de Steam…**: abre el menú original de Steam, con lo que añaden otros plugins (arte, parámetros, escaladores).
+- En Descargas, la fila de un juego que se está instalando por primera vez no hacía nada al pulsarla; ahora lleva a su página.
+
 ## dev.253
 - **Instalar un juego nuevo desde Steam** (Explorar › un juego › Instalar): tres pasos a la vista, tu copia se busca sola y la confirmas, se elige versión, se instala el build de Linux y se añade a Steam. Lo que no se puede (compilar, solo Windows, varios discos…) lo dice y abre la app. Necesita Forgeinator 3.67. Una instalación real está sin confirmar.
 

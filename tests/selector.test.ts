@@ -61,9 +61,9 @@ describe("hoja de un juego", () => {
   const base = { id: 1, name: "X", gameid: "1", installed: true, minutes: 0, last: 1, covers: [], heroes: [] };
   const ids = (g: Parameters<typeof sheetActions>[0]) => sheetActions(g, false).map((a) => a.id);
   it("Steam primero; desinstalar solo en juegos de Steam instalados", () => {
-    expect(ids({ ...base, steam: true })).toEqual(["play", "page", "favorite", "properties", "controller", "uninstall"]);
+    expect(ids({ ...base, steam: true })).toEqual(["play", "page", "favorite", "properties", "controller", "uninstall", "more"]);
     expect(ids({ ...base, steam: false })).not.toContain("uninstall");
-    expect(ids({ ...base, steam: true, installed: false })).toEqual(["play", "page", "favorite", "properties"]);
+    expect(ids({ ...base, steam: true, installed: false })).toEqual(["play", "page", "favorite", "properties", "more"]);
     expect(sheetActions({ ...base, installed: false }, true).map((a) => a.label).slice(0, 3)).toEqual(["Instalar", "Ficha", "Quitar de favoritos"]);
   });
   it("Forge va al final", () => {

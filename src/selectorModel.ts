@@ -39,7 +39,7 @@ export function ringOffset(i: number, at: number, total: number): number {
   return o > total / 2 ? o - total : o;
 }
 
-export interface SheetAction { id: "play" | "page" | "favorite" | "controller" | "properties" | "uninstall" | "versions" | "forge"; label: string; forge?: boolean; wide?: boolean }
+export interface SheetAction { id: "more" | "play" | "page" | "favorite" | "controller" | "properties" | "uninstall" | "versions" | "forge"; label: string; forge?: boolean; wide?: boolean }
 
 /** Acciones de la hoja de un juego, en orden. Desinstalar solo en juegos de Steam instalados (los accesos se gestionan en su app). Puro (probado). */
 export function sheetActions(g: SelectorGame, favorite: boolean): SheetAction[] {
@@ -51,6 +51,8 @@ export function sheetActions(g: SelectorGame, favorite: boolean): SheetAction[] 
   ];
   if (g.installed) out.push({ id: "controller", label: "Mando" });
   if (g.installed && g.steam) out.push({ id: "uninstall", label: "Desinstalar…" });
+  // El menú original de Steam, con todo lo suyo y lo que añaden otros plugins.
+  out.push({ id: "more", label: "Todas las opciones de Steam…", wide: true });
   if (g.forge?.key) out.push({ id: "versions", label: "Versiones", forge: true }, { id: "forge", label: "Gestionar en Forgeinator", forge: true });
   return out;
 }

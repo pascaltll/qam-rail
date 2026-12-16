@@ -1,5 +1,6 @@
 // Hoja de opciones de un juego (Y en el Inicio propio): primero las acciones de Steam y, en los de Forge, su bloque debajo.
 // Va en la ventana modal de Steam: el foco y B funcionan solos.
+import { openSteamGameMenu } from "./steamGameMenu";
 import { useState, type FC } from "react";
 import { Focusable, ModalRoot, Navigation, showModal } from "@decky/ui";
 import { callable, toaster } from "@decky/api";
@@ -47,6 +48,7 @@ const Sheet: FC<{ game: SelectorGame; closeModal?: () => void }> = ({ game, clos
       else if (id === "controller") steam()?.URL?.ExecuteSteamURL?.(`steam://controllerconfig/${game.id}`); // ShowControllerConfigurator no abría nada
       else if (id === "properties") Navigation.Navigate(`/app/${game.id}/properties`);
       else if (id === "uninstall") steam()?.Installs?.OpenUninstallWizard?.([game.id], false); // Steam pide confirmación
+      else if (id === "more") window.setTimeout(() => { if (!openSteamGameMenu(game.id)) fail("No se pudo abrir el menú de Steam"); }, 250); // tras cerrarse la hoja
       else if (id === "versions" && game.forge?.key) openForgePage(game.forge.key, game.name);
       else if (id === "forge" && game.forge?.key) void forgeOpen(game.forge.key).then((r) => { if (!r?.ok) fail("No se pudo abrir Forgeinator"); }, () => fail("No se pudo abrir Forgeinator"));
     } catch { fail("Steam no permite hacer eso desde aquí"); }

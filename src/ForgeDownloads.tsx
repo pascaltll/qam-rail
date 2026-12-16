@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type FC, type ReactNode } from "react";
 import { Focusable } from "@decky/ui";
 import { callable } from "@decky/api";
 import { openForgePage } from "./ForgePage";
+import { openForgeNew } from "./ForgeNew";
 import { patchDownloads } from "./forgeDownloadsPatch";
 import { downloadRows, type Job, type Row, type Saved } from "./forgeModel";
 import { toGame, type ForgeCard, type SelectorStore } from "./selectorModel";
@@ -43,7 +44,7 @@ const ForgeSection: FC = () => {
       {rows.map((r) => {
         const img = cover(r.appid);
         return (
-          <Focusable key={r.id} noFocusRing className="sf-row sf-item" onActivate={() => r.key && openForgePage(r.key, r.title)} onOKActionDescription="Versiones">
+          <Focusable key={r.id} noFocusRing className="sf-row sf-item" onActivate={() => (r.key.startsWith("new:") ? openForgeNew(r.key.slice(4), r.title) : r.key && openForgePage(r.key, r.title))} onOKActionDescription="Abrir">
             {img ? <img src={img} /> : <span />}
             <div>
               <div className="sf-name">{r.title}</div>

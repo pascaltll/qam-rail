@@ -1,5 +1,11 @@
 # Traspaso de la conversación (25-nov-2026, dev.104)
 
+## 16-12-2026 · dev.254 (instalado)
+- Primera instalación real desde Forge (Dusklight, v2.0.3): hecha por Carlos, corre; acceso creado en Steam.
+- Hoja Y: «Todas las opciones de Steam…» abre el menú original con lo que añaden los plugins (src/steamGameMenu.ts).
+- Descargas: la fila de una instalación nueva en marcha lleva a su página.
+- Recorrido comprobado: Forge › Y › menú de Steam, Descargas › Versiones › volver, Explorar › búsqueda › ficha › Versiones › volver.
+
 ## 16-12-2026 · dev.253 + Forgeinator 3.67 (instalados)
 - Forge: instalar un juego nuevo desde Steam (src/ForgeNew.tsx, ruta /qam-rail/forge-new).
 - Comprobado en la Ally con TP Dusklight: la página carga en ~3 s, encuentra la ISO, abre y cierra las hojas de copia y versión.

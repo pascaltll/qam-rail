@@ -59,7 +59,11 @@ export function downloadRows(saved: Saved[], jobs: Job[], cards: ForgeCard[], no
     ({ id, appid: c?.appid ?? 0, key: c?.key ?? "", title: c?.title ?? title, text, kind, progress });
   const out: Row[] = [];
   const live = jobs.filter((j) => isActive(j) || j.state === "error");
-  for (const j of live) out.push(row(j.job, byKey.get(j.id), j.title || j.id, jobText(j), j.state === "error" ? "error" : "active", j.state === "downloading" ? j.progress : null));
+  for (const j of live) {
+    const card = byKey.get(j.id);
+    const r = row(j.job, card, j.title || j.id, jobText(j), j.state === "error" ? "error" : "active", j.state === "downloading" ? j.progress : null);
+    out.push(card ? r : { ...r, key: `new:${j.id}` });          // juego que aún no está instalado: su fila lleva a la página de instalar
+  }
   const busy = new Set(out.map((r) => r.title.toLowerCase()));
   const done: Row[] = [];
   saved.forEach((d, i) => {
