@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { placeOf, playedText, recentGames } from "../src/selectorModel";
+import { forgeText, isTool, placeOf, playedText, recentGames, ringOffset, withForge, wrapAt } from "../src/selectorModel";
 
 const store = {
   allApps: [
@@ -27,5 +27,24 @@ describe("selector de Inicio", () => {
     expect(placeOf(-1).x).toBe(-placeOf(1).x);
     expect(placeOf(0).scale).toBe(1);
     expect(placeOf(3).opacity).toBe(0);
+  });
+});
+
+describe("selector con Forgeinator", () => {
+  const card = { appid: 2, title: "Limpio", variant: "USA", kind: "decomp", installed_version: "1.2", state: "ready" };
+  it("las herramientas no son juegos", () => {
+    expect(isTool("QAM Benchmark")).toBe(true); expect(isTool("Forgeinator 3000")).toBe(true); expect(isTool("Forge of Empires")).toBe(false);
+    expect(recentGames({ allApps: [{ appid: 9, app_type: 1073741824, display_name: "QAM Benchmark", rt_last_time_played: 5 }] })).toEqual([]);
+  });
+  it("la ficha pone el nombre limpio solo a su acceso", () => {
+    const r = withForge(recentGames(store), [card]);
+    expect(r.map((g) => g.name)).toEqual(["Limpio", "Viejo"]);
+    expect(r[1].forge).toBeUndefined();
+    expect(withForge(recentGames(store), undefined)[0].name).toBe("Acceso");
+  });
+  it("línea pequeña", () => { expect(forgeText(card)).toBe("USA · decomp · v1.2"); expect(forgeText(undefined)).toBe(""); });
+  it("en círculo, por el camino corto", () => {
+    expect(wrapAt(0, -1, 5)).toBe(4); expect(wrapAt(4, 1, 5)).toBe(0);
+    expect(ringOffset(4, 0, 5)).toBe(-1); expect(ringOffset(1, 0, 5)).toBe(1);
   });
 });

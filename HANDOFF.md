@@ -1,5 +1,11 @@
 # Traspaso de la conversación (25-nov-2026, dev.104)
 
+## 16-12-2026 · Integración con Forgeinator (dev.245)
+- Decidido: Forgeinator = taller; selector de una sola fila (docs/integracion-forgeinator.md).
+- Hechas las fases 1 y 2: Forgeinator 3.59 publica juegos.json y el selector la lee. Instalado y visto en captura.
+- Tras recargar el plugin, el Inicio montado es el antiguo hasta salir y volver.
+- Sin confirmar: círculo del selector con el mando. Siguiente: fase 3 (aviso de actualización y «Gestionar»).
+
 **Para retomar, empieza por `docs/retomar.md`** (estado, plan, estructura y pruebas).
 
 Estado al pasar el trabajo del chat de claude.ai a Claude Code en la propia Ally. Léelo junto con `CLAUDE.md`.

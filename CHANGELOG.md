@@ -1,5 +1,9 @@
 # Cambios
 
+## dev.245
+- Inicio propio con Forgeinator: lee su ficha (`juegos.json`, Forgeinator 3.59) y enseña esos juegos con nombre limpio, etiqueta «Forge» y variante, tipo y versión. Sin ficha se ve como antes.
+- El selector da la vuelta en círculo y ya no muestra herramientas (benchmark, Forgeinator).
+
 ## dev.244
 - Arreglado: al elegir algo en Temas (o cambiar de modo en Inicio) el mando saltaba al principio de la sección. Causa: un cambio de apariencia desmonta y vuelve a montar las secciones; ahora se anota el control enfocado y el desplazamiento y se reponen.
 - Navegación en círculo: LB/RB pasan de la última sección a la primera y al revés; con la cruceta, subir desde la primera fila (o el primer icono del raíl) lleva a la última, y bajar desde la última a la primera. Antes se paraba en los bordes.

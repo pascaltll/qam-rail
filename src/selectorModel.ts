@@ -1,5 +1,5 @@
 // Datos del selector de Inicio. Puro y probado: no toca Steam.
-export interface SelectorGame { id: number; name: string; gameid: string; installed: boolean; minutes: number; last: number; covers: string[]; heroes: string[] }
+export interface SelectorGame { forge?: ForgeCard; id: number; name: string; gameid: string; installed: boolean; minutes: number; last: number; covers: string[]; heroes: string[] }
 interface RawApp {
   appid?: number; app_type?: number; display_name?: string; gameid?: string; installed?: boolean;
   minutes_playtime_forever?: number; rt_last_time_played?: number; library_capsule_filename?: string;
@@ -10,13 +10,41 @@ export interface SelectorStore {
   GetVerticalCapsuleURLForApp?: (a: RawApp) => string | undefined;
   GetCustomHeroImageURLs?: (a: RawApp) => string[] | undefined;
 }
+/** Ficha que publica Forgeinator (ver docs/integracion-forgeinator.md). */
+export interface ForgeCard { appid: number; title: string; variant: string; kind: string; installed_version: string; state: string }
+
+/** No son juegos: no salen en el Inicio (se abren desde Apps). Puro (probado). */
+export const isTool = (name: string): boolean => /^(qam benchmark|forgeinator\b.*|recomp hub\b.*)$/i.test(name.trim());
+
+/** Junta los juegos de Steam con la ficha de Forgeinator: nombre limpio y sus datos. */
+export function withForge(games: SelectorGame[], cards: ForgeCard[] | undefined): SelectorGame[] {
+  if (!cards?.length) return games;
+  const by = new Map(cards.map((c) => [c.appid >>> 0, c]));
+  return games.map((g) => { const c = by.get(g.id >>> 0); return c ? { ...g, name: c.title, forge: c } : g; });
+}
+
+/** La línea pequeña de un juego de Forge: variante · tipo · versión. */
+export function forgeText(c: ForgeCard | undefined): string {
+  if (!c) return "";
+  const v = c.installed_version;
+  return [c.variant, c.kind, v && v.length <= 14 ? (/^\d/.test(v) ? `v${v}` : v) : ""].filter(Boolean).join(" · ");
+}
+
+/** Siguiente puesto, en círculo. */
+export const wrapAt = (at: number, d: number, total: number): number => (total > 0 ? (((at + d) % total) + total) % total : 0);
+/** Distancia con signo por el camino corto del círculo. */
+export function ringOffset(i: number, at: number, total: number): number {
+  const o = wrapAt(i, -at, total);
+  return o > total / 2 ? o - total : o;
+}
+
 const GAME = 1, SHORTCUT = 1073741824;
 const list = (v: Array<string | undefined>): string[] => v.filter((x): x is string => !!x);
 
 export function recentGames(store: SelectorStore | undefined, max = 15): SelectorGame[] {
   if (!store?.allApps) return [];
   return store.allApps
-    .filter((a) => (a.app_type === GAME || a.app_type === SHORTCUT) && (a.rt_last_time_played ?? 0) > 0 && !!a.appid)
+    .filter((a) => (a.app_type === GAME || a.app_type === SHORTCUT) && (a.rt_last_time_played ?? 0) > 0 && !!a.appid && !isTool(a.display_name ?? ""))
     .sort((a, b) => (b.rt_last_time_played ?? 0) - (a.rt_last_time_played ?? 0))
     .slice(0, max)
     .map((a) => {

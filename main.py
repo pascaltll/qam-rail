@@ -48,6 +48,10 @@ try:
 except ImportError:
     qam_blackbox = None
 try:
+    import qam_forge
+except ImportError:
+    qam_forge = None
+try:
     import qam_focus
 except ImportError:
     qam_focus = None
@@ -305,6 +309,10 @@ class Plugin:
         """dev.182: la interfaz dice si la función «Doble QAM» está encendida (si no, no se vibra)."""
         self._dbl_on = bool(on)
         return self._dbl_on
+
+    async def forge_games(self) -> list:
+        """Juegos que publica Forgeinator, para el selector de Inicio."""
+        return qam_forge.read(_home()) if qam_forge is not None else []
 
     async def qam_double_status(self) -> dict:
         return {"pads": len(getattr(self, "_dbl_fds", {}) or {})}
