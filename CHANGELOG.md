@@ -1,5 +1,8 @@
 # Cambios
 
+## dev.240
+- Avisos, más al estilo Libreta: cada aviso es una nota con marco a pluma e icono de línea según su tipo (antes todos llevaban la misma campana); lo nuevo va marcado con rotulador amarillo en vez de un punto; los grupos llevan contador; «Quitar todos» pasa abajo; si Steam no da título se dice qué es en vez de repetir el grupo.
+
 ## dev.239
 - Panel siempre montado (experimento, **apagado por defecto**: `localStorage` «qam-rail:keep-mounted» = «on»). Con B, el botón QAM, tocar fuera o «Cerrar», el panel se ESCONDE en vez de destruirse (capa invisible, árbol de navegación sin mando, petición de composición retirada para que el juego recupere el foco) y el siguiente QAM lo muestra. Cualquier cierre real (navegar, QAM de Steam, doble QAM, recargar) devuelve antes la petición para que la cuenta no quede en -1. Si falta algo de Steam, cierra como siempre. Escondido, las secciones no sondean (`useVisible`) y no hay impulso de potencia ni capa sobre apps de escritorio. Tras suspender se vuelve a desactivar su árbol. Lo medido a mano: 15 W con la gráfica al límite, 210 → 0 ms (docs/panel-montado.md). **Medido en el plugin** (15 W, 8 medidas, mediana del peor parón al mostrar el panel escondido frente a abrir de cero): juego bajo 90 → 46 ms, medio 110 → 74, alto 194 → 133. Mejora un 30–50 %, **no llega a 0** como en la prueba a mano (210 → 0): sigue habiendo un parón al mostrarlo, sin causa aislada. **Sin confirmar en el plugin:** que un juego real reciba las pulsaciones, tocar la pantalla, y el gasto de memoria y batería escondido.
 

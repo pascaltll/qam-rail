@@ -27,6 +27,26 @@ const GROUP: Record<number, string> = {
 };
 export const groupOf = (type: number) => GROUP[type] ?? "Otros";
 
+// Icono de línea según el tipo (trazos en una caja de 24×24).
+const BELL = "M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 21h4";
+const ICONS: Array<[number[], string]> = [
+  [[1], "M12 4v11M7 11l5 5 5-5M5 20h14"],                                                        // descarga
+  [[2, 3, 4, 10], "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 20c1-4 4-6 8-6s7 2 8 6"],                // amigos
+  [[5], "M8 4h8v5a4 4 0 0 1-8 0zM8 6H5c0 3 1 4 3 4M16 6h3c0 3-1 4-3 4M12 13v4M8 20h8"],          // logro
+  [[6, 23], "M4 8h14v8H4zM21 11v2M7 11v2"],                                                        // batería
+  [[8, 9], "M4 5h16v11H10l-5 4v-4H4z"],                                                            // mensaje
+  [[14], "M4 8h4l2-3h4l2 3h4v11H4zM12 16a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"],                          // captura
+  [[15, 16], "M7 18a4 4 0 0 1 0-8 5 5 0 0 1 10 1 3.5 3.5 0 0 1 0 7z"],                            // nube
+  [[19], "M4 10h16v10H4zM4 10V8h16v2M12 8v12M12 8c-4 0-5-5-2-4 1 0 2 2 2 4 0-2 1-4 2-4 3-1 2 4-2 4z"], // regalo
+  [[28, 37], "M12 20C5 15 3 11 4 8c1.5-3.5 6-3.5 8 0 2-3.5 6.5-3.5 8 0 1 3-1 7-8 12z"],          // deseados y ofertas
+  [[7, 22], "M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM12 3v3M12 18v3M3 12h3M18 12h3M6 6l2 2M16 16l2 2M18 6l-2 2M8 16l-2 2"], // sistema
+];
+/** Puro (probado). */
+export const iconOf = (type: number): string => ICONS.find(([t]) => t.includes(type))?.[1] ?? BELL;
+/** Cuando Steam no da título: decir qué es, sin repetir el nombre del grupo. */
+export const fallbackTitle = (type: number): string =>
+  ({ 1: "Descarga terminada", 5: "Logro desbloqueado", 14: "Captura guardada", 19: "Te han hecho un regalo", 28: "Novedad en tus deseados", 37: "Hay una oferta" } as Record<number, string>)[type] ?? "Aviso de Steam";
+
 /** Lista plana, lo mas reciente primero. Pura sobre los datos de la bandeja (probada). */
 export function flatten(tray: unknown): Notice[] {
   const out: Notice[] = [];
