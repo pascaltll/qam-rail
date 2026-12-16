@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { copyStep, nextStep, downloadRows, gameActions, insertBeforeSections, insertAfterRoute, isActive, jobFor, jobText, releaseText, type Job } from "../src/forgeModel";
+import { exploreSide, copyStep, nextStep, downloadRows, gameActions, insertBeforeSections, insertAfterRoute, isActive, jobFor, jobText, releaseText, type Job } from "../src/forgeModel";
 
 const j = (state: Job["state"], extra: Partial<Job> = {}): Job => ({ job: "g1", id: "a", tag: "v2", state, progress: 0.42, message: "", ...extra });
 
@@ -89,5 +89,13 @@ describe("fila de una instalación nueva", () => {
   it("lleva a la página de instalar y usa su nombre", () => {
     const rows = downloadRows([], [{ job: "g1", id: "cat-a", title: "Nuevo", tag: "v1", state: "downloading", progress: 0.2, message: "" }], [], 0);
     expect([rows[0].key, rows[0].title]).toEqual(["new:cat-a", "Nuevo"]);
+  });
+});
+
+describe("Explorar por juego", () => {
+  it("dice cuántos proyectos hay", () => {
+    const g = { id: "a", name: "Z", platform: "Nintendo 64", repo: "", notes: "", installed: true, lid: "", version: "" };
+    expect(exploreSide({ ...g, ports: [{ ...g, port: "x", about: "" }, { ...g, port: "y", about: "" }] }, true)).toBe("Nintendo 64 · 2 proyectos · instalado");
+    expect(exploreSide({ ...g, installed: false }, false)).toBe("");
   });
 });

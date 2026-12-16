@@ -1,5 +1,8 @@
 # Cambios
 
+## dev.255
+- Forge › Explorar enseña **una entrada por juego**: si tiene varios proyectos, al pulsarla se elige cuál (con estrellas, versión y Linux). Necesita Forgeinator dev 3.68.
+
 ## dev.254
 - La hoja de un juego (Y) tiene **Todas las opciones de Steam…**: abre el menú original de Steam, con lo que añaden otros plugins (arte, parámetros, escaladores).
 - En Descargas, la fila de un juego que se está instalando por primera vez no hacía nada al pulsarla; ahora lleva a su página.

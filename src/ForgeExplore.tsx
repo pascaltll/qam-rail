@@ -1,11 +1,11 @@
 // Explorar dentro de Steam: consolas, juegos y búsqueda del catálogo de Forgeinator, sin arrancar su app (`hub.explorar`).
 // Un juego sin instalar lleva a su página de instalar (ForgeNew).
 import { useEffect, useRef, useState, type FC } from "react";
-import { ConfirmModal, Focusable, Navigation, showModal, TextField } from "@decky/ui";
+import { ConfirmModal, Focusable, ModalRoot, Navigation, showModal, TextField } from "@decky/ui";
 import { callable, toaster } from "@decky/api";
 import { openForgePage } from "./ForgePage";
 import { openForgeNew } from "./ForgeNew";
-import { gameActions, type CatalogGame } from "./forgeModel";
+import { exploreSide, gameActions, type CatalogGame } from "./forgeModel";
 import { STEAM_CSS } from "./forgeStyle";
 
 export const FORGE_EXPLORE = "/qam-rail/forge-explore";
@@ -22,7 +22,22 @@ let place = { platform: "", query: "" };
 
 const open = (key: string) => void forgeOpen(key).then((r) => { if (!r?.ok) toaster.toast({ title: "Forge", body: "No se pudo abrir Forgeinator" }); });
 
+const Ports: FC<{ closeModal?: () => void; game: CatalogGame }> = ({ closeModal, game }) => (
+  <ModalRoot closeModal={closeModal} onCancel={closeModal}>
+    <style>{STEAM_CSS}</style>
+    <div className="sf-head">{game.name} · {game.ports?.length} proyectos</div>
+    <Focusable flow-children="column">
+      {game.ports?.map((p) => (
+        <Focusable key={p.id} noFocusRing className="sf-row" onActivate={() => { closeModal?.(); window.setTimeout(() => showGame(p), 200); }}>
+          <span>{p.port}</span><span className="sf-side">{[p.about, p.installed ? "instalado" : ""].filter(Boolean).join(" · ")}</span>
+        </Focusable>
+      ))}
+    </Focusable>
+  </ModalRoot>
+);
+
 function showGame(g: CatalogGame): void {
+  if (g.ports?.length) { showModal(<Ports game={g} />); return; }
   const a = gameActions(g);
   const run = (x: (typeof a)[number]) => (x.id === "versions" ? openForgePage(x.key, g.name) : x.id === "new" ? openForgeNew(x.key, g.name) : open(x.key));
   showModal(<ConfirmModal strTitle={g.name} strDescription={<div style={{ whiteSpace: "pre-line" }}>{[[g.platform, g.installed ? `instalado ${g.version}` : ""].filter(Boolean).join(" · "), g.repo, g.notes].filter(Boolean).join("\n")}</div>}
@@ -92,7 +107,7 @@ export const ForgeExplore: FC = () => {
         )}
         {at.platform && items.map((g) => (
           <Focusable key={g.id} noFocusRing className="sf-row sf-pick" onActivate={() => showGame(g)}>
-            <span>{g.name}</span><span className="sf-side">{[at.platform === "Todos" || at.platform === "Instalados" ? g.platform : "", g.installed ? "instalado" : ""].filter(Boolean).join(" · ")}</span>
+            <span>{g.name}</span><span className="sf-side">{exploreSide(g, at.platform === "Todos" || at.platform === "Instalados")}</span>
           </Focusable>
         ))}
         {at.platform && items.length < (list?.total ?? 0) && (

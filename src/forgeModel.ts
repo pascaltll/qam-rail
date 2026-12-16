@@ -96,7 +96,12 @@ export function insertBeforeSections(tree: unknown, block: { key: string }, dept
   return insertBeforeSections((tree as { props?: { children?: unknown } }).props?.children, block, depth + 1);
 }
 
-export interface CatalogGame { id: string; name: string; platform: string; repo: string; notes: string; installed: boolean; lid: string; version: string }
+export interface CatalogGame { id: string; name: string; platform: string; repo: string; notes: string; installed: boolean; lid: string; version: string; ports?: Port[] }
+/** Uno de los proyectos de un juego que tiene varios. */
+export interface Port extends CatalogGame { port: string; about: string }
+/** Texto de la derecha en la lista de Explorar. */
+export const exploreSide = (g: CatalogGame, withPlatform: boolean): string =>
+  [withPlatform ? g.platform : "", g.ports?.length ? `${g.ports.length} proyectos` : "", g.installed ? "instalado" : ""].filter(Boolean).join(" · ");
 
 /** Lo que se puede hacer con un juego del catálogo. Instalado: ver versiones o gestionarlo; si no, instalarlo. Puro (probado). */
 export function gameActions(g: CatalogGame): { id: "versions" | "app" | "new"; label: string; key: string }[] {

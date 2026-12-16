@@ -1,5 +1,9 @@
 # Traspaso de la conversación (25-nov-2026, dev.104)
 
+## 16-12-2026 · dev.255 + Forgeinator 3.68
+- Explorar (app y Forge) agrupa por juego: hub/agrupar.py. No cambia ids ni carpetas; datos de proyectos en ~/.local/share/forgeinator/project-info.json.
+- Las tres fuentes del catálogo actualizadas; copia en ~/Games/QAM/backups/forgeinator-listas-20261216/.
+
 ## 16-12-2026 · dev.254 (instalado)
 - Primera instalación real desde Forge (Dusklight, v2.0.3): hecha por Carlos, corre; acceso creado en Steam.
 - Hoja Y: «Todas las opciones de Steam…» abre el menú original con lo que añaden los plugins (src/steamGameMenu.ts).
