@@ -1,3 +1,4 @@
+import { isPanelHidden } from "./panelHidden";
 import { setTickerSlow } from "./ticker";
 import { lowPower } from "./tdpControl";
 import { geomReport } from "./geom";
@@ -153,14 +154,15 @@ export default definePlugin(() => {
     for (let t = 0; t < ms; t += 100) { const u = ui(); if (u) return u; await new Promise((r) => window.setTimeout(r, 100)); }
     return null;
   };
-  const CMD_HELP = ["abrir", "cerrar", "seccion <home|game|energy|display|connect|apps|social|notices|more>",
+  const CMD_HELP = ["abrir", "esconder", "cerrar", "seccion <home|game|energy|display|connect|apps|social|notices|more>",
     "plugin <nombre>", "pestana <apps|steam|plugins>", "cerrar-columna", "plugins", "estado", "ayuda"];
   const cmd = async (line: string): Promise<{ ok: boolean; msg: string }> => {
     const [verb, ...rest] = String(line || "").trim().split(/\s+/);
     const arg = rest.join(" ");
-    const open = async () => { if (!ui()) (Navigation.OpenQuickAccessMenu as () => void)(); return waitUi(); };
+    const open = async () => { if (!ui() || isPanelHidden()) (Navigation.OpenQuickAccessMenu as () => void)(); return waitUi(); };
     switch ((verb || "").toLowerCase()) {
       case "abrir": return { ok: !!(await open()), msg: ui() ? "QAM abierto" : "no se abrió" };
+      case "esconder": { const f = (window as unknown as { __qamRailHide?: () => boolean }).__qamRailHide; const ok = !!f?.(); return { ok, msg: ok ? "panel escondido" : "no se escondió (¿ajuste apagado o panel cerrado?)" }; }
       case "cerrar": Navigation.CloseSideMenus(); return { ok: true, msg: "QAM cerrado" };
       case "seccion": { const u = await open(); if (!u || !u.sections.includes(arg)) return { ok: false, msg: `sección desconocida: ${arg} (${u?.sections.join(", ")})` }; u.go(arg); return { ok: true, msg: `sección ${arg}` }; }
       case "pestana": { const u = await open(); if (!u) return { ok: false, msg: "QAM sin abrir" }; u.appsTab(arg); return { ok: true, msg: `Apps › ${arg}` }; }

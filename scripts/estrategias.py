@@ -17,13 +17,14 @@ from tirones import CERRAR_PANEL, DOC, SALIDA, Pagina, _leer
 NIVELES = (("bajo", "--nivel 30 --cpu 1 --memoria 384"), ("medio", "--nivel 90 --cpu 3 --memoria 768"),
            ("alto", "--nivel 220 --cpu 5 --memoria 1536"))
 # nombre → (dos pasos, panel mínimo)
-VARIANTES = {"completo, un paso": ("off", "off"), "completo, dos pasos": ("on", "off"),
-             "mínimo, un paso": ("off", "on"), "mínimo, dos pasos": ("on", "on")}
-CLAVES = ("qam-rail:two-step", "qam-rail:lite", "qam-rail:menu-boost")
+VARIANTES = {"completo, un paso": ("off", "off", None), "completo, dos pasos": ("on", "off", None),
+             "mínimo, un paso": ("off", "on", None), "mínimo, dos pasos": ("on", "on", None),
+             "completo, montado": ("off", "off", "on")}   # montado: se mide ABRIR con el panel ya escondido
+CLAVES = ("qam-rail:two-step", "qam-rail:lite", "qam-rail:keep-mounted", "qam-rail:menu-boost")
 # Cuenta en la propia ventana: cuándo se pinta el marco, cuándo el contenido, y el peor hueco entre fotogramas.
 ABRIR = """(async()=>{const d=%s,w=d.defaultView;let t0=0,prev=0,worst=0,shell=0,cont=0,sawS=false,sawC=false;
 await new Promise(done=>{const tick=()=>{const t=Date.now();if(prev&&t-prev>worst)worst=t-prev;prev=t;
-if(sawS&&!shell)shell=t-t0;if(sawC&&!cont)cont=t-t0;const r=d.querySelector('[data-qrail-root]');if(r)sawS=true;if(r&&r.querySelector('[data-qr-title]'))sawC=true;
+if(t0&&sawS&&!shell)shell=t-t0;if(t0&&sawC&&!cont)cont=t-t0;const r=d.querySelector('[data-qrail-root]');if(r)sawS=true;if(r&&r.querySelector('[data-qr-title]'))sawC=true;
 if(t0&&(t-t0>2500||(cont&&t-t0>900))){done();return}w.requestAnimationFrame(tick)};w.requestAnimationFrame(tick);
 w.requestAnimationFrame(()=>w.requestAnimationFrame(()=>{t0=Date.now();window.__qamRail.cmd('abrir')}))});
 const r=d.querySelector('[data-qrail-root]');return JSON.stringify({marco:shell,contenido:cont,paron:worst,
@@ -67,9 +68,16 @@ def main():
                 for _ in range(a.veces):
                     for nombre in random.sample(list(VARIANTES), len(VARIANTES)):
                         pag.js(CERRAR_PANEL)
+                        time.sleep(1)
+                        pag.js(CERRAR_PANEL)   # con el panel montado la primera lo esconde y la segunda lo cierra de verdad
                         time.sleep(2.5)
                         for k, v in zip(CLAVES, VARIANTES[nombre]):
                             poner(k, v)
+                        if VARIANTES[nombre][2] == "on":   # una apertura para montarlo y esconderlo; la medida es la siguiente
+                            pag.js(ABRIR)
+                            time.sleep(1.5)
+                            pag.js(CERRAR_PANEL)
+                            time.sleep(2.5)
                         medidas[nombre].append(json.loads(pag.js(ABRIR)))
                 filas += [{"base": base, "nivel": nivel, "variante": v, **resumen(medidas[v])} for v in VARIANTES]
                 with open(f"{carpeta}/datos.json", "w") as f:
@@ -79,6 +87,8 @@ def main():
                 print("hecho", base, "W ·", nivel, flush=True)
     finally:
         pag.js(CERRAR_PANEL)
+        time.sleep(1)
+        pag.js(CERRAR_PANEL)   # escondido (montado): la primera esconde, la segunda cierra de verdad
         cerrar()
         for k, v in zip(CLAVES, previo):
             poner(k, v)

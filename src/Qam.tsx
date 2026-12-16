@@ -14,6 +14,7 @@ import { MusicColumn } from "./MusicColumn";
 import { PluginColumn } from "./PluginColumn";
 import { lowPower } from "./tdpControl";
 import { VisibleContext } from "./visible";
+import { usePanelHidden } from "./panelHidden";
 import { DiagView, FluencyBanner } from "./QamDiag";
 import { AppearanceCard } from "./QamAppearance";
 import { toggleKeyboard } from "./keyboard";
@@ -778,8 +779,9 @@ const paneZoom = (): { zoom?: number } => { const z = SIZE_ZOOM[uiPrefs().size ?
 const Pane: FC<{ active: boolean; children: ReactNode }> = ({ active, children }) => {
   const last = useRef<ReactNode>(children);
   if (active) last.current = children;
+  const panelHidden = usePanelHidden();   // panel escondido (montado): ninguna sección trabaja
   return (
-    <VisibleContext.Provider value={active}>
+    <VisibleContext.Provider value={active && !panelHidden}>
       <Focusable {...((active ? {} : { childFocusDisabled: true }) as Record<string, unknown>)}
         style={{ display: active ? "flex" : "none", flexDirection: "column", gap: paneGap(), ...paneZoom() }}>
         {last.current}
