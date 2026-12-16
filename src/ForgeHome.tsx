@@ -1,6 +1,6 @@
 // «Forge» dentro de Steam: tus juegos de Forgeinator, con lo pendiente arriba. Estilo de Steam. Lo que aún no está aquí se abre en la app.
 import { useEffect, useRef, useState, type FC } from "react";
-import { Focusable } from "@decky/ui";
+import { Focusable, Navigation } from "@decky/ui";
 import { callable, toaster } from "@decky/api";
 import { openForgePage } from "./ForgePage";
 import { openGameSheet } from "./GameSheet";
@@ -48,7 +48,10 @@ export const ForgeHome: FC = () => {
       {news.length > 0 && <><div className="sf-head">Con versión nueva</div><Focusable className="sf-grid" flow-children="grid">{news.map(tile)}</Focusable></>}
       {rest.length > 0 && <><div className="sf-head">Instalados · {rest.length}</div><Focusable className="sf-grid" flow-children="grid">{rest.map((g, i) => tile(g, news.length + i))}</Focusable></>}
       <div className="sf-head">Herramientas</div>
-      <Focusable noFocusRing className="sf-row" onActivate={app}><span>Abrir Forgeinator</span><span>Explorar, descargas y ajustes</span></Focusable>
+      <Focusable flow-children="column">
+        <Focusable noFocusRing className="sf-row" onActivate={() => Navigation.Navigate("/library/downloads")}><span>Descargas</span><span>En las Descargas de Steam</span></Focusable>
+        <Focusable noFocusRing className="sf-row" onActivate={app}><span>Abrir Forgeinator</span><span>Explorar y ajustes</span></Focusable>
+      </Focusable>
     </div>
   );
 };

@@ -45,3 +45,49 @@ export function insertAfterRoute(tree: unknown, after: string, extra: { route: s
   }
   return insertAfterRoute((tree as Node).props?.children, after, extra, depth + 1);
 }
+
+export interface Saved { source: "app" | "service"; title: string; version: string; state: string; size: number; added: number; error: string }
+export interface Row { id: string; appid: number; key: string; title: string; text: string; progress: number | null; kind: "active" | "error" | "update" | "done" }
+
+const mb = (n: number): string => (n <= 0 ? "" : n >= 1e9 ? `${(n / 1e9).toFixed(1).replace(".", ",")} GB` : `${Math.max(1, Math.round(n / 1e6))} MB`);
+
+/** Las filas del bloque Forge en Descargas: lo que baja, lo que falló, las actualizaciones y lo terminado hoy. Puro (probado). */
+export function downloadRows(saved: Saved[], jobs: Job[], cards: ForgeCard[], now: number): Row[] {
+  const byKey = new Map(cards.filter((c) => c.key).map((c) => [c.key!.split(":")[1], c]));
+  const byTitle = new Map(cards.map((c) => [c.title.toLowerCase(), c]));
+  const row = (id: string, c: ForgeCard | undefined, title: string, text: string, kind: Row["kind"], progress: number | null = null): Row =>
+    ({ id, appid: c?.appid ?? 0, key: c?.key ?? "", title: c?.title ?? title, text, kind, progress });
+  const out: Row[] = [];
+  const live = jobs.filter((j) => isActive(j) || j.state === "error");
+  for (const j of live) out.push(row(j.job, byKey.get(j.id), j.id, jobText(j), j.state === "error" ? "error" : "active", j.state === "downloading" ? j.progress : null));
+  const busy = new Set(out.map((r) => r.title.toLowerCase()));
+  const done: Row[] = [];
+  saved.forEach((d, i) => {
+    const c = byTitle.get(d.title.toLowerCase());
+    const title = c?.title ?? d.title;
+    if (busy.has(title.toLowerCase())) return;
+    const what = [d.version, mb(d.size)].filter(Boolean).join(" · ");
+    const id = `${d.source}-${i}`;
+    // Las del servicio en marcha ya salen como trabajo, con su progreso.
+    if ((d.state === "active" || d.state === "queued") && d.source === "app") out.push(row(id, c, title, `${d.state === "queued" ? "En cola" : "Descargando"} en Forgeinator · ${what}`, "active"));
+    else if (d.state === "paused" && d.source === "app") out.push(row(id, c, title, `En pausa · ${what}`, "active"));
+    else if (d.state === "error") out.push(row(id, c, title, `Falló la descarga · ${d.error || what}`, "error"));
+    else if (d.state === "done" && now - d.added < 86400) done.push(row(id, c, title, `${c && d.version && c.installed_version === d.version ? "Instalada" : "Descargada"} · ${what}`, "done"));
+  });
+  for (const c of cards) {
+    if (c.available_version && c.key && !busy.has(c.title.toLowerCase())) out.push(row(`u-${c.key}`, c, c.title, `Hay ${c.available_version} · tienes ${c.installed_version || "otra"}`, "update"));
+  }
+  return [...out, ...done.reverse().slice(0, 3)];
+}
+
+/** Pone `block` como primera sección de la lista de Descargas (la lista cuyos elementos llevan `eSection`). Puro (probado). */
+export function insertBeforeSections(tree: unknown, block: { key: string }, depth = 0): boolean {
+  if (!tree || typeof tree !== "object" || depth > 16) return false;
+  if (Array.isArray(tree)) {
+    if (tree.some((k) => (k as { key?: unknown })?.key === block.key)) return true;
+    // La cabecera (descarga en curso) también lleva una sección: la lista es la que tiene varias.
+    if (tree.filter((k) => (k as { props?: Record<string, unknown> })?.props?.eSection !== undefined).length > 1) { tree.unshift(block); return true; }
+    return tree.some((k) => insertBeforeSections(k, block, depth + 1));
+  }
+  return insertBeforeSections((tree as { props?: { children?: unknown } }).props?.children, block, depth + 1);
+}

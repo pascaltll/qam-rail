@@ -29,6 +29,8 @@ import { situation } from "./situation";
 import { ForgePage, FORGE_ROUTE } from "./ForgePage";
 import { ForgeHome, FORGE_HOME } from "./ForgeHome";
 import { addForgeMenu } from "./forgeMenu";
+import { ForgeDownloads } from "./ForgeDownloads";
+import { unpatchDownloads } from "./forgeDownloadsPatch";
 import { addEventListener, definePlugin, removeEventListener, routerHook, toaster } from "@decky/api";
 import { BigKeyboardPage } from "./BigKeyboardPage";
 import { SwitcherPage } from "./SwitcherPage";
@@ -90,6 +92,7 @@ export default definePlugin(() => {
   let unhookKb: () => void = () => undefined;
   let stopLink: () => void = () => undefined;
   let removeForgeMenu: () => void = () => undefined;
+  let dlPatch: unknown;
   whenActive(() => {
     try { stopLink = startLink(); } catch { /* sin eventos: las apps no pueden pedir atajos */ }
     try { addEventListener("qam_kb", onKbCombo); kbListening = true; } catch { /* sin eventos: queda el chip «Teclado» */ }
@@ -101,6 +104,9 @@ export default definePlugin(() => {
     } catch { /* sin parche: se queda el Inicio de Steam */ }
     try { routerHook.addRoute(FORGE_ROUTE, ForgePage, { exact: true }); } catch { /* sin ruta: Versiones no abre */ }
     try { routerHook.addRoute(FORGE_HOME, ForgeHome, { exact: true }); } catch { /* sin ruta: no hay sección Forge */ }
+    try {
+      dlPatch = routerHook.addPatch("/library/downloads", (route: any) => ({ ...route, children: <ForgeDownloads>{route.children}</ForgeDownloads> }));
+    } catch { /* sin parche: las Descargas de Steam, como siempre */ }
     removeForgeMenu = addForgeMenu({ route: FORGE_HOME, label: "Forge", icon: <FaHammer /> });
     try { routerHook.addRoute(SWITCHER_ROUTE, SwitcherPage, { exact: true }); swRoute = true; } catch { /* sin ruta: no hay cambiador */ }
     try { addEventListener("qam_trans", onTrans); transListening = true; } catch { /* sin eventos: no hay prueba de transiciones */ }
@@ -268,6 +274,8 @@ export default definePlugin(() => {
     icon: <FaThLarge />,
     onDismount() {
       if (homePatch) { try { routerHook.removePatch("/library/home", homePatch as never); } catch { /* nada */ } }
+      if (dlPatch) { try { routerHook.removePatch("/library/downloads", dlPatch as never); } catch { /* nada */ } }
+      unpatchDownloads();
       stopLink();
       if (swListening) { try { removeEventListener("qam_switcher", onSwitcher); } catch { /* nada */ } }
       try { unhookSw(); } catch { /* nada */ }

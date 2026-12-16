@@ -1,5 +1,11 @@
 # Traspaso de la conversación (25-nov-2026, dev.104)
 
+## 16-12-2026 · dev.251
+- Sección «Forge» dentro de la lista de las Descargas de Steam (src/forgeDownloadsPatch.ts envuelve el render de la página; si Steam cambia, no aparece).
+- Comprobado en la Ally con datos de prueba (ya restaurados): aparece bajo la cabecera, A abre Versiones y B vuelve (3 veces), sin datos no aparece.
+- Sin confirmar: moverse con la cruceta entre Forge y las secciones de Steam; una descarga real con progreso.
+- Las descargas de la app Forgeinator no dan porcentaje (solo guarda al empezar y al acabar).
+
 ## 16-12-2026 · dev.250 + Forgeinator 3.64 (instalados)
 - Rumbo: las funciones de Forgeinator pasan poco a poco a Steam (estilo Steam); la app se queda como está. Ver docs/integracion-forgeinator.md §12.
 - Hecho: entrada «Forge» en el menú bajo Biblioteca (src/forgeMenu.ts), página con los juegos (src/ForgeHome.tsx), instalar versión desde la página (forge_install → hub.trabajos → forgeinatord).

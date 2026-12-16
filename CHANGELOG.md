@@ -1,5 +1,8 @@
 # Cambios
 
+## dev.251
+- Las descargas de Forge salen en las **Descargas de Steam**, como una sección más, la primera de la lista: lo que se está bajando o instalando (con progreso si se pidió desde Steam), los fallos, las actualizaciones disponibles y lo terminado en las últimas 24 h. Sin nada que contar, la página queda como siempre.
+
 ## dev.250
 - Entrada **Forge** en el menú izquierdo de Steam, debajo de Biblioteca: tus juegos de Forgeinator con los de versión nueva arriba, y «Abrir Forgeinator» para lo demás. La página de versiones pasa a estilo Steam.
 - Página de versiones: **A** sobre una versión la instala (limpia o por encima) sin abrir Forgeinator, con barra de progreso; lo hace forgeinatord (3.64), que se niega si no es seguro.

@@ -24,3 +24,14 @@ assert qam_forge.request(home, "forgeinator:a") == "forgeinator-dev"
 json.dump({"v": 1, "channel": "stable", "games": []}, open(p, "w"))
 assert qam_forge.request(home, "forgeinator:a") == "forgeinator"
 print("ok")
+
+# Descargas: la app cerrada no puede estar «descargando».
+with tempfile.TemporaryDirectory() as home:
+    base = os.path.dirname(qam_forge.path(home))
+    os.makedirs(base)
+    with open(os.path.join(base, "downloads.json"), "w") as f:
+        json.dump([{"state": "active", "size": 10, "added": 1, "meta": {"title": "J", "version": "v1"}}], f)
+    with open(os.path.join(base, "service-games.json"), "w") as f:
+        f.write("{roto")
+    assert [d["state"] for d in qam_forge.downloads(home, False)] == ["paused"]
+    assert [d["state"] for d in qam_forge.downloads(home, True)] == ["active"]

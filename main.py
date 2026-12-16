@@ -314,6 +314,17 @@ class Plugin:
         """Juegos que publica Forgeinator, para el selector de Inicio."""
         return qam_forge.read(_home()) if qam_forge is not None else []
 
+    async def forge_downloads(self) -> dict:
+        """Para el bloque Forge de las Descargas de Steam. Solo pregunta al servicio si tiene algo a medias (arranca un Python)."""
+        if qam_forge is None:
+            return {"saved": [], "jobs": []}
+        app = qam_forge.channel_app(_home())
+        running = app in ((await self.apps_running()).get("ids") or [])
+        saved = qam_forge.downloads(_home(), running)
+        busy = any(d["source"] == "service" and d["state"] in ("queued", "active", "done", "error") and time.time() - d["added"] < 3600 for d in saved)
+        jobs = (await self.forge_jobs()).get("jobs") if busy else None
+        return {"saved": saved, "jobs": jobs or []}
+
     async def forge_open(self, key: str) -> dict:
         """Botón «Gestionar» del Inicio: abre Forgeinator en ese juego."""
         app = qam_forge.request(_home(), str(key)) if qam_forge is not None else ""

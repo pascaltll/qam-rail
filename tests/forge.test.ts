@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { insertAfterRoute, isActive, jobFor, jobText, releaseText, type Job } from "../src/forgeModel";
+import { downloadRows, insertBeforeSections, insertAfterRoute, isActive, jobFor, jobText, releaseText, type Job } from "../src/forgeModel";
 
 const j = (state: Job["state"], extra: Partial<Job> = {}): Job => ({ job: "g1", id: "a", tag: "v2", state, progress: 0.42, message: "", ...extra });
 
@@ -34,5 +34,31 @@ describe("entrada Forge en el menú de Steam", () => {
     const kids = [item("/home")];
     expect(insertAfterRoute({ props: { children: kids } }, "/library", extra)).toBe(false);
     expect(kids.length).toBe(1);
+  });
+});
+
+describe("bloque de Forge en las Descargas de Steam", () => {
+  const card = { appid: 7, title: "Juego", variant: "", kind: "port", installed_version: "v1", available_version: "", state: "ready", key: "forgeinator:a" };
+  const saved = (extra: object) => ({ source: "app" as const, title: "Juego", version: "v1", state: "done", size: 5e6, added: 1000, error: "", ...extra });
+  it("sin nada no hay filas", () => expect(downloadRows([], [], [card], 2000)).toEqual([]));
+  it("el trabajo en marcha manda sobre lo guardado", () => {
+    const rows = downloadRows([saved({ source: "service", state: "active" })], [{ job: "g1", id: "a", tag: "v2", state: "downloading", progress: 0.5, message: "" }], [card], 2000);
+    expect(rows.map((r) => [r.kind, r.title, r.progress])).toEqual([["active", "Juego", 0.5]]);
+  });
+  it("actualización disponible y lo terminado hoy; lo viejo no", () => {
+    const rows = downloadRows([saved({}), saved({ title: "Otro", added: -100000 })], [], [{ ...card, available_version: "v2" }], 2000);
+    expect(rows.map((r) => [r.kind, r.text])).toEqual([["update", "Hay v2 · tienes v1"], ["done", "Instalada · v1 · 5 MB"]]);
+  });
+});
+
+describe("sección dentro de la lista de Steam", () => {
+  it("va la primera y no se repite", () => {
+    const list: unknown[] = [{ props: { eSection: 1 } }, { props: { eSection: 2 } }];
+    const header = [{ props: { eSection: 0 } }];
+    const tree = { props: { children: [{ props: { children: header } }, false, { props: { children: [{ props: {} }, { props: { children: list } }] } }] } };
+    expect(insertBeforeSections(tree, { key: "f" })).toBe(true);
+    insertBeforeSections(tree, { key: "f" });
+    expect([header.length, list.length, (list[0] as { key: string }).key]).toEqual([1, 3, "f"]);
+    expect(insertBeforeSections({ props: { children: [] } }, { key: "f" })).toBe(false);
   });
 });
