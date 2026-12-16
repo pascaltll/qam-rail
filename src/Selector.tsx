@@ -1,7 +1,8 @@
 // Inicio propio de «Libreta»: fotos pegadas con cinta, la elegida en el centro. Apagado por defecto (Temas).
 import { Component, useEffect, useRef, useState, useSyncExternalStore, type FC, type ReactNode } from "react";
 import { Focusable, Navigation } from "@decky/ui";
-import { callable, toaster } from "@decky/api";
+import { callable } from "@decky/api";
+import { openGameSheet, playGame } from "./GameSheet";
 
 import handFont from "../assets/PatrickHand-Regular.ttf";
 import titleFont from "../assets/Kalam-Bold.ttf";
@@ -39,18 +40,7 @@ const Pic: FC<{ urls: string[]; className?: string; fallback?: ReactNode }> = ({
 
 const forgeGames = callable<[], ForgeCard[]>("forge_games");
 
-const forgeOpen = callable<[key: string], { ok: boolean }>("forge_open");
-
-const forgeFailed = () => toaster.toast({ title: "QAM Rail", body: "No se pudo abrir Forgeinator" });
-
 let remembered = 0; // appid elegido: al volver a Inicio se sigue donde estaba
-
-const play = (g: SelectorGame) => {
-  const sc = (window as unknown as { SteamClient?: { Apps?: { RunGame?: (...a: unknown[]) => void }; Installs?: { OpenInstallWizard?: (ids: number[]) => void } } }).SteamClient;
-  if (g.installed) sc?.Apps?.RunGame?.(g.gameid, "", -1, 100);
-  else if (sc?.Installs?.OpenInstallWizard) sc.Installs.OpenInstallWizard([g.id]);
-  else Navigation.Navigate(`/library/app/${g.id}`);
-};
 
 export const Selector: FC<{ games?: SelectorGame[] }> = ({ games: given }) => {
   const [steam] = useState(() => given ?? recentGames((window as unknown as { appStore?: SelectorStore }).appStore));
@@ -66,7 +56,7 @@ export const Selector: FC<{ games?: SelectorGame[] }> = ({ games: given }) => {
   const g: SelectorGame | undefined = games[at];
   if (g) remembered = g.id;
   const move = (d: number) => setAt((v) => wrapAt(v, d, total));
-  const act = () => (g ? play(g) : Navigation.Navigate("/library"));
+  const act = () => (g ? playGame(g) : Navigation.Navigate("/library"));
   const props = {
     onGamepadDirection: (e: { detail?: { button?: number }; stopPropagation?: () => void }) => {
       const b = e.detail?.button;
@@ -75,8 +65,8 @@ export const Selector: FC<{ games?: SelectorGame[] }> = ({ games: given }) => {
     onSecondaryButton: () => { if (g) Navigation.Navigate(`/library/app/${g.id}`); },
     onOKActionDescription: g ? (g.installed ? "Jugar" : "Instalar") : "Abrir",
     onSecondaryActionDescription: g ? "Ver ficha" : undefined,
-    onOptionsButton: g?.forge?.key ? () => { const key = g.forge?.key; if (key) void forgeOpen(key).then((r) => { if (!r?.ok) forgeFailed(); }, forgeFailed); } : undefined,
-    onOptionsActionDescription: g?.forge?.key ? "Gestionar" : undefined,
+    onOptionsButton: g ? () => openGameSheet(g) : undefined,
+    onOptionsActionDescription: g ? "Opciones" : undefined,
   } as Record<string, unknown>;
   return (
     <div className="qs" onTouchStart={(e) => { touch.current = e.touches[0].clientX; }}

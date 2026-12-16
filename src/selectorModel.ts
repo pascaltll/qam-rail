@@ -1,5 +1,5 @@
 // Datos del selector de Inicio. Puro y probado: no toca Steam.
-export interface SelectorGame { forge?: ForgeCard; id: number; name: string; gameid: string; installed: boolean; minutes: number; last: number; covers: string[]; heroes: string[] }
+export interface SelectorGame { forge?: ForgeCard; steam?: boolean; id: number; name: string; gameid: string; installed: boolean; minutes: number; last: number; covers: string[]; heroes: string[] }
 interface RawApp {
   appid?: number; app_type?: number; display_name?: string; gameid?: string; installed?: boolean;
   minutes_playtime_forever?: number; rt_last_time_played?: number; library_capsule_filename?: string;
@@ -39,6 +39,22 @@ export function ringOffset(i: number, at: number, total: number): number {
   return o > total / 2 ? o - total : o;
 }
 
+export interface SheetAction { id: "play" | "page" | "favorite" | "controller" | "properties" | "uninstall" | "forge"; label: string; forge?: boolean; wide?: boolean }
+
+/** Acciones de la hoja de un juego, en orden. Desinstalar solo en juegos de Steam instalados (los accesos se gestionan en su app). Puro (probado). */
+export function sheetActions(g: SelectorGame, favorite: boolean): SheetAction[] {
+  const out: SheetAction[] = [
+    { id: "play", label: g.installed ? "Jugar" : "Instalar" },
+    { id: "page", label: "Ficha" },
+    { id: "favorite", label: favorite ? "Quitar de favoritos" : "Favorito" },
+    { id: "properties", label: "Propiedades" },
+  ];
+  if (g.installed) out.push({ id: "controller", label: "Mando" });
+  if (g.installed && g.steam) out.push({ id: "uninstall", label: "Desinstalar…" });
+  if (g.forge?.key) out.push({ id: "forge", label: "Gestionar en Forgeinator", forge: true, wide: true });
+  return out;
+}
+
 const GAME = 1, SHORTCUT = 1073741824;
 const list = (v: Array<string | undefined>): string[] => v.filter((x): x is string => !!x);
 
@@ -51,7 +67,7 @@ export function recentGames(store: SelectorStore | undefined, max = 15): Selecto
     .map((a) => {
       const id = a.appid as number;
       return {
-        id, name: a.display_name ?? "", gameid: a.gameid ?? String(id), installed: !!a.installed,
+        id, name: a.display_name ?? "", gameid: a.gameid ?? String(id), installed: !!a.installed, steam: a.app_type === GAME,
         minutes: a.minutes_playtime_forever ?? 0, last: a.rt_last_time_played ?? 0,
         covers: list([...(store.GetCustomVerticalCapsuleURLs?.(a) ?? []), a.library_capsule_filename ? `/assets/${id}/${a.library_capsule_filename}` : undefined, store.GetVerticalCapsuleURLForApp?.(a)]),
         heroes: list([...(store.GetCustomHeroImageURLs?.(a) ?? []), `/assets/${id}/library_hero.jpg`, `https://shared.steamstatic.com/store_item_assets/steam/apps/${id}/library_hero.jpg`]),

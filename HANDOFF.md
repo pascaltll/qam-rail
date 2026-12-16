@@ -1,5 +1,10 @@
 # Traspaso de la conversación (25-nov-2026, dev.104)
 
+## 16-12-2026 · Hoja de Y (dev.247)
+- Camino C elegido; paso 1 hecho: hoja con acciones de Steam y «Gestionar» para Forge. Instalada.
+- Probado por CDP: abrir, favorito (restaurado), Propiedades, ruta de Mando y B. Sin probar: con el mando físico, Jugar y Desinstalar desde la hoja.
+- Siguiente (paso 2): bloque Forge según el juego esté logrado o en proceso.
+
 ## 16-12-2026 · Fase 3 (dev.246)
 - Aviso «Nueva ↑» y botón Y «Gestionar» en el Inicio; petición en ~/.local/share/forgeinator/abrir.json. Con Forgeinator 3.60.
 - Instalados los dos. Y abrió la estable la primera vez (ficha sin canal): corregido. Sin confirmar: que abra la ficha del juego en dev y el aviso con una versión nueva real.

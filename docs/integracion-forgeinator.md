@@ -161,3 +161,21 @@ Forgeinator usa sus temas propios. Propuesta en dos pasos: (1) añadir Grafito y
 - Si Steam guarda horas jugadas fiables para accesos que no son suyos.
 - Cómo abrir Forgeinator directamente en la ficha de un juego (no existe hoy).
 - El servicio de catálogo de Forgeinator usa el puerto 8765, igual que la web de pruebas de QAM Rail: hay que separarlos.
+
+## 10. Interacción: por qué y a dónde abrir (propuesta, 16-12-2026)
+
+Maqueta: `docs/maquetas/integracion.html`. Regla: se sale del Inicio solo cuando hay algo que hacer, se llega a la pantalla
+de ese trabajo y B devuelve al Inicio. Orden: volver → destino exacto (juego y sección) → hoja de **Y** → estados (falta copia,
+no arrancó, descargando) → tonos compartidos.
+
+**Decidido (16-12-2026):** **Y** abre la hoja intermedia sobre el Inicio; no salta directo al siguiente paso.
+
+## 11. Y para todos los juegos y dónde vive Forgeinator (en discusión, 16-12-2026)
+
+- **Y** = hoja de opciones de cualquier juego (acciones de Steam); los de Forge llevan además su bloque. Nada implementado.
+- Caminos: A) app aparte; B) páginas dentro de Steam con motor sin pantalla; C) mixto por pasos. **Elegido: C** (16-12-2026); en la hoja de Y van primero las acciones de Steam y después el bloque Forge.
+- Dato: ~27 600 líneas en `hub/`; 10 de 103 módulos usan pygame (~13 400 líneas). Ya existe `forgeinatord` (solo descargas).
+- Sin comprobar: qué acciones de Steam se pueden llamar desde el selector; coste real de una página dentro de Steam.
+
+**Idea de Carlos (16-12-2026), para el bloque Forge:** un juego ya logrado casi no cambia (actualizar y jugar); uno en proceso
+necesita versiones, copia, formas de abrirlo y registro. El bloque debe mostrar poco en el primero y todo en el segundo.

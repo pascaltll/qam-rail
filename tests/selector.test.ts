@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { forgeText, isTool, placeOf, playedText, recentGames, ringOffset, withForge, wrapAt } from "../src/selectorModel";
+import { sheetActions, forgeText, isTool, placeOf, playedText, recentGames, ringOffset, withForge, wrapAt } from "../src/selectorModel";
 
 const store = {
   allApps: [
@@ -54,5 +54,20 @@ describe("versión nueva", () => {
     const c = { appid: 1, title: "X", variant: "", kind: "recomp", installed_version: "v1", state: "ready" };
     expect(forgeText({ ...c, available_version: "v2" })).toBe("recomp · v1 · hay v2");
     expect(forgeText({ ...c, available_version: "crossplatform-beta-2" })).toBe("recomp · v1 · hay versión nueva");
+  });
+});
+
+describe("hoja de un juego", () => {
+  const base = { id: 1, name: "X", gameid: "1", installed: true, minutes: 0, last: 1, covers: [], heroes: [] };
+  const ids = (g: Parameters<typeof sheetActions>[0]) => sheetActions(g, false).map((a) => a.id);
+  it("Steam primero; desinstalar solo en juegos de Steam instalados", () => {
+    expect(ids({ ...base, steam: true })).toEqual(["play", "page", "favorite", "properties", "controller", "uninstall"]);
+    expect(ids({ ...base, steam: false })).not.toContain("uninstall");
+    expect(ids({ ...base, steam: true, installed: false })).toEqual(["play", "page", "favorite", "properties"]);
+    expect(sheetActions({ ...base, installed: false }, true).map((a) => a.label).slice(0, 3)).toEqual(["Instalar", "Ficha", "Quitar de favoritos"]);
+  });
+  it("Forge va al final", () => {
+    const forge = { appid: 1, title: "X", variant: "", kind: "", installed_version: "", state: "ready", key: "forgeinator:a" };
+    expect(ids({ ...base, forge }).slice(-1)).toEqual(["forge"]);
   });
 });

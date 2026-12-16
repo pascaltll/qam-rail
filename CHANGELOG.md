@@ -1,5 +1,8 @@
 # Cambios
 
+## dev.247
+- Inicio propio: **Y** abre la hoja de opciones de cualquier juego: Jugar o Instalar, Ficha, Favorito, Propiedades, Mando y Desinstalar (solo juegos de Steam). En los de Forgeinator, «Gestionar» queda abajo, en su bloque.
+
 ## dev.246
 - Inicio propio: un juego de Forgeinator con versión nueva lleva la etiqueta «Nueva ↑» y lo dice en la línea pequeña. **Y** («Gestionar») abre Forgeinator en ese juego. Necesita Forgeinator 3.60. Sin confirmar con el mando.
 
