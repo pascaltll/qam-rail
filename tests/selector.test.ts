@@ -48,3 +48,11 @@ describe("selector con Forgeinator", () => {
     expect(ringOffset(4, 0, 5)).toBe(-1); expect(ringOffset(1, 0, 5)).toBe(1);
   });
 });
+
+describe("versión nueva", () => {
+  it("la línea pequeña la anuncia", () => {
+    const c = { appid: 1, title: "X", variant: "", kind: "recomp", installed_version: "v1", state: "ready" };
+    expect(forgeText({ ...c, available_version: "v2" })).toBe("recomp · v1 · hay v2");
+    expect(forgeText({ ...c, available_version: "crossplatform-beta-2" })).toBe("recomp · v1 · hay versión nueva");
+  });
+});

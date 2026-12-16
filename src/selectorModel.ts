@@ -11,7 +11,7 @@ export interface SelectorStore {
   GetCustomHeroImageURLs?: (a: RawApp) => string[] | undefined;
 }
 /** Ficha que publica Forgeinator (ver docs/integracion-forgeinator.md). */
-export interface ForgeCard { appid: number; title: string; variant: string; kind: string; installed_version: string; state: string }
+export interface ForgeCard { appid: number; title: string; variant: string; kind: string; installed_version: string; state: string; key?: string; available_version?: string }
 
 /** No son juegos: no salen en el Inicio (se abren desde Apps). Puro (probado). */
 export const isTool = (name: string): boolean => /^(qam benchmark|forgeinator\b.*|recomp hub\b.*)$/i.test(name.trim());
@@ -26,8 +26,9 @@ export function withForge(games: SelectorGame[], cards: ForgeCard[] | undefined)
 /** La línea pequeña de un juego de Forge: variante · tipo · versión. */
 export function forgeText(c: ForgeCard | undefined): string {
   if (!c) return "";
-  const v = c.installed_version;
-  return [c.variant, c.kind, v && v.length <= 14 ? (/^\d/.test(v) ? `v${v}` : v) : ""].filter(Boolean).join(" · ");
+  const tag = (v: string | undefined) => (v && v.length <= 14 ? (/^\d/.test(v) ? `v${v}` : v) : "");
+  const next = c.available_version ? `hay ${tag(c.available_version) || "versión nueva"}` : "";
+  return [c.variant, c.kind, tag(c.installed_version), next].filter(Boolean).join(" · ");
 }
 
 /** Siguiente puesto, en círculo. */

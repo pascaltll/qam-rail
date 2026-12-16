@@ -1,5 +1,8 @@
 # Cambios
 
+## dev.246
+- Inicio propio: un juego de Forgeinator con versión nueva lleva la etiqueta «Nueva ↑» y lo dice en la línea pequeña. **Y** («Gestionar») abre Forgeinator en ese juego. Necesita Forgeinator 3.60. Sin confirmar con el mando.
+
 ## dev.245
 - Inicio propio con Forgeinator: lee su ficha (`juegos.json`, Forgeinator 3.59) y enseña esos juegos con nombre limpio, etiqueta «Forge» y variante, tipo y versión. Sin ficha se ve como antes.
 - El selector da la vuelta en círculo y ya no muestra herramientas (benchmark, Forgeinator).

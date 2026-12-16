@@ -1,5 +1,9 @@
 # Traspaso de la conversación (25-nov-2026, dev.104)
 
+## 16-12-2026 · Fase 3 (dev.246)
+- Aviso «Nueva ↑» y botón Y «Gestionar» en el Inicio; petición en ~/.local/share/forgeinator/abrir.json. Con Forgeinator 3.60.
+- Instalados los dos. Y abrió la estable la primera vez (ficha sin canal): corregido. Sin confirmar: que abra la ficha del juego en dev y el aviso con una versión nueva real.
+
 ## 16-12-2026 · Integración con Forgeinator (dev.245)
 - Decidido: Forgeinator = taller; selector de una sola fila (docs/integracion-forgeinator.md).
 - Hechas las fases 1 y 2: Forgeinator 3.59 publica juegos.json y el selector la lee. Instalado y visto en captura.

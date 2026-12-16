@@ -314,6 +314,15 @@ class Plugin:
         """Juegos que publica Forgeinator, para el selector de Inicio."""
         return qam_forge.read(_home()) if qam_forge is not None else []
 
+    async def forge_open(self, key: str) -> dict:
+        """Botón «Gestionar» del Inicio: abre Forgeinator en ese juego."""
+        app = qam_forge.request(_home(), str(key)) if qam_forge is not None else ""
+        if not app:
+            return {"ok": False}
+        if app in ((await self.apps_running()).get("ids") or []):
+            return {"ok": True, "running": True}      # relanzarlo cerraría el abierto (y sus descargas): él lee la petición
+        return await self.apps_run(app)
+
     async def qam_double_status(self) -> dict:
         return {"pads": len(getattr(self, "_dbl_fds", {}) or {})}
 

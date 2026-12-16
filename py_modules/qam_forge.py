@@ -2,6 +2,7 @@
 Contrato v1 en docs/integracion-forgeinator.md."""
 import json
 import os
+import time
 
 MAX_BYTES = 512 * 1024
 
@@ -25,7 +26,25 @@ def read(home: str) -> list:
             if not isinstance(appid, int) or not isinstance(title, str) or not title.strip():
                 continue
             out.append({"appid": appid & 0xFFFFFFFF, "title": title[:120],
-                        **{k: str(g.get(k) or "")[:60] for k in ("variant", "kind", "installed_version", "state")}})
+                        **{k: str(g.get(k) or "")[:60] for k in ("key", "variant", "kind", "installed_version", "available_version", "state")}})
         return out[:500]
     except (OSError, ValueError, AttributeError, TypeError):
         return []
+
+
+def request(home: str, key: str) -> str:
+    """Deja la petición «abre este juego» y devuelve el id de la app que la atenderá ("" si la clave no vale).
+    La app es la del canal que escribió la ficha: así es una versión que entiende la petición."""
+    if not str(key).startswith("forgeinator:") or len(key) > 200:
+        return ""
+    try:
+        with open(path(home), encoding="utf-8") as f:
+            channel = json.load(f).get("channel")
+        target = os.path.join(os.path.dirname(path(home)), "abrir.json")
+        with open(target + ".tmp", "w", encoding="utf-8") as f:
+            json.dump({"v": 1, "key": key, "t": int(time.time())}, f)
+        os.replace(target + ".tmp", target)
+    except (OSError, ValueError, AttributeError):
+        return ""
+    # Sin canal = ficha de la 3.59, que solo existió como dev. La estable que la publique dirá «stable».
+    return "forgeinator" if channel == "stable" else "forgeinator-dev"

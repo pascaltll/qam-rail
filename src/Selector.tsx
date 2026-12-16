@@ -1,7 +1,7 @@
 // Inicio propio de «Libreta»: fotos pegadas con cinta, la elegida en el centro. Apagado por defecto (Temas).
 import { Component, useEffect, useRef, useState, useSyncExternalStore, type FC, type ReactNode } from "react";
 import { Focusable, Navigation } from "@decky/ui";
-import { callable } from "@decky/api";
+import { callable, toaster } from "@decky/api";
 
 import handFont from "../assets/PatrickHand-Regular.ttf";
 import titleFont from "../assets/Kalam-Bold.ttf";
@@ -24,6 +24,7 @@ const CSS = `
 .qs-tape{position:absolute;left:50%;top:-11px;width:84px;height:21px;margin-left:-42px;background:rgba(214,203,170,.82);transform:rotate(-3deg)}
 .qs-card[data-on] .qs-tape{background:#ffd630;opacity:.9}
 .qs-forge{position:absolute;right:4px;bottom:20px;padding:0 9px;transform:rotate(-6deg);background:#ffd630;color:${INK};font:15px qrTitle,sans-serif;box-shadow:0 2px 6px rgba(0,0,0,.35)}
+.qs-forge[data-new]{background:#ffa3c4}
 .qs-name[data-long]{font-size:20px;top:399px}
 .qs-name{position:absolute;left:0;right:0;top:396px;text-align:center;font:26px qrTitle,sans-serif;white-space:nowrap}
 .qs-name span{padding:0 10px;background:linear-gradient(transparent 55%,#ffd630 55%,#ffd630 90%,transparent 90%)}
@@ -37,6 +38,10 @@ const Pic: FC<{ urls: string[]; className?: string; fallback?: ReactNode }> = ({
 };
 
 const forgeGames = callable<[], ForgeCard[]>("forge_games");
+
+const forgeOpen = callable<[key: string], { ok: boolean }>("forge_open");
+
+const forgeFailed = () => toaster.toast({ title: "QAM Rail", body: "No se pudo abrir Forgeinator" });
 
 let remembered = 0; // appid elegido: al volver a Inicio se sigue donde estaba
 
@@ -70,6 +75,8 @@ export const Selector: FC<{ games?: SelectorGame[] }> = ({ games: given }) => {
     onSecondaryButton: () => { if (g) Navigation.Navigate(`/library/app/${g.id}`); },
     onOKActionDescription: g ? (g.installed ? "Jugar" : "Instalar") : "Abrir",
     onSecondaryActionDescription: g ? "Ver ficha" : undefined,
+    onOptionsButton: g?.forge?.key ? () => { const key = g.forge?.key; if (key) void forgeOpen(key).then((r) => { if (!r?.ok) forgeFailed(); }, forgeFailed); } : undefined,
+    onOptionsActionDescription: g?.forge?.key ? "Gestionar" : undefined,
   } as Record<string, unknown>;
   return (
     <div className="qs" onTouchStart={(e) => { touch.current = e.touches[0].clientX; }}
@@ -86,7 +93,7 @@ export const Selector: FC<{ games?: SelectorGame[] }> = ({ games: given }) => {
               style={{ transform: `translate(${p.x}px,${p.y}px) scale(${p.scale}) rotate(${p.rot}deg)`, opacity: p.opacity, zIndex: 10 - Math.abs(ringOffset(i, at, total)) }}>
               <i className="qs-tape" />
               {game ? <Pic urls={game.covers} fallback={<div className="qs-blank">{game.name}</div>} /> : <div className="qs-blank">Biblioteca</div>}
-              {game?.forge && <span className="qs-forge">Forge</span>}
+              {game?.forge && <span className="qs-forge" {...(game.forge.available_version ? { "data-new": "1" } : {})}>{game.forge.available_version ? "Nueva ↑" : "Forge"}</span>}
             </div>
           );
         })}
