@@ -179,3 +179,5 @@ no arrancó, descargando) → tonos compartidos.
 
 **Idea de Carlos (16-12-2026), para el bloque Forge:** un juego ya logrado casi no cambia (actualizar y jugar); uno en proceso
 necesita versiones, copia, formas de abrirlo y registro. El bloque debe mostrar poco en el primero y todo en el segundo.
+
+**Prueba del paso 3 (dev.248):** página de versiones dentro de Steam en 201 ms (una medida), sin arrancar la app. Memoria sin medir.

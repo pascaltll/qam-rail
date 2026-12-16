@@ -15,6 +15,7 @@ json.dump({"v": 1, "games": [{"steam_appid": -5, "title": "Juego", "variant": "U
                              {"steam_appid": "x", "title": "mal"}, {"steam_appid": 3, "title": "  "}]}, open(p, "w"))
 assert qam_forge.read(home) == [{"appid": 4294967291, "title": "Juego", "key": "", "variant": "USA", "kind": "recomp", "installed_version": "v1",
                                  "available_version": "", "state": "ready"}]
+assert qam_forge.channel_app(home) == "forgeinator-dev"
 assert qam_forge.request(home, "../x") == ""
 assert qam_forge.request(home, "forgeinator:a") == "forgeinator-dev"
 assert json.load(open(os.path.join(os.path.dirname(p), "abrir.json")))["key"] == "forgeinator:a"

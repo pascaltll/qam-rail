@@ -26,6 +26,7 @@ import { setTierContext } from "./powerTiers";
 import { learned } from "./menuStats";
 import { currentPalette, setUiPrefs, uiPrefs, type UiPrefs } from "./appearance";
 import { situation } from "./situation";
+import { ForgePage, FORGE_ROUTE } from "./ForgePage";
 import { addEventListener, definePlugin, removeEventListener, routerHook, toaster } from "@decky/api";
 import { BigKeyboardPage } from "./BigKeyboardPage";
 import { SwitcherPage } from "./SwitcherPage";
@@ -95,6 +96,7 @@ export default definePlugin(() => {
     try {
       homePatch = routerHook.addPatch("/library/home", (route: any) => ({ ...route, children: <HomeSwitch>{route.children}</HomeSwitch> }));
     } catch { /* sin parche: se queda el Inicio de Steam */ }
+    try { routerHook.addRoute(FORGE_ROUTE, ForgePage, { exact: true }); } catch { /* sin ruta: Versiones no abre */ }
     try { routerHook.addRoute(SWITCHER_ROUTE, SwitcherPage, { exact: true }); swRoute = true; } catch { /* sin ruta: no hay cambiador */ }
     try { addEventListener("qam_trans", onTrans); transListening = true; } catch { /* sin eventos: no hay prueba de transiciones */ }
     try { unhookKb = installKbHook(); } catch { /* sin gancho: solo falta la prueba por CDP */ }
@@ -264,6 +266,7 @@ export default definePlugin(() => {
       stopLink();
       if (swListening) { try { removeEventListener("qam_switcher", onSwitcher); } catch { /* nada */ } }
       try { unhookSw(); } catch { /* nada */ }
+      try { routerHook.removeRoute(FORGE_ROUTE); } catch { /* nada */ }
       if (swRoute) { try { routerHook.removeRoute(SWITCHER_ROUTE); } catch { /* nada */ } }
       if (kbListening) { try { removeEventListener("qam_kb", onKbCombo); } catch { /* nada */ } }
       if (transListening) { try { removeEventListener("qam_trans", onTrans); } catch { /* nada */ } }

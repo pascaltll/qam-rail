@@ -323,6 +323,20 @@ class Plugin:
             return {"ok": True, "running": True}      # relanzarlo cerraría el abierto (y sus descargas): él lee la petición
         return await self.apps_run(app)
 
+    async def forge_versions(self, key: str) -> dict:
+        """Versiones de un juego de Forgeinator (sin su interfaz), para la página dentro de Steam."""
+        app = qam_forge.channel_app(_home()) if qam_forge is not None else ""
+        folder = os.path.join(_apps_dir(), app) if app else ""
+        if not str(key).startswith("forgeinator:") or not os.path.isdir(folder):
+            return {"ok": False, "error": "Forgeinator no está instalado"}
+        code, out = await self._run_script(folder, ["/usr/bin/python3", "-B", "-m", "hub.versiones", str(key).split(":", 1)[1]], 10)
+        for line in reversed(out.splitlines() if code == 0 else []):
+            try:
+                return json.loads(line)
+            except ValueError:
+                continue
+        return {"ok": False, "error": "Forgeinator 3.61 o posterior no respondió"}
+
     async def qam_double_status(self) -> dict:
         return {"pads": len(getattr(self, "_dbl_fds", {}) or {})}
 

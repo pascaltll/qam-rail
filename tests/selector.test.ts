@@ -68,6 +68,6 @@ describe("hoja de un juego", () => {
   });
   it("Forge va al final", () => {
     const forge = { appid: 1, title: "X", variant: "", kind: "", installed_version: "", state: "ready", key: "forgeinator:a" };
-    expect(ids({ ...base, forge }).slice(-1)).toEqual(["forge"]);
+    expect(ids({ ...base, forge }).slice(-2)).toEqual(["versions", "forge"]);
   });
 });

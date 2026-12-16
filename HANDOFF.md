@@ -1,5 +1,9 @@
 # Traspaso de la conversación (25-nov-2026, dev.104)
 
+## 16-12-2026 · Prueba de página dentro de Steam (dev.248 + Forgeinator 3.61)
+- Y › Versiones abre /qam-rail/forge: 201 ms frente a ~3 s y tirones de la app. Solo lectura. Sin Biblioteca en el Inicio.
+- Sin confirmar con el mando. Siguiente: decidir si el camino C sigue (actualizar/volver a una versión desde la página).
+
 ## 16-12-2026 · Hoja de Y (dev.247)
 - Camino C elegido; paso 1 hecho: hoja con acciones de Steam y «Gestionar» para Forge. Instalada.
 - Probado por CDP: abrir, favorito (restaurado), Propiedades, ruta de Mando y B. Sin probar: con el mando físico, Jugar y Desinstalar desde la hoja.

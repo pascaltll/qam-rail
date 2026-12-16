@@ -52,7 +52,7 @@ export const Selector: FC<{ games?: SelectorGame[] }> = ({ games: given }) => {
   const box = useRef<HTMLDivElement | null>(null);
   const touch = useRef<number | null>(null);
   useEffect(() => { const t = window.setTimeout(() => takeFocus(box.current), 120); return () => window.clearTimeout(t); }, []);
-  const total = games.length + 1; // la última foto es la biblioteca
+  const total = games.length || 1; // la biblioteca solo si no hay nada jugado (ya está en el menú de Steam)
   const g: SelectorGame | undefined = games[at];
   if (g) remembered = g.id;
   const move = (d: number) => setAt((v) => wrapAt(v, d, total));

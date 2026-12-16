@@ -1,5 +1,9 @@
 # Cambios
 
+## dev.248
+- Prueba: **Y › Versiones** abre una página dentro de Steam con las versiones de un juego de Forgeinator (3.61), sin arrancar su app. Solo lectura; muestra cuánto tardó.
+- El Inicio propio ya no lleva la foto «Biblioteca» (se entra por el menú de Steam); solo sale si no hay juegos jugados.
+
 ## dev.247
 - Inicio propio: **Y** abre la hoja de opciones de cualquier juego: Jugar o Instalar, Ficha, Favorito, Propiedades, Mando y Desinstalar (solo juegos de Steam). En los de Forgeinator, «Gestionar» queda abajo, en su bloque.
 

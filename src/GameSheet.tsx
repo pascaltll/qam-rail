@@ -7,6 +7,7 @@ import handFont from "../assets/PatrickHand-Regular.ttf";
 import titleFont from "../assets/Kalam-Bold.ttf";
 import { uiPrefs } from "./appearance";
 import { INK, PAPER, tuneNote } from "./note";
+import { openForgePage } from "./ForgePage";
 import { forgeText, sheetActions, type SelectorGame, type SheetAction } from "./selectorModel";
 
 const forgeOpen = callable<[key: string], { ok: boolean }>("forge_open");
@@ -46,6 +47,7 @@ const Sheet: FC<{ game: SelectorGame; closeModal?: () => void }> = ({ game, clos
       else if (id === "controller") steam()?.URL?.ExecuteSteamURL?.(`steam://controllerconfig/${game.id}`); // ShowControllerConfigurator no abría nada
       else if (id === "properties") Navigation.Navigate(`/app/${game.id}/properties`);
       else if (id === "uninstall") steam()?.Installs?.OpenUninstallWizard?.([game.id], false); // Steam pide confirmación
+      else if (id === "versions" && game.forge?.key) openForgePage(game.forge.key, game.name);
       else if (id === "forge" && game.forge?.key) void forgeOpen(game.forge.key).then((r) => { if (!r?.ok) fail("No se pudo abrir Forgeinator"); }, () => fail("No se pudo abrir Forgeinator"));
     } catch { fail("Steam no permite hacer eso desde aquí"); }
   };

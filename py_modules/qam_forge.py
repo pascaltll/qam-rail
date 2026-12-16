@@ -32,19 +32,25 @@ def read(home: str) -> list:
         return []
 
 
+def channel_app(home: str) -> str:
+    """La app que escribió la ficha. Sin canal = la 3.59, que solo existió como dev."""
+    try:
+        with open(path(home), encoding="utf-8") as f:
+            return "forgeinator" if json.load(f).get("channel") == "stable" else "forgeinator-dev"
+    except (OSError, ValueError, AttributeError):
+        return ""
+
+
 def request(home: str, key: str) -> str:
     """Deja la petición «abre este juego» y devuelve el id de la app que la atenderá ("" si la clave no vale).
     La app es la del canal que escribió la ficha: así es una versión que entiende la petición."""
-    if not str(key).startswith("forgeinator:") or len(key) > 200:
+    if not str(key).startswith("forgeinator:") or len(key) > 200 or not channel_app(home):
         return ""
     try:
-        with open(path(home), encoding="utf-8") as f:
-            channel = json.load(f).get("channel")
         target = os.path.join(os.path.dirname(path(home)), "abrir.json")
         with open(target + ".tmp", "w", encoding="utf-8") as f:
             json.dump({"v": 1, "key": key, "t": int(time.time())}, f)
         os.replace(target + ".tmp", target)
-    except (OSError, ValueError, AttributeError):
+    except OSError:
         return ""
-    # Sin canal = ficha de la 3.59, que solo existió como dev. La estable que la publique dirá «stable».
-    return "forgeinator" if channel == "stable" else "forgeinator-dev"
+    return channel_app(home)
