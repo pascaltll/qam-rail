@@ -1,6 +1,6 @@
 # Cambios
 
-## Sin publicar (desde 0.56.0)
+## dev.260 (sin publicar, desde 0.56.0)
 - Texto del selector de Inicio: con una hora justa decía «1 horas jugadas»; ahora «1 hora jugada» (con prueba). Sin instalar en la Ally.
 
 ## 0.56.0 (19-dic): estable
