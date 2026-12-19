@@ -20,6 +20,10 @@ describe("selector de Inicio", () => {
   });
   it("texto de horas y última vez", () => {
     const now = new Date(2026, 11, 14, 8).getTime();
+    expect(playedText({ minutes: 60, last: 0 }, now)).toBe("1 hora jugada");
+    expect(playedText({ minutes: 62, last: 0 }, now)).toBe("1 hora jugada");
+    expect(playedText({ minutes: 66, last: 0 }, now)).toBe("1,1 horas jugadas");
+    expect(playedText({ minutes: 45, last: 0 }, now)).toBe("45 min jugados");
     expect(playedText({ minutes: 291, last: new Date(2026, 11, 14, 1).getTime() / 1000 }, now)).toBe("4,9 horas jugadas · última vez hoy");
     expect(playedText({ minutes: 0, last: new Date(2026, 11, 13, 23).getTime() / 1000 }, now)).toBe("última vez ayer");
   });

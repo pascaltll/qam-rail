@@ -82,7 +82,10 @@ export function recentGames(store: SelectorStore | undefined, max = 15): Selecto
 
 export function playedText(g: Pick<SelectorGame, "minutes" | "last">, now = Date.now()): string {
   const out: string[] = [];
-  if (g.minutes >= 60) out.push(`${String(Math.round(g.minutes / 6) / 10).replace(".", ",")} horas jugadas`);
+  if (g.minutes >= 60) {
+    const h = Math.round(g.minutes / 6) / 10;
+    out.push(h === 1 ? "1 hora jugada" : `${String(h).replace(".", ",")} horas jugadas`);   // «1 horas» sonaba mal
+  }
   else if (g.minutes > 0) out.push(`${g.minutes} min jugados`);
   if (g.last) {
     const day = (ms: number) => { const d = new Date(ms); return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(); };
