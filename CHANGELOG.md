@@ -1,5 +1,9 @@
 # Cambios
 
+## 0.56.0 (19-dic): estable
+Trae dev.184 a dev.259. Lo principal: estilo **Libreta** y los tableros de pizarra (Grafito y Verde) en el panel y en Steam (Inicio propio con selector de juegos, ficha, Descargas, Ajustes, diálogos, avisos, menú izquierdo); sección **Temas**; «Sin franjas de Steam»; **Forge dentro de Steam** (entrada en el menú izquierdo, descargas en las Descargas de Steam, Explorar por juegos y consolas, instalar un juego nuevo, versiones, «Tu copia», todas las opciones de Steam en la hoja Y); doble pulsación del QAM solo con apps de escritorio; panel montado y dibujado en dos pasos (en pruebas, apagados); mejoras de rendimiento y de navegación con el mando.
+Necesita **Forgeinator 3.72** para todo lo de Forge. **Steam del 16-12:** cambió casi todas sus clases CSS; el tema ya no depende de ellas (tabla `src/steamClasses.json`, que hay que regenerar con `scripts/steam_classes.py` cuando Steam cambie de versión). Confirmado en la Ally con Steam 1797451042: barras ocultas, Biblioteca, ficha, búsqueda, Descargas y Ajustes con tema. Sin confirmar: avisos y menús con el mando tras esa actualización.
+
 ## dev.259
 - **Ocultar las barras y vestirlas vuelve a funcionar tras la actualización de Steam.** Causa: Steam dejó de publicar las clases de la cabecera y del pie en módulos con nombre legible (`BasicFooter`, `FooterLegend`, `DashboardBar`); el plugin no las encontraba y la hoja de estilo salía casi vacía (125 caracteres). Ahora, si no aparecen por módulo, se leen del documento (`#Footer`, `FlexGrowUniversalSearch`). Medido en la Ally con Bazzite 45.20261217; el resto de piezas del tema de Steam, ver HANDOFF.\n\n## dev.258\n- En la página de un juego instalado hay **Tu copia**: ver cuál tiene enlazada y elegirla. Necesita Forgeinator dev 3.72.
 
