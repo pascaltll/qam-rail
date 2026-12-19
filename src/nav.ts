@@ -13,10 +13,9 @@ export function rowOf(active: Box, all: Box[], tol = 6): "first" | "last" | "onl
   return first && last ? "only" : first ? "first" : last ? "last" : "middle";
 }
 
-/** Indice de la seccion vecina (sin dar la vuelta: en la ultima, «abajo» no hace nada). */
+/** Indice de la seccion vecina, en circulo: de la ultima se pasa a la primera y al reves. */
 export function neighbor(index: number, count: number, d: 1 | -1): number | null {
-  const n = index + d;
-  return n < 0 || n >= count ? null : n;
+  return count < 2 || index < 0 ? null : (index + d + count) % count;
 }
 
 /** El item enfocable que contiene a `el` (o null). */
@@ -57,8 +56,26 @@ export function navNodeOf(el: Element | null): NavNode | null {
 }
 
 /** Da el foco del mando a `el` (nodo de Steam si se encuentra; si no, foco del DOM). */
+type TreeNode = { m_element?: Element; m_Element?: Element; m_rgChildren?: TreeNode[]; BTakeFocus?: (how: number) => boolean };
+/** Puro (probado): el nodo que pinta exactamente ese elemento. */
+export function findTreeNode(root: TreeNode | undefined, el: Element): TreeNode | null {
+  if (!root) return null;
+  if ((root.m_element ?? root.m_Element) === el) return root;
+  for (const c of root.m_rgChildren ?? []) { const hit = findTreeNode(c, el); if (hit) return hit; }
+  return null;
+}
+function takeExactFocus(el: Element): boolean {
+  try {
+    const trees = (globalThis as unknown as { DFL?: { getGamepadNavigationTrees?: () => Array<{ m_Root?: TreeNode }> } }).DFL?.getGamepadNavigationTrees?.() ?? [];
+    for (const t of trees) { const n = findTreeNode(t.m_Root, el); if (n?.BTakeFocus) return n.BTakeFocus(3); }
+  } catch { /* sigue con lo de siempre */ }
+  return false;
+}
+
 export function takeFocus(el: HTMLElement | null): boolean {
   if (!el) return false;
+  // Una caja de texto no se alcanza subiendo por React (se enfocaba lo primero de la columna): se busca su nodo en los árboles de Steam.
+  if (el.tagName === "INPUT" && takeExactFocus(el)) return true;
   const n = navNodeOf(el);
   try { if (n?.TakeFocus) { n.TakeFocus(); return true; } } catch { /* sigue con el DOM */ }
   try { el.focus({ preventScroll: false }); } catch { /* nada */ }
@@ -122,7 +139,7 @@ export function visualRows(rects: Rect[]): number[][] {
  * (`remembered(rowIndex)` devuelve el indice recordado o null); si no, el mas cercano en horizontal.
  * Devuelve el indice destino o -1 (quedarse: borde). Las filas «extra» (reproductor anclado) van siempre al final.
  */
-export function listTarget(rects: Rect[], from: number, dir: number, opts: { extra?: number[]; remembered?: (rowItems: number[]) => number | null } = {}): number {
+export function listTarget(rects: Rect[], from: number, dir: number, opts: { extra?: number[]; remembered?: (rowItems: number[]) => number | null; wrap?: boolean } = {}): number {
   const extra = new Set(opts.extra ?? []);
   const main = rects.map((_, i) => i).filter((i) => !extra.has(i));
   const rowsMain = visualRows(main.map((i) => rects[i])).map((row) => row.map((k) => main[k]));
@@ -136,7 +153,9 @@ export function listTarget(rects: Rect[], from: number, dir: number, opts: { ext
     return k >= 0 && k < row.length ? row[k] : -1;
   }
   if (dir !== BTN.UP && dir !== BTN.DOWN) return -1;
-  const target = rows[ri + (dir === BTN.DOWN ? 1 : -1)];
+  let next = ri + (dir === BTN.DOWN ? 1 : -1);
+  if (opts.wrap && rows.length > 1) next = (next + rows.length) % rows.length;   // arriba del todo → abajo, y al reves
+  const target = rows[next];
   if (!target) return -1;
   const mem = opts.remembered?.(target);
   if (mem !== null && mem !== undefined && target.includes(mem)) return mem;

@@ -1,11 +1,11 @@
-import { alpha } from "./appearance";
+import { alpha, barSkin } from "./appearance";
 import { Focusable } from "@decky/ui";
 import { useRef, useState, type FC, type ReactNode } from "react";
 
 import { useTdp, type UseTdp } from "./tdpControl";
 import { tiers } from "./powerTiers";
 import { isActivePreset, type TdpView } from "./tdpModel";
-import { COLORS, Chip, ICONS, Icon, Keep, Row, cardStyle, focusRing, noActivate, passVertical, useDrag } from "./ui";
+import { BarFace, COLORS, Chip, ICONS, Icon, Keep, Row, Segments, cardStyle, ctrlRadius, focusRing, noActivate, passVertical, useDrag } from "./ui";
 
 const ERROR = "#ff8d8d";
 const DIR_LEFT = 11;
@@ -21,8 +21,8 @@ const pct = (v: number, min: number, max: number) => Math.min(100, Math.max(0, (
  */
 export const PowerBar: FC<{
   value: number; min: number; max: number; band?: { floor: number; ceil: number } | null; drawW?: number | null;
-  onChange: (w: number) => void; big?: boolean; floor?: number | null;
-}> = ({ value, min, max, band, drawW, onChange, big = true, floor }) => {
+  onChange: (w: number) => void; big?: boolean; floor?: number | null; label?: string;
+}> = ({ value, min, max, band, drawW, onChange, big = true, floor, label }) => {
   const [focused, setFocused] = useState(false);
   // Con el mando (TV, sin táctil) ir de 9 a 18 W eran 9 pulsaciones y cada una esperaba a Panel: ahora se parte del
   // último objetivo (no del valor aún sin confirmar) y, si se mantiene el ritmo, el paso sube a 2 y a 3 W.
@@ -37,20 +37,35 @@ export const PowerBar: FC<{
   };
   const p = pct(value, min, max);
   const drag = useDrag(min, max, 1, onChange);
+  const pad = {
+    onActivate: noActivate, onGamepadFocus: () => setFocused(true), onGamepadBlur: () => setFocused(false),
+    onGamepadDirection: (e: { detail?: { button?: number }; stopPropagation?: () => void; preventDefault?: () => void }) => {
+      const b = e.detail?.button;
+      if (b === DIR_LEFT) nudge(-1);
+      else if (b === DIR_RIGHT) nudge(1);
+      else passVertical(e);
+    },
+  };
+  if (label !== undefined) { // estilo «Barras»
+    return (
+      <Focusable data-qr="item" data-qr-h="1" noFocusRing {...pad} style={{ borderRadius: ctrlRadius(23), ...focusRing(focused) }}>
+        <div {...drag} style={drag.style}>
+          <BarFace icon={ICONS.bolt} label={label} value={`${Math.round(value)} W`} pct={p} bg={COLORS.track}>
+            {band && <div style={{ position: "absolute", bottom: 0, height: 4, background: COLORS.ok, left: `${pct(band.floor, min, max)}%`, width: `${Math.max(2, pct(band.ceil, min, max) - pct(band.floor, min, max))}%` }} />}
+            {typeof drawW === "number" && drawW >= min && drawW <= max && (
+              <div style={{ position: "absolute", top: 0, height: 7, width: 2, background: COLORS.text, opacity: 0.7, left: `${pct(drawW, min, max)}%` }} />
+            )}
+          </BarFace>
+        </div>
+      </Focusable>
+    );
+  }
   return (
     <Focusable
       data-qr="item"
       data-qr-h="1"
       noFocusRing
-      onActivate={noActivate}
-      onGamepadFocus={() => setFocused(true)}
-      onGamepadBlur={() => setFocused(false)}
-      onGamepadDirection={(e: { detail?: { button?: number }; stopPropagation?: () => void; preventDefault?: () => void }) => {
-        const b = e.detail?.button;
-        if (b === DIR_LEFT) nudge(-1);
-        else if (b === DIR_RIGHT) nudge(1);
-        else passVertical(e);
-      }}
+      {...pad}
       style={{ position: "relative", height: big ? 26 : 22, borderRadius: 8, ...focusRing(focused) }}
     >
       {/* Capa de toque: arrastrar con el dedo sobre toda la barra (con margen extra arriba y abajo). */}
@@ -105,27 +120,35 @@ const PowerCardInner: FC<{ t: UseTdp; variant?: "full" | "compact"; showDraw?: b
   const presets = v.presets.slice(0, sug?.enough ? 3 : 4);
   const caption = sug?.enough ? `Zona sugerida ${sug.floor}–${sug.ceil} W` : null;
   const detail = [
+    barSkin() ? caption : null,
     v.appliedW !== null && Math.abs(v.appliedW - v.watts) >= 0.5 ? `Aplicado ${fmt(v.appliedW)} W` : null,
     showDraw && t.drawW !== null ? `En uso ${fmt(t.drawW)} W` : null,
-    v.onAc ? "Con cargador" : null,
+    v.perSource ? (v.onAc ? "Valor con cargador" : "Valor en batería") : v.onAc ? "Con cargador" : null,
   ].filter(Boolean).join(" · ");
   const note = t.error ?? v.hint;
+  const bar = barSkin();
 
   return (
-    <div style={{ ...cardStyle, gap: 8 }}>
-      <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+    <div style={bar ? { display: "flex", flexDirection: "column", gap: 8 } : { ...cardStyle, gap: 8 }}>
+      {!bar && <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
         <Icon d={ICONS.bolt} size={16} color={COLORS.muted} />
         <span style={{ ...small, fontSize: 13, flexGrow: 1 }}>{title}</span>
         <span style={{ fontSize: full ? 26 : 22, fontWeight: 700, letterSpacing: -0.5, minWidth: 58, textAlign: "right" }}>{Math.round(v.watts)} W</span>
-      </div>
-      <PowerBar value={v.watts} min={v.min} max={v.max} onChange={t.setWatts}
+      </div>}
+      <PowerBar label={bar ? title : undefined} value={v.watts} min={v.min} max={v.max} onChange={t.setWatts}
         band={sug?.enough && sug.floor !== null && sug.ceil !== null ? { floor: sug.floor, ceil: sug.ceil } : null} drawW={t.drawW} big={full} floor={v.floor} />
       {zones && <MenuZones min={v.min} max={v.max} />}
-      <div style={{ display: "flex", ...small, fontSize: 11 }}>
+      {!bar && <div style={{ display: "flex", ...small, fontSize: 11 }}>
         <span style={{ width: 40 }}>{v.min} W</span>
         <span style={{ flex: 1, textAlign: "center" }}>{caption ?? (v.onAc ? "Con cargador: hasta " + v.max + " W" : "")}</span>
         <span style={{ width: 40, textAlign: "right" }}>{v.max} W</span>
-      </div>
+      </div>}
+      {bar ? (
+        <Segments
+          opts={[...(sug?.enough && sug.seed !== null ? [{ value: "sugerido", label: `Sugerido ${sug.seed}` }] : []), ...presets.map((p) => ({ value: p.id, label: `${p.label} ${p.watts}` }))]}
+          value={sug?.enough && sug.seed !== null && Math.abs(sug.seed - v.watts) < 0.5 ? "sugerido" : presets.find((p) => isActivePreset(p, v.watts))?.id ?? null}
+          onPick={(id: string) => { const p = presets.find((x) => x.id === id); if (p) t.applyPreset(p); else if (sug?.seed != null) t.setWatts(sug.seed); }} />
+      ) : (
       <Row gap={6}>
         {sug?.enough && sug.seed !== null && (
           <Chip compact active={Math.abs(sug.seed - v.watts) < 0.5} onClick={() => t.setWatts(sug.seed as number)}>Sugerido {sug.seed} W</Chip>
@@ -134,6 +157,7 @@ const PowerCardInner: FC<{ t: UseTdp; variant?: "full" | "compact"; showDraw?: b
           <Chip compact key={p.id} active={isActivePreset(p, v.watts)} onClick={() => t.applyPreset(p)}><span style={{ display: "flex", gap: 4, minWidth: 0, maxWidth: "100%", fontSize: 11 }}><span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{p.label}</span>{" "}<span style={{ flexShrink: 0 }}>{p.watts}</span></span></Chip>
         ))}
       </Row>
+      )}
       {/* Siempre con su hueco: cuando llegaba «En uso … W» empujaba lo de abajo (saltos medidos en Inicio). */}
       <div style={{ ...small, minHeight: 16, color: t.error ? ERROR : COLORS.muted }}>{note ?? detail}{note && detail ? ` · ${detail}` : ""}</div>
       {modes}

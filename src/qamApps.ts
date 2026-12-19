@@ -122,8 +122,29 @@ export function steamShortcutFor(app: Pick<QamApp, "name" | "steam_appid">, shor
   return shortcuts.find((s) => s.isShortcut && s.name.trim().toLowerCase() === n)?.appid ?? null;
 }
 
+/** Accesos no-Steam que Steam conoce. dev.187: `readApps` devuelve la colección de juegos locales, que NO incluye los
+ *  accesos no-Steam; con eso «Añadir a Steam» nunca veía el acceso ya creado y cada toque creaba otro (3 «MiniTube Dev»
+ *  duplicados). Ahora se pregunta a Steam por el appid guardado y se busca por nombre en todas las apps. */
+type StoreLike = {
+  appStore?: { GetAppOverviewByAppID?: (id: number) => { appid: number; display_name: string; app_type: number } | null };
+  collectionStore?: { allAppsCollection?: { allApps?: Array<{ appid: number; display_name: string; app_type: number }> } };
+};
+const SHORTCUT_TYPE = 1073741824;
+export function knownShortcuts(host: StoreLike, savedAppid?: number | null): Array<{ appid: number; name: string; isShortcut: boolean }> {
+  const out: Array<{ appid: number; name: string; isShortcut: boolean }> = [];
+  const saved = savedAppid ? host.appStore?.GetAppOverviewByAppID?.(savedAppid) : null;
+  if (saved) out.push({ appid: saved.appid, name: saved.display_name, isShortcut: saved.app_type === SHORTCUT_TYPE });
+  for (const a of host.collectionStore?.allAppsCollection?.allApps ?? []) {
+    if (a.app_type === SHORTCUT_TYPE) out.push({ appid: a.appid, name: a.display_name, isShortcut: true });
+  }
+  return out;
+}
+
 export function shortcutOf(app: QamApp): number | null {
-  try { return steamShortcutFor(app, readApps(window as never)); } catch { return null; }
+  try {
+    const sc = knownShortcuts(window as never, app.steam_appid);
+    return steamShortcutFor(app, sc.length ? sc : readApps(window as never));
+  } catch { return null; }
 }
 
 /**

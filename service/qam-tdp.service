@@ -1,0 +1,19 @@
+[Unit]
+Description=QAM Rail - servicio de potencia (TDP)
+
+[Service]
+ExecStart=/usr/bin/python3 -I /usr/local/libexec/qam-tdpd.py --uid @UID@
+Restart=on-failure
+RestartSec=3
+RuntimeDirectory=qam-tdp
+StateDirectory=qam-tdp
+NoNewPrivileges=yes
+CapabilityBoundingSet=CAP_CHOWN
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateNetwork=yes
+RestrictAddressFamilies=AF_UNIX
+
+[Install]
+WantedBy=multi-user.target

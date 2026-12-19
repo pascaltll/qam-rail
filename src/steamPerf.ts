@@ -174,6 +174,16 @@ export const step = <T,>(list: T[], cur: T, d: number): T => {
 export interface ExtraToggle { id: "lowlatency" | "overlaysteam" | "tearing" | "halfrate"; label: string; on: boolean; setter: string; key: string; global?: boolean }
 export interface OverlayLevel { value: number; setter: string }
 
+/** Niveles del indicador, de menos a más información. El número de Steam NO va en orden: el 4 («Minimal», preset 1 de
+ *  MangoHud) es el de solo FPS y el 1 es la barra (preset 2). Medido en el Ally el 15-12. */
+export const OVERLAY_LEVELS = [
+  { value: 0, label: "No", note: "Sin indicador" },
+  { value: 4, label: "FPS", note: "Solo los FPS" },
+  { value: 1, label: "Barra", note: "Una línea con lo básico" },
+  { value: 2, label: "Medio", note: "Panel con más datos" },
+  { value: 3, label: "Todo", note: "Todo lo que mide Steam" },
+];
+
 // Nombres reales vistos en el Ally (contrato 0.34): SetFPSLimitEnabled/is_fps_limit_enabled,
 // SetLowLatencyModeEnabled/is_low_latency_mode_enabled, SetShowPerfOverlayOverSteamEnabled (global),
 // SetPerfOverlayLevel/perf_overlay_level. Tearing y media resolución no existen en esta versión de Steam.

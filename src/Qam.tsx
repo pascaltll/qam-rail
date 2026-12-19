@@ -1,8 +1,9 @@
+import { findSP } from "@decky/ui";
 import { HELP } from "./help";
 import { Focusable, Navigation } from "@decky/ui";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type FC, type ReactNode } from "react";
 
-import { SIZE_ZOOM, appearanceVersion, outlineShadow, scheduleAppearanceRefresh, subscribeAppearance, surfaceStyle, themeFont, uiPrefs } from "./appearance";
+import { barSkin, noteSkin, SIZE_ZOOM, appearanceVersion, outlineShadow, scheduleAppearanceRefresh, subscribeAppearance, surfaceStyle, themeFont, uiPrefs } from "./appearance";
 
 import { activatePlugin, DECKY_TAB } from "./colores";
 import { findPlugin, hostablePlugins } from "./decky";
@@ -13,6 +14,7 @@ import { MusicColumn } from "./MusicColumn";
 import { PluginColumn } from "./PluginColumn";
 import { lowPower } from "./tdpControl";
 import { VisibleContext } from "./visible";
+import { usePanelHidden } from "./panelHidden";
 import { DiagView, FluencyBanner } from "./QamDiag";
 import { AppearanceCard } from "./QamAppearance";
 import { toggleKeyboard } from "./keyboard";
@@ -32,16 +34,21 @@ import { bump, loadUsage, rank } from "./pluginUsage";
 import { activeHomeMode, homePlugins, loadHomeModes, modeDef, onHomeModesChange, saveHomeModes, togglePin, type HomeModeId } from "./homeModes";
 import { HomeModeBar, PinEditor } from "./QamHomeModes";
 import { situation } from "./situation";
-import { PANEL_H, panelHeight } from "./panelSize";
+import { PANEL_H, panelHeight, panelView } from "./panelSize";
+import { noteCss, tuneNote } from "./note";
+import { StatusLine } from "./StatusLine";
+import { afterPaint, twoStep } from "./twoStep";
+import { dressBars, hideBars } from "./steamBars";
 import { display, onDisplayChange, refreshDisplay } from "./display";
 import { crumb } from "./crumbs";
 import { DIR, ctrlRef, focusBegin, focusFlush, focusMove, focusSection, focusTap } from "./focusLog";
 import { checkTvAudio } from "./audioTv";
-import { liteCss, menuClosed, menuOpened } from "./menuEfficiency";
+import { liteCss, menuClosed, menuOpened, pulse } from "./menuEfficiency";
+import { litePanel } from "./litePanel";
 import { BenchView } from "./QamBench";
 import { Fade, HomeGame, HomeNormal } from "./QamHome";
 import {
-  AppGrid, AppRow, Card, DisplaySection, Fold, SteamExtras, setHelpSink, GameKindAuto, GameKindCard, GameProfileCard, EnergyExtras, PanelSaver, PowerModes, Label, MusicCard, PluginIcons, QuickDisplay, QuickToggles, Shortcut, useApps, useNight,
+  AppGrid, AppRow, Card, DisplaySection, Fold, FpsOverlayCard, SteamExtras, setHelpSink, GameKindAuto, GameKindCard, GameProfileCard, EnergyExtras, PanelSaver, PowerModes, QuickFps, Label, MusicCard, PluginIcons, QuickDisplay, GameCard, QuickToggles, Shortcut, useApps, useNight,
 } from "./QamSections";
 import { FriendColumn, GroupColumn, SocialSection, VoiceBar, useUnread } from "./QamSocial";
 import { once, useTap } from "./tap";
@@ -59,6 +66,7 @@ const SECTIONS: Array<{ id: SectionId; label: string; icon: string }> = [
   { id: "connect", label: "Conexiones", icon: ICONS2.wifi },
   { id: "apps", label: "Apps", icon: ICONS.grid },
   { id: "social", label: "Social", icon: ICONS2.users },
+  { id: "themes", label: "Temas", icon: "M12 3a9 9 0 1 0 0 18c1 0 1.5-.7 1.5-1.5 0-.4-.2-.8-.4-1.1-.3-.3-.4-.7-.4-1.1 0-.8.7-1.5 1.5-1.5H16a5 5 0 0 0 5-5c0-4.4-4-7.8-9-7.8zM7.5 11h.01M10 7.5h.01M14 7.5h.01M16.5 11h.01" },
   { id: "more", label: "Más", icon: ICONS2.more },
 ];
 const GAME_ICON = "M6 12h4M8 10v4M15 11h.01M18 13h.01M7 6h10a4 4 0 0 1 4 4v4a4 4 0 0 1-4 4h-1l-2-2h-4l-2 2H7a4 4 0 0 1-4-4v-4a4 4 0 0 1 4-4z";
@@ -81,21 +89,27 @@ export const QamApp: FC<{ log: (m: string) => void; onNative: (tab?: number) => 
   const scrollPos = useRef<Partial<Record<SectionId, number>>>({});
   const setSection = useCallback((id: SectionId) => {
     switchT0.current = performance.now();
+    pulse();
     focusSection(sectionRef.current, id);
     const b = bodyEl.current;
     if (b) scrollPos.current[sectionRef.current] = b.scrollTop;
     setSectionRaw(id);
   }, []);
   const [appsTab, setAppsTab] = useState<"apps" | "steam" | "plugins">("apps");
+  const [noticesAsk, setNoticesAsk] = useState(0);
   const [store, setStore] = useState(false);
   const [appOpt, setAppOpt] = useState<string | null>(null);
   const [bright, setBright] = useState(0.5);
   const [vol, setVol] = useState(0.5);
+  const beforeMute = useRef(0.5);
   const [toast, setToast] = useState("");
   const [bench, setBench] = useState(false);
+  const [lite, setLite] = useState(litePanel);
   const visited = useRef<SectionId[]>([]);
+  // Primero se pinta el raíl y el marco, y el contenido dos fotogramas después.
+  const [ready, setReady] = useState(() => !twoStep());
+  useEffect(() => (ready ? undefined : afterPaint(rootEl.current?.ownerDocument?.defaultView ?? window, () => setReady(true))), []);
   const [diag, setDiag] = useState(false);
-  const [look, setLook] = useState(false);
   const [usage, setUsage] = useState(loadUsage);
   // Plugin de Decky abierto en la columna de la izquierda (null = ninguno) y quien la abrio (para devolverle el foco).
   // Columna lateral abierta: un plugin, la conversacion con un amigo o un grupo (null = ninguna).
@@ -172,13 +186,36 @@ export const QamApp: FC<{ log: (m: string) => void; onNative: (tab?: number) => 
   // Modo: solo recompone Inicio. Si el foco estaba en el contenido de Inicio (que se vuelve a montar), va al primer elemento.
   const { mode, game, toggleNormal } = useMode((t) => {
     notify(t);
-    if (zone.current === "body") window.setTimeout(() => focusBody(), 220);
+    // Se vuelve al mismo puesto, no al principio: elegir un modo no debe perder el sitio.
+    const at = lastIdx.current;
+    if (zone.current === "body") window.setTimeout(() => { const l = items(bodyEl.current); takeFocus(l[Math.min(at, l.length - 1)] ?? null); }, 220);
   });
   const conn = useConn(notify);
   const night = useNight(notify);
   // Apariencia: se relee el tema de Panel ya con el panel pintado; si cambio, las secciones se vuelven a montar.
   const apv = useSyncExternalStore(subscribeAppearance, appearanceVersion);
   useEffect(() => scheduleAppearanceRefresh(), []);
+  // Al cambiar la apariencia las secciones se desmontan: se anota antes dónde estabas (control y desplazamiento) y se repone.
+  const place = useRef<{ idx: number; top: number } | null>(null);
+  useEffect(() => subscribeAppearance(() => {
+    const root = bodyEl.current;
+    if (!root || place.current) return;
+    const act = itemOf(root.ownerDocument.activeElement, root);
+    place.current = { idx: act ? items(root).indexOf(act) : -1, top: root.scrollTop };
+  }), []);
+  useEffect(() => {
+    const at = place.current;
+    place.current = null;
+    if (!at) return undefined;
+    const back = () => { if (bodyEl.current) bodyEl.current.scrollTop = at.top; };
+    const t1 = window.setTimeout(() => {
+      const l = items(bodyEl.current);
+      if (at.idx >= 0) takeFocus(l[Math.min(at.idx, l.length - 1)] ?? null);
+      back();
+    }, 60);
+    const t2 = window.setTimeout(back, 220);
+    return () => { window.clearTimeout(t1); window.clearTimeout(t2); };
+  }, [apv]);
   // Eficiencia del menu: aviso a Panel (menu abierto), impulso opcional de potencia y modo ligero a ≤ 8 W.
   useEffect(() => {
     void menuOpened();
@@ -287,6 +324,7 @@ export const QamApp: FC<{ log: (m: string) => void; onNative: (tab?: number) => 
     const rects = all.map(rect);
     const to = listTarget(rects, from, b, {
       extra,
+      wrap: true,
       remembered: (row) => { const m = rowMemory.current.get(rowKey(row.map((i) => all[i]))); const k = m ? all.indexOf(m) : -1; return k >= 0 ? k : null; },
     });
     e.stopPropagation?.(); e.preventDefault?.();
@@ -330,9 +368,13 @@ export const QamApp: FC<{ log: (m: string) => void; onNative: (tab?: number) => 
     if (n === null) return;
     const id = SECTIONS[n].id;
     setBench(false);
+    // El control enfocado se va a ocultar: el foco pasa antes al icono del raíl. Sin foco, Steam redibujaba su franja
+    // de instrucciones («Menú · Atrás») durante 0,1 s y la columna saltaba en cada LB/RB.
+    const was = zone.current;
+    takeFocus(railEls.current[sectionRef.current] ?? null); // el de la sección actual: el raíl rechaza los demás
     setSection(id);
     // Se queda en la misma zona: si estabas en el contenido, al primer elemento de la nueva seccion.
-    window.setTimeout(() => (zone.current === "body" ? focusBody() : focusRail(id)), 90);
+    window.setTimeout(() => (was === "body" ? focusBody() : focusRail(id)), 90);
   }, 150)).current;
   // Ayuda: Y (botón 4) sobre cualquier control explica su tarjeta; el «?» del título hace lo mismo con el dedo.
   const [help, setHelp] = useState<string | null>(null);
@@ -373,6 +415,13 @@ export const QamApp: FC<{ log: (m: string) => void; onNative: (tab?: number) => 
   const rootEl = useRef<HTMLDivElement | null>(null);
   // En la TV el panel ocupa todo el alto; la página donde se dibuja solo se conoce una vez montado.
   const [panelH, setPanelH] = useState(PANEL_H);
+  // Mientras el panel está abierto, la franja de instrucciones de Steam sabe si hay panel o también una columna.
+  useEffect(() => {
+    const body = rootEl.current?.ownerDocument?.body;
+    if (!body) return;
+    body.setAttribute("data-qrail", side ? "columna" : "panel");
+    return () => body.removeAttribute("data-qrail");
+  }, [side]);
   useEffect(() => { setPanelH(panelHeight(situation().tv, rootEl.current?.ownerDocument?.defaultView?.innerHeight)); }, []);
   const win = () => rootEl.current?.ownerDocument?.defaultView ?? window;
   // Apertura (boton → primer fotograma) y tareas largas mientras el panel esta abierto.
@@ -410,6 +459,14 @@ export const QamApp: FC<{ log: (m: string) => void; onNative: (tab?: number) => 
         return null;
       },
       closeColumn: () => setSide(null),
+      // dev.185: órdenes directas (depurar y automatizar; ver __qamRail.cmd y scripts/qamctl.py)
+      openPlugin: (name: string): boolean => {
+        const p = hostablePlugins(true).find((x) => x.name.toLowerCase() === String(name).toLowerCase());
+        if (!p) return false;
+        setSide({ kind: "plugin", name: p.name });
+        return true;
+      },
+      appsTab: (t: "apps" | "steam" | "plugins") => { setAppsTab(t); setSection("apps"); },
     };
     return () => { delete (window as unknown as Record<string, unknown>).__qamRailUI; };
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -428,6 +485,12 @@ export const QamApp: FC<{ log: (m: string) => void; onNative: (tab?: number) => 
     <XSlider label="Brillo" icon={ICONS.sun} value={bright * 100} min={0} max={100} step={5} suffix="%"
       onChange={(v) => { echoUntil.current = Date.now() + 400; setBright(v / 100); sendBright(v / 100); }} />
   );
+  // «Silencio»: baja a 0 y al quitarlo vuelve al volumen de antes.
+  const toggleMute = () => {
+    const next = vol > 0 ? 0 : beforeMute.current;
+    if (vol > 0) beforeMute.current = vol;
+    setVol(next); sendVol(next);
+  };
   const volCard = (
     <XSlider label="Volumen" icon={ICONS.volume} value={vol * 100} min={0} max={100} step={5} suffix="%"
       onChange={(v) => { setVol(v / 100); sendVol(v / 100); }} />
@@ -452,25 +515,52 @@ export const QamApp: FC<{ log: (m: string) => void; onNative: (tab?: number) => 
   let body: ReactNode;
   switch (sec) {
     case "home":
-      body = (
+      body = lite ? (
+        <>
+          <PowerModes notify={notify} brightPct={bright * 100} inGame={!!game} />
+          <QuickFps gameKey={game ? game.key : "steam"} notify={notify} onNative={() => onNative(TAB.perf)} />
+          <FpsOverlayCard notify={notify} />
+          {brightCard}
+          {volCard}
+          <Chip onClick={() => { setLite(false); window.setTimeout(() => focusBody(), 90); }}>Todo</Chip>
+        </>
+      ) : (
         <Fade k={mode}>
-          {/* Con un juego abierto pero viendo el Inicio normal (A sobre Inicio): que se note y se pueda volver. */}
-          {game && mode === "normal" && <Chip icon={ICONS2.play} active onClick={toggleNormal}>{`Volver al Inicio de ${game.name}`}</Chip>}
+          {hideBars() && (
+            <Focusable flow-children="horizontal" style={{ display: "flex", gap: 8 }}>
+              <Chip icon={SEARCH_ICON} onClick={() => { onClose(); window.setTimeout(() => {
+                go("/search");
+                // La caja queda lista para escribir.
+                window.setTimeout(() => { try { findSP()?.document?.querySelector<HTMLInputElement>("input")?.focus(); } catch { /* sin caja */ } }, 900);
+              }, 250); }}>Buscar</Chip>
+              <Chip icon={BELL_ICON} badge={unseen} onClick={() => { setNoticesAsk((n) => n + 1); setSection("social"); }}>Avisos</Chip>
+              <Chip icon={ICONS2.users} onClick={() => setSection("social")}>Tu cuenta</Chip>
+            </Focusable>
+          )}
+          {/* Con un juego abierto se elige a la vista qué Inicio se ve (antes: A sobre el icono, y confundía). */}
+          {game && homeMode !== "pelicula" && (
+            <Focusable flow-children="horizontal" style={{ display: "flex", gap: 8 }}>
+              <Chip icon={GAME_ICON} active={mode === "game"} onClick={() => { if (mode !== "game") toggleNormal(); }}>Juego</Chip>
+              <Chip icon={ICONS2.home} active={mode === "normal"} onClick={() => { if (mode !== "normal") toggleNormal(); }}>Inicio</Chip>
+            </Focusable>
+          )}
           {!(mode === "game" && game && homeMode !== "pelicula") && <OpenAppsStrip notify={notify} after={onClose} />}
           {!inGame && <HomeModeBar active={homeMode} game={false} onPick={pickHomeMode} />}
           {mode === "game" && game && homeMode !== "pelicula" ? (
             <HomeGame log={log} game={game} bright={brightCard} vol={volCard}
+              folded={uiPrefs().foldGame !== false} levels={`${brightCard ? `${Math.round(bright * 100)} % · ` : ""}${Math.round(vol * 100)} %`}
+              card={(t) => <GameCard name={game.name} appid={game.liveAppid} watts={t.view?.watts ?? null} drawW={t.drawW} onAdjust={() => { setSection("energy"); window.setTimeout(() => focusBody(), 90); }} />}
               kind={(t) => <GameKindCard gameKey={game.key} name={game.name} t={t} notify={notify} compact />}
               display={<QuickDisplay gameKey={game.key} notify={notify} onMore={() => { setSection("display"); window.setTimeout(() => focusBody(), 90); }} />}
               plugins={freqRow("Plugins para jugar")}
-              music={<MusicCard dock onlyActive onOpen={() => openMusic()} onAlbum={openMusic} />} />
+              music={<MusicCard dock={uiPrefs().foldGame === false} compact onlyActive onOpen={() => openMusic()} onAlbum={openMusic} />} />
           ) : (
             <HomeNormal log={log} bright={brightCard} vol={volCard}
               kind={inGame && game ? <GameKindAuto gameKey={game.key} name={game.name} log={log} notify={notify} /> : undefined}
-              toggles={<QuickToggles c={conn} night={{ on: night.on, toggle: night.toggle }} />}
+              toggles={<QuickToggles c={conn} night={{ on: night.on, toggle: night.toggle }} mute={{ on: vol === 0, toggle: toggleMute }} />}
               plugins={freqRow("Plugins frecuentes")}
               apps={<AppRow apps={apps.pinned.length ? apps.pinned : apps.more} notify={notify} onAll={() => { setAppsTab("apps"); setSection("apps"); }} after={onClose} />}
-              music={<MusicCard dock onOpen={() => openMusic()} onAlbum={openMusic} />} />
+              music={<MusicCard dock={!barSkin()} compact={barSkin()} onOpen={() => openMusic()} onAlbum={openMusic} />} />
           )}
           {mode === "game" && game && homeMode !== "pelicula" && <OpenAppsStrip notify={notify} after={onClose} />}
         </Fade>
@@ -481,13 +571,14 @@ export const QamApp: FC<{ log: (m: string) => void; onNative: (tab?: number) => 
       // reescalador → batería → avanzado. Lo poco usado (ventiladores, overlay, latencia) va plegado.
       body = bench ? <BenchView log={log} onBack={() => setBench(false)} /> : (
         <>
+          <FpsOverlayCard notify={notify} />
           <EnergyTdp log={log}
             kind={game ? (t) => <GameKindCard gameKey={game.key} name={game.name} t={t} notify={notify} /> : undefined}
             modes={<PowerModes notify={notify} brightPct={bright * 100} inGame={!!game} />} />
           <DisplaySection part="perf" gameKey={game ? game.key : null} notify={notify} night={night} onNativePerf={() => onNative(TAB.perf)} onPanel={openPanel} />
           <EnergyExtras notify={notify} part="battery" />
           {game && <GameProfileCard gameKey={game.key} notify={notify} />}
-          <Fold label="Avanzado" hint="ventiladores, overlay, latencia" icon={ICONS2.sliders} help="avanzado">
+          <Fold label="Avanzado" hint="ventiladores, latencia" icon={ICONS2.sliders} help="avanzado">
             <EnergyExtras notify={notify} part="fans" />
             <Card title="Rendimiento de Steam" help="avanzado"><SteamExtras notify={notify} onNative={() => onNative(TAB.perf)} /></Card>
             <Shortcut label="Panel de Control" hint="CPU, GPU, curvas, perfiles" onOpen={openPanel} />
@@ -545,18 +636,19 @@ export const QamApp: FC<{ log: (m: string) => void; onNative: (tab?: number) => 
       break;
     case "social":
       body = <SocialSection game={game} notify={notify} onOpenFriend={openFriend} onOpenGroup={openGroup} onNative={() => onNative(TAB.friends)}
-        unseen={unseen} notices={<NoticesSection notify={notify} onNative={() => onNative(TAB.notifications)} />} />;
+        unseen={unseen} openNotices={noticesAsk} notices={<NoticesSection notify={notify} onNative={() => onNative(TAB.notifications)} />} />;
       break;
-    default:
-      body = diag ? <DiagView onBack={() => setDiag(false)} notify={notify} log={log} /> : look ? (
+    case "themes":
+      body = (
         <>
-          <Chip onClick={() => { setLook(false); window.setTimeout(() => focusBody(), 90); }}>← Más</Chip>
           <AppearanceCard />
           <Card title="Fluidez del panel" help="panel"><PanelSaver /></Card>
         </>
-      ) : (
+      );
+      break;
+    default:
+      body = diag ? <DiagView onBack={() => setDiag(false)} notify={notify} log={log} /> : (
         <>
-          <Shortcut icon={<ShortIcon d={MORE_ICON.look} />} label="Apariencia" hint="colores, acento, fluidez del panel" onOpen={() => { setLook(true); window.setTimeout(() => focusBody(), 90); }} />
           <Shortcut icon={<ShortIcon d={MORE_ICON.panel} />} label="Panel de Control" hint="CPU, GPU, mandos" onOpen={openPanel} />
           <Fold label="Sistema y versión" hint="versión y ajustes" icon={ICONS2.sliders}>
             <QamChannelCard notify={notify} />
@@ -592,10 +684,19 @@ export const QamApp: FC<{ log: (m: string) => void; onNative: (tab?: number) => 
   if (!visited.current.includes(section)) visited.current = [...visited.current, section];
   const rail = SECTIONS.map((s) => (s.id === "home" && mode === "game" ? { ...s, icon: GAME_ICON } : s));
 
+  const { lift, height: viewH } = panelView(barSkin(), dressBars(), hideBars() || (mode === "game" && !!game), panelH);
+  const tall = lift > 0;
+  // Con un juego el panel sube hasta el borde: la franja de botones se aparta a su izquierda.
+  useEffect(() => {
+    rootEl.current?.ownerDocument?.body?.toggleAttribute("data-qrail-game", mode === "game" && !!game);
+    return () => rootEl.current?.ownerDocument?.body?.removeAttribute("data-qrail-game");
+  }, [mode, game]);
+
   return (
     <Focusable
       ref={rootEl}
       data-qrail-root="1"
+      {...((noteSkin() ? { "data-note": "1" } : {}) as Record<string, unknown>)}
       // Leyenda inferior de Steam (antes «A Seleccionar · B Atrás» genérico): lo que hace cada botón en el panel.
       onOKActionDescription="Elegir"
       onCancelActionDescription={side ? "Cerrar columna" : "Cerrar panel"}
@@ -610,7 +711,8 @@ export const QamApp: FC<{ log: (m: string) => void; onNative: (tab?: number) => 
       onFocusCapture={(e: { target: EventTarget | null }) => { const t = e.target as HTMLElement | null; if (t && /^(INPUT|TEXTAREA)$/.test(t.tagName)) noteInputFocus(); }}
       // B con una columna abierta (este donde este el foco): cierra la columna, no el panel.
       onCancel={(e: CustomEvent) => { if (helpRef.current) { e.stopPropagation(); setHelp(null); return; } if (hostedRef.current) { e.stopPropagation(); closePlugin(); } }}
-      style={{ position: "relative", width: 486, height: panelH, fontFamily: themeFont() ? `${themeFont()}, ${FONT}` : FONT, color: COLORS.text }}>
+      style={{ position: "relative", top: -lift, width: 486, height: viewH, fontFamily: themeFont() ? `${themeFont()}, ${FONT}` : FONT, color: COLORS.text }}>
+      {noteSkin() && <style>{tuneNote(noteCss(), uiPrefs())}</style>}
       {side?.kind === "plugin" && <PluginColumn name={side.name} onClose={closePlugin} onFallback={fallbackPlugin} />}
       {side?.kind === "friend" && (
         <FriendColumn accountId={side.id} game={game} notify={notify} onClose={closePlugin}
@@ -621,7 +723,7 @@ export const QamApp: FC<{ log: (m: string) => void; onNative: (tab?: number) => 
       {side?.kind === "group" && <GroupColumn groupId={side.id} notify={notify} onClose={closePlugin} onOpenInSteam={() => { try { Navigation.NavigateToChat(); } catch { onNative(TAB.friends); } }} />}
       {/* Con una columna abierta, el panel queda fuera del mando (childFocusDisabled + inert) y atenuado. */}
       <Focusable {...((hosted ? { inert: "", childFocusDisabled: true } : {}) as Record<string, unknown>)}
-        style={{ display: "flex", gap: 10, height: panelH, width: 486, opacity: hosted ? 0.5 : 1, transition: lowPower() ? "none" : "opacity 120ms" }}>
+        style={{ display: "flex", gap: 10, height: viewH, width: 486, opacity: hosted ? 0.5 : 1, transition: lowPower() ? "none" : "opacity 120ms" }}>
         <Focusable
           ref={bodyEl}
           onFocusCapture={(e: { target: EventTarget | null }) => {
@@ -640,11 +742,12 @@ export const QamApp: FC<{ log: (m: string) => void; onNative: (tab?: number) => 
           onGamepadDirection={onBodyDir}
           // B dentro de la seccion: vuelve al icono del riel (no cierra el panel).
           onCancel={(e: CustomEvent) => { e.stopPropagation(); if (hostedRef.current) closePlugin(); else focusRail(section); }}
+          {...({ "data-qr-page": "1" } as Record<string, unknown>)}
           style={{ flex: 1, minWidth: 0, boxSizing: "border-box", padding: 14, borderRadius: 28, ...surfaceStyle(lowPower()), boxShadow: outlineShadow(), overflowY: "auto", display: "flex", flexDirection: "column", gap: 10, position: "relative", scrollPaddingBlock: 14 }}>
           <FluencyBanner />
           <VoiceBar notify={notify} />
-          {SECTIONS.filter((x) => visited.current.includes(x.id)).map((x) => (
-            <Pane key={`${x.id}:${apv}`} active={x.id === section}>{renderSection(x.id)}</Pane>
+          {ready && SECTIONS.filter((x) => visited.current.includes(x.id)).map((x) => (
+            <Pane key={`${x.id}:${apv}`} active={x.id === section}><PaneTitle text={x.label} status={tall} />{renderSection(x.id)}</Pane>
           ))}
           {help && HELP[help] && (
             <div onClick={() => setHelp(null)} style={{ position: "sticky", bottom: 0, marginTop: "auto", zIndex: 5, padding: "12px 14px", borderRadius: 16, background: COLORS.card, backgroundColor: COLORS.panel, backgroundImage: `linear-gradient(${COLORS.card}, ${COLORS.card})`, boxShadow: `0 0 0 1.5px ${COLORS.accent}, 0 -8px 24px rgba(0,0,0,0.45)`, display: "flex", flexDirection: "column", gap: 6 }}>
@@ -662,16 +765,23 @@ export const QamApp: FC<{ log: (m: string) => void; onNative: (tab?: number) => 
         </Focusable>
         <Focusable
           // Izquierda = entrar en la seccion abierta.
-          onGamepadDirection={(e: { detail?: { button?: number }; stopPropagation?: () => void }) => { if (e.detail?.button === BTN.LEFT) { e.stopPropagation?.(); focusBody(); } }}
-          style={{ width: 64, boxSizing: "border-box", padding: "6px 0", borderRadius: 28, ...surfaceStyle(lowPower()), boxShadow: outlineShadow(), display: "flex", flexDirection: "column", alignItems: "center", gap: 3, ...(panelH > PANEL_H ? { justifyContent: "center" } : {}) }}
+          onGamepadDirection={(e: { detail?: { button?: number }; stopPropagation?: () => void }) => {
+            const b = e.detail?.button;
+            if (b === BTN.LEFT) { e.stopPropagation?.(); focusBody(); return; }
+            // En círculo: subir desde el primer icono lleva al último, y bajar desde el último al primero.
+            const at = rail.findIndex((s) => { const el = railEls.current[s.id]; return !!el && el.contains(el.ownerDocument.activeElement); });
+            const to = b === BTN.UP && at === 0 ? rail.length - 1 : b === BTN.DOWN && at === rail.length - 1 ? 0 : -1;
+            if (to >= 0) { e.stopPropagation?.(); focusRail(rail[to].id); }
+          }}
+          // Cápsula a la medida de sus iconos, centrada en el alto del panel.
+          {...({ "data-qr-tabs": "1" } as Record<string, unknown>)}
+          style={{ width: 64, alignSelf: "center", maxHeight: panelH, boxSizing: "border-box", padding: "9px 0", borderRadius: 32, ...surfaceStyle(lowPower()), boxShadow: outlineShadow(), display: "flex", flexDirection: "column", alignItems: "center", gap: 4 }}
           flow-children="column"
         >
           {rail.map((s) => (
             <RailButton key={s.id} s={s} active={section === s.id} first={s.id === "home"} badge={s.id === "social" ? unread + unseen : 0}
               setRef={(el) => { railEls.current[s.id] = el; }}
               onSelect={() => { if (s.id !== section) setBench(false); setSection(s.id); }}
-              // A en Inicio estando ya en Inicio con un juego abierto: alterna entre Inicio de juego e Inicio normal.
-              onTap={() => { if (s.id === "home" && section === "home") toggleNormal(); }}
               onEnter={() => window.setTimeout(() => focusBody(), 30)}
               // Si el foco llega desde el contenido a un icono que no es el activo, se redirige al activo.
               guard={() => {
@@ -700,8 +810,9 @@ const paneZoom = (): { zoom?: number } => { const z = SIZE_ZOOM[uiPrefs().size ?
 const Pane: FC<{ active: boolean; children: ReactNode }> = ({ active, children }) => {
   const last = useRef<ReactNode>(children);
   if (active) last.current = children;
+  const panelHidden = usePanelHidden();   // panel escondido (montado): ninguna sección trabaja
   return (
-    <VisibleContext.Provider value={active}>
+    <VisibleContext.Provider value={active && !panelHidden}>
       <Focusable {...((active ? {} : { childFocusDisabled: true }) as Record<string, unknown>)}
         style={{ display: active ? "flex" : "none", flexDirection: "column", gap: paneGap(), ...paneZoom() }}>
         {last.current}
@@ -710,24 +821,37 @@ const Pane: FC<{ active: boolean; children: ReactNode }> = ({ active, children }
   );
 };
 
+/** Título de la sección con su línea de acento. No recibe foco: el mando pasa directo a los controles. */
+const PaneTitle: FC<{ text: string; status?: boolean }> = ({ text, status }) => (
+  <div style={{ padding: "2px 4px 0", position: "relative" }}>
+    {status && <div style={{ position: "absolute", top: 2, right: 6 }}><StatusLine /></div>}
+    <div data-qr-title="1" style={{ fontSize: 24, fontWeight: 800, lineHeight: "28px", letterSpacing: -0.3, color: COLORS.text, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{text}</div>
+    <div style={{ width: 44, height: 3, borderRadius: 2, marginTop: 5, background: COLORS.accent }} />
+  </div>
+);
+
+const SEARCH_ICON = "M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16.5 16.5L21 21";
+const BELL_ICON = "M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10 21a2 2 0 0 0 4 0";
+
 const RailButton: FC<{
   s: (typeof SECTIONS)[number]; active: boolean; first: boolean;
-  setRef: (el: HTMLDivElement | null) => void; onSelect: () => void; onTap: () => void; onEnter: () => void; guard: () => boolean; badge?: number;
-}> = ({ s, active, first, setRef, onSelect, onTap, onEnter, guard, badge = 0 }) => {
+  setRef: (el: HTMLDivElement | null) => void; onSelect: () => void; onEnter: () => void; guard: () => boolean; badge?: number;
+}> = ({ s, active, first, setRef, onSelect, onEnter, guard, badge = 0 }) => {
   const [focused, setFocused] = useState(false);
   // A del mando (onActivate) y toque (onClick) comparten un solo disparo.
-  const tap = useTap(() => { onTap(); onSelect(); onEnter(); });
+  const tap = useTap(() => { onSelect(); onEnter(); });
   return (
     <Focusable
       ref={setRef}
       preferredFocus={first}
       noFocusRing
       aria-label={s.label}
+      {...((active ? { "data-qr-tab": "1", "data-on": "1" } : { "data-qr-tab": "1" }) as Record<string, unknown>)}
       onGamepadFocus={() => { setFocused(true); if (guard()) onSelect(); }}
       onGamepadBlur={() => setFocused(false)}
       onActivate={tap}
       onClick={tap}
-      style={{ position: "relative", width: 42, height: 42, borderRadius: 16, display: "flex", alignItems: "center", justifyContent: "center", background: active ? COLORS.accent : "transparent", transition: "background 180ms ease", outline: focused ? `2px solid ${COLORS.focus}` : "2px solid transparent", outlineOffset: 1 }}
+      style={{ position: "relative", width: 46, height: 46, borderRadius: 23, display: "flex", alignItems: "center", justifyContent: "center", background: active ? COLORS.accent : "transparent", transition: "background 180ms ease", outline: focused ? `2px solid ${COLORS.focus}` : "2px solid transparent", outlineOffset: 1 }}
     >
       <Icon d={s.icon} size={24} color={active ? COLORS.onAccent : COLORS.muted} />
       {badge > 0 && <span style={{ position: "absolute", top: 2, right: 2, minWidth: 16, height: 16, padding: "0 4px", boxSizing: "border-box", borderRadius: 8, background: COLORS.danger, color: "#fff", fontSize: 10, fontWeight: 700, display: "flex", alignItems: "center", justifyContent: "center" }}>{badge > 9 ? "9+" : badge}</span>}
@@ -738,7 +862,6 @@ export { colorFor };
 
 // Iconos de los atajos de «Más» (antes solo texto).
 const MORE_ICON = {
-  look: "M12 3a9 9 0 1 0 0 18c1 0 1.5-.7 1.5-1.5 0-.4-.2-.8-.4-1.1-.3-.3-.4-.7-.4-1.1 0-.8.7-1.5 1.5-1.5H16a5 5 0 0 0 5-5c0-4.4-4-7.8-9-7.8zM7.5 11h.01M10 7.5h.01M14 7.5h.01M16.5 11h.01",
   panel: "M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0M14 4v4M8 10v4M16 16v4",
   tests: "M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.7 3h10.6a2 2 0 0 0 1.7-3l-5-9V3M7.5 15h9",
   keyboard: "M3 6h18v12H3zM7 10h.01M11 10h.01M15 10h.01M7 14h10",

@@ -35,6 +35,18 @@ export interface MenuPatch {
   info(): { stores: number; patched: string[]; errors: string[] };
 }
 
+// Cada envoltura recuerda la función que tapa: así una carga nueva puede quitar las que quedaron de otra anterior.
+const MARK = "__qamRailOrig";
+
+/** La función de Steam que hay debajo de nuestras envolturas, por muchas que se hayan apilado. */
+function unwrap(ms: MenuStoreLike, key: keyof MenuStoreLike): unknown {
+  let fn = ms[key] as (Record<string, unknown> & (() => unknown)) | undefined;
+  while (typeof fn?.[MARK] === "function") fn = fn[MARK] as typeof fn;
+  // Hasta dev.231 no llevaban marca y se apilaban sin quitarse: se reconocen por su código y se vuelve a la de la clase.
+  if (fn && String(fn).includes("SIDE_MENU_QAM")) return (Object.getPrototypeOf(ms) as Record<string, unknown>)?.[key] ?? fn;
+  return fn;
+}
+
 /** Asigna una funcion en el objeto; si la asignacion directa no esta permitida prueba defineProperty. */
 function setFn(ms: MenuStoreLike, key: keyof MenuStoreLike, fn: unknown): void {
   try {
@@ -56,32 +68,32 @@ export function patchMenus(handle: () => void, pass: () => boolean, log: (m: str
   const stores = findStores();
   for (const ms of stores) {
     if (originals.has(ms)) continue;
-    const orig = { open: ms.OpenQuickAccessMenu, side: ms.OpenSideMenu, toggle: ms.ToggleSideMenu };
+    const orig: { open?: unknown; side?: unknown; toggle?: unknown } = { open: unwrap(ms, "OpenQuickAccessMenu"), side: unwrap(ms, "OpenSideMenu"), toggle: unwrap(ms, "ToggleSideMenu") };
     originals.set(ms, orig);
     const attempt = (name: string, fn: () => void) => {
       try { fn(); patched.push(name); } catch (e) { errors.push(`${name}: ${String(e)}`); }
     };
     if (typeof orig.open === "function") {
-      attempt("OpenQuickAccessMenu", () => setFn(ms, "OpenQuickAccessMenu", function (this: unknown, ...a: unknown[]) {
+      attempt("OpenQuickAccessMenu", () => setFn(ms, "OpenQuickAccessMenu", Object.assign(function (this: unknown, ...a: unknown[]) {
         if (seen()) return undefined;
         if (pass()) return (orig.open as (...x: unknown[]) => unknown).apply(this, a);
         handle();
         return undefined;
-      }));
+      }, { [MARK]: orig.open })));
     }
     if (typeof orig.side === "function") {
-      attempt("OpenSideMenu", () => setFn(ms, "OpenSideMenu", function (this: unknown, menu: number, ...a: unknown[]) {
+      attempt("OpenSideMenu", () => setFn(ms, "OpenSideMenu", Object.assign(function (this: unknown, menu: number, ...a: unknown[]) {
         if (menu === SIDE_MENU_QAM && seen()) return undefined;
         if (menu === SIDE_MENU_QAM && !pass()) { handle(); return undefined; }
         return (orig.side as (...x: unknown[]) => unknown).apply(this, [menu, ...a]);
-      }));
+      }, { [MARK]: orig.side })));
     }
     if (typeof orig.toggle === "function") {
-      attempt("ToggleSideMenu", () => setFn(ms, "ToggleSideMenu", function (this: unknown, menu: number, ...a: unknown[]) {
+      attempt("ToggleSideMenu", () => setFn(ms, "ToggleSideMenu", Object.assign(function (this: unknown, menu: number, ...a: unknown[]) {
         if (menu === SIDE_MENU_QAM && seen()) return undefined;
         if (menu === SIDE_MENU_QAM && !pass()) { handle(); return undefined; }
         return (orig.toggle as (...x: unknown[]) => unknown).apply(this, [menu, ...a]);
-      }));
+      }, { [MARK]: orig.toggle })));
     }
   }
   log(`MenuStore: ${stores.length} store(s), envueltas: ${patched.join(",") || "ninguna"}${errors.length ? ` | errores: ${errors.join("; ")}` : ""}`);
@@ -90,11 +102,11 @@ export function patchMenus(handle: () => void, pass: () => boolean, log: (m: str
       for (const ms of stores) {
         const o = originals.get(ms);
         if (!o) continue;
-        try {
-          if (o.open) setFn(ms, "OpenQuickAccessMenu", o.open);
-          if (o.side) setFn(ms, "OpenSideMenu", o.side);
-          if (o.toggle) setFn(ms, "ToggleSideMenu", o.toggle);
-        } catch { /* nada mas que restaurar */ }
+        // Cada una por separado: OpenQuickAccessMenu puede estar bloqueada y su error dejaba las otras dos puestas.
+        for (const [key, fn] of [["OpenQuickAccessMenu", o.open], ["OpenSideMenu", o.side], ["ToggleSideMenu", o.toggle]] as const) {
+          if (!fn || (ms as unknown as Record<string, unknown>)[key] === fn) continue;
+          try { setFn(ms, key, fn); } catch { /* bloqueada: no se llegó a envolver */ }
+        }
         originals.delete(ms);
       }
     },

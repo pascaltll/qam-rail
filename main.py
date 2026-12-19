@@ -48,6 +48,10 @@ try:
 except ImportError:
     qam_blackbox = None
 try:
+    import qam_forge
+except ImportError:
+    qam_forge = None
+try:
     import qam_focus
 except ImportError:
     qam_focus = None
@@ -73,6 +77,10 @@ try:
     import qam_dblqam
 except Exception:  # noqa: BLE001
     qam_dblqam = None
+try:
+    import qam_modo
+except Exception:  # noqa: BLE001
+    qam_modo = None
 try:
     import qam_channel
 except ImportError:
@@ -139,6 +147,13 @@ def _clean(data: dict) -> dict:
 
 
 class Plugin:
+    async def tdp_service(self, op: str, watts=None, game=None) -> dict:
+        """Servicio de TDP propio (service/qam_tdpd.py). Sin instalar: {"available": False} y manda Panel de Control."""
+        import qam_tdp_client
+        if op not in ("state", "set", "game", "forget", "release", "boost"):
+            return {"available": False}
+        return await asyncio.to_thread(qam_tdp_client.call, op, watts, game=game)
+
     async def _main(self):
         os.makedirs(decky.DECKY_PLUGIN_SETTINGS_DIR, exist_ok=True)
         try:  # restos de una instalacion de app interrumpida
@@ -174,6 +189,8 @@ class Plugin:
             self._spawn(self._boost_loop())
             if qam_dblqam is not None and (qam_channel is None or _active() == _me()):
                 self._spawn(self._dblqam_loop())
+            if qam_modo is not None and (qam_channel is None or _active() == _me()):
+                self._spawn(self._modo_loop())
         except Exception as exc:  # noqa: BLE001
             decky.logger.error(f"mando: {exc}")
         try:  # enlace con apps (Forgeinator): solo la copia activa abre el socket
@@ -218,6 +235,18 @@ class Plugin:
         fut.set_result({k: result[k] for k in ("ok", "appid", "created", "launched", "error", "detail") if k in result})
         return True
 
+    async def _dbl_fire(self, path: str, t: float) -> None:
+        """Doble pulsación detectada: solo cuenta con una app de escritorio (X) delante. En un juego o en Steam no vibra ni avisa."""
+        if not (await self.desktop_front()).get("key"):
+            decky.logger.info("doble QAM: sin app de escritorio delante, no se hace nada")
+            return
+        self._dbl_pad = path
+        if getattr(self, "_dbl_on", True):           # dev.182: vibra aquí mismo, sin ir y volver a la interfaz (se notaba tarde)
+            self._dbl_rumble(path, 120)
+            decky.logger.info(f"doble QAM: vibración a {(time.time() - t) * 1000:.1f} ms de la pulsación")
+        decky.logger.info(f"doble QAM (mando {os.path.basename(path)})")
+        await decky.emit("qam_double")
+
     async def _dblqam_loop(self) -> None:
         """dev.180: doble pulsación del QAM leída del mando (qam_dblqam). Avisa a la interfaz con «qam_double»; ella decide (función
         «Doble QAM») y pide la vibración. Se revisan los mandos cada 30 s (InputPlumber puede recrearlos)."""
@@ -248,12 +277,7 @@ class Plugin:
                     asyncio.ensure_future(decky.emit("qam_press"))
                 if kind == "double" and time.time() - self._dbl_last > 1.0:
                     self._dbl_last = time.time()
-                    self._dbl_pad = path
-                    if getattr(self, "_dbl_on", True):           # dev.182: vibra aquí mismo, sin ir y volver a la interfaz (se notaba tarde)
-                        self._dbl_rumble(path, 120)
-                        decky.logger.info(f"doble QAM: vibración a {lag_ms + (time.time() - self._dbl_last) * 1000:.1f} ms de la pulsación")
-                    decky.logger.info(f"doble QAM (mando {os.path.basename(path)})")
-                    asyncio.ensure_future(decky.emit("qam_double"))
+                    asyncio.ensure_future(self._dbl_fire(path, t))
 
         while True:
             try:
@@ -286,6 +310,108 @@ class Plugin:
         self._dbl_on = bool(on)
         return self._dbl_on
 
+    async def forge_games(self) -> list:
+        """Juegos que publica Forgeinator, para el selector de Inicio."""
+        return qam_forge.read(_home()) if qam_forge is not None else []
+
+    async def _forge_new_cmd(self, module: str, args: list, timeout: float = 30) -> dict:
+        """Órdenes de instalar un juego nuevo: el primer argumento tras la orden es el id del catálogo."""
+        if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,120}", args[1]):
+            return {"ok": False, "error": "juego no válido"}
+        return await self._forge_cmd(module, args, timeout)
+
+    async def forge_plan(self, game: str, tag: str) -> dict:
+        return await self._forge_new_cmd("hub.nuevo", ["plan", str(game), str(tag)[:80]] if tag else ["plan", str(game)])
+
+    async def forge_mine(self, key: str) -> dict:
+        """De un juego instalado: su ficha, si pide copia y cuál tiene."""
+        return await self._forge_new_cmd("hub.nuevo", ["mio", str(key).split(":")[-1]])
+
+    async def forge_copies(self, game: str) -> dict:
+        return await self._forge_new_cmd("hub.nuevo", ["copias", str(game)], 120)   # la primera vez indexa tus carpetas
+
+    async def forge_use(self, game: str, path: str, anyway: bool) -> dict:
+        args = ["usar", str(game), str(path)]
+        return await self._forge_new_cmd("hub.nuevo", [*args, "igual"] if anyway else args, 180)   # comprobar un disco grande tarda
+
+    async def forge_new(self, game: str, tag: str) -> dict:
+        return await self._forge_new_cmd("hub.trabajos", ["new", str(game), str(tag)[:80]], 90)
+
+    async def forge_cats(self) -> dict:
+        """Explorar dentro de Steam: consolas y recuentos."""
+        return await self._forge_cmd("hub.explorar", ["cats"])
+
+    async def forge_list(self, platform: str, offset: int, query: str) -> dict:
+        args = ["list", str(platform)[:60], str(max(0, int(offset)))]
+        return await self._forge_cmd("hub.explorar", [*args, str(query)[:80]] if query else args)
+
+    async def forge_ports(self, game: str) -> dict:
+        """Los proyectos de un juego por apartados; puede consultar GitHub para saber qué descargas traen."""
+        return await self._forge_cmd("hub.explorar", ["ports", str(game)[:120]], 40)
+
+    async def forge_mark(self, game: str, where: str) -> dict:
+        """Manda un proyecto a «otros aparatos y mods» o lo devuelve; se recuerda."""
+        return await self._forge_cmd("hub.explorar", ["mark", str(game)[:120], "otros" if where == "otros" else "juego"])
+
+    async def forge_downloads(self) -> dict:
+        """Para el bloque Forge de las Descargas de Steam. Solo pregunta al servicio si tiene algo a medias (arranca un Python)."""
+        if qam_forge is None:
+            return {"saved": [], "jobs": []}
+        app = qam_forge.channel_app(_home())
+        running = app in ((await self.apps_running()).get("ids") or [])
+        saved = qam_forge.downloads(_home(), running)
+        busy = any(d["source"] == "service" and d["state"] in ("queued", "active", "done", "error") and time.time() - d["added"] < 3600 for d in saved)
+        jobs = (await self.forge_jobs()).get("jobs") if busy else None
+        return {"saved": saved, "jobs": jobs or []}
+
+    async def forge_open(self, key: str) -> dict:
+        """Botón «Gestionar» del Inicio: abre Forgeinator en ese juego."""
+        app = qam_forge.request(_home(), str(key)) if qam_forge is not None else ""
+        if not app:
+            return {"ok": False}
+        found = next((x for x in (await self.apps_list())["apps"] if x["id"] == app), None)
+        if not found or not found.get("launch"):
+            return {"ok": False}
+        # «show»: la abre si está cerrada y trae su ventana al frente si ya estaba (relanzarla cerraría el abierto y sus descargas).
+        return await self._apps_native(found, "show")
+
+    async def _forge_cmd(self, module: str, args: list, timeout: float = 15) -> dict:
+        """Ejecuta `python3 -m hub.<módulo>` en la app de Forgeinator (sin su interfaz) y devuelve su línea JSON."""
+        app = qam_forge.channel_app(_home()) if qam_forge is not None else ""
+        folder = os.path.join(_apps_dir(), app) if app else ""
+        if not folder or not os.path.isdir(folder):
+            return {"ok": False, "error": "Forgeinator no está instalado"}
+        code, out = await self._run_script(folder, ["/usr/bin/python3", "-B", "-m", module, *args], timeout, keep=200_000)   # una página de Explorar ocupa decenas de KB
+        for line in reversed(out.splitlines() if code == 0 else []):
+            try:
+                return json.loads(line)
+            except ValueError:
+                continue
+        return {"ok": False, "error": "Forgeinator no respondió (¿versión antigua?)"}
+
+    async def forge_open_app(self) -> dict:
+        """Abre Forgeinator (o lo trae al frente) para lo que aún no está dentro de Steam."""
+        app = qam_forge.channel_app(_home()) if qam_forge is not None else ""
+        found = next((x for x in (await self.apps_list())["apps"] if x["id"] == app), None)
+        if not found or not found.get("launch"):
+            return {"ok": False}
+        return await self._apps_native(found, "show")
+
+    async def forge_versions(self, key: str) -> dict:
+        """Versiones de un juego de Forgeinator, para la página dentro de Steam."""
+        if not str(key).startswith("forgeinator:"):
+            return {"ok": False, "error": "juego no válido"}
+        return await self._forge_cmd("hub.versiones", [str(key).split(":", 1)[1]])
+
+    async def forge_install(self, key: str, tag: str, clean: bool) -> dict:
+        """Pide a forgeinatord instalar esa versión; él decide si es seguro."""
+        if not str(key).startswith("forgeinator:"):
+            return {"ok": False, "error": "juego no válido"}
+        return await self._forge_cmd("hub.trabajos", ["install", str(key).split(":", 1)[1], str(tag), "clean" if clean else "over"], 90)
+
+    async def forge_jobs(self) -> dict:
+        return await self._forge_cmd("hub.trabajos", ["jobs"])
+
     async def qam_double_status(self) -> dict:
         return {"pads": len(getattr(self, "_dbl_fds", {}) or {})}
 
@@ -316,6 +442,34 @@ class Plugin:
         except Exception:  # noqa: BLE001
             pass
         decky.logger.info("QAM Rail descargado")
+
+    # ---- Vuelta al Modo Juego (dev.188, py_modules/qam_modo.py) ----
+    async def _modo_loop(self) -> None:
+        guard = qam_modo.Guard()
+        off = os.path.join(decky.DECKY_PLUGIN_SETTINGS_DIR, qam_modo.OFF_FILE)
+        while True:
+            await asyncio.sleep(qam_modo.EVERY)
+            try:
+                if os.path.exists(off):
+                    continue
+                state = await asyncio.to_thread(qam_modo.state)
+                if guard.returned(state):
+                    await asyncio.sleep(5)          # que la interfaz nueva termine de cargar
+                    name = str(getattr(decky, "DECKY_PLUGIN_NAME", "") or "")
+                    decky.logger.warning(f"modo: de vuelta en Modo Juego; recargo {name} para que el panel abra")
+                    if not await asyncio.to_thread(qam_modo.reload_plugin, name):
+                        decky.logger.error("modo: no pude pedir la recarga")
+                    continue
+                if not guard.step(time.monotonic(), state):
+                    continue
+                env = self._user_env()
+                env.pop("LD_LIBRARY_PATH", None)
+                proc = await asyncio.create_subprocess_exec("systemd-run", "--user", "--collect", "--quiet", "steam", "steam://open/bigpicture",
+                                                            env=env, stdin=asyncio.subprocess.DEVNULL,
+                                                            stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.DEVNULL)
+                decky.logger.warning(f"modo: Steam estaba en escritorio dentro del Modo Juego; pedí volver (código {await proc.wait()})")
+            except Exception as exc:  # noqa: BLE001
+                decky.logger.error(f"modo: {exc}")
 
     # ---- Mando como ratón (dev.26) ----
     def _trace_obj(self):
@@ -631,7 +785,7 @@ class Plugin:
         finally:
             self._edge_busy = False
 
-    async def pad_edges(self, on=None, table=None) -> dict:
+    async def pad_edges(self, on=None, table=None, look=None) -> dict:
         """Gestos de borde del táctil (apagados por defecto): «on» y «table» {borde: acción}. Devuelve el estado guardado."""
         cfg = dict(self._touch_file())
         ed = dict(cfg.get("edges") or {})
@@ -639,6 +793,11 @@ class Plugin:
             ed["on"] = bool(on)
         if isinstance(table, dict):
             ed["table"] = {k: v for k, v in table.items() if k in ("top", "bottom", "left", "right") and v in ("none", "qam", "keyboard", "switcher", "recents", "back", "home", "notifications")}
+        if isinstance(look, list):   # [color de la gota, color al confirmar]; lista vacía = el de siempre
+            ok = len(look) == 2 and all(isinstance(c, list) and len(c) == 3 and all(isinstance(v, int) and 0 <= v <= 255 for v in c) for c in look)
+            ed.pop("look", None)
+            if ok:
+                ed["look"] = look
         cfg["edges"] = ed
         try:
             with open(_path("touch-scroll.json"), "w", encoding="utf-8") as fh:
@@ -2535,7 +2694,7 @@ class Plugin:
         c["ev"].set()
         return {"ok": True}
 
-    async def _run_script(self, cwd: str, argv: list, timeout: float) -> tuple:
+    async def _run_script(self, cwd: str, argv: list, timeout: float, keep: int = 4000) -> tuple:
         """(codigo, salida) de un proceso como el usuario; sin esperar mas de `timeout` segundos."""
         try:
             proc = await asyncio.create_subprocess_exec(
@@ -2549,7 +2708,7 @@ class Plugin:
                 except ProcessLookupError:
                     pass
                 return -1, f"tiempo agotado ({int(timeout)} s)"
-            return proc.returncode, out.decode("utf-8", "replace")[-4000:]
+            return proc.returncode, out.decode("utf-8", "replace")[-keep:]
         except Exception as exc:  # noqa: BLE001
             return -1, str(exc)
 

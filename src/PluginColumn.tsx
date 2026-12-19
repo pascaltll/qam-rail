@@ -3,6 +3,8 @@ import { Focusable } from "@decky/ui";
 import { Component, useEffect, useRef, type CSSProperties, type FC, type ReactNode } from "react";
 
 import { findPlugin } from "./decky";
+import { noteSkin, slateSkin } from "./appearance";
+import { inkify } from "./noteInk";
 import { BTN, takeFocus } from "./nav";
 import { COLORS } from "./ui";
 import { lowPower } from "./tdpControl";
@@ -29,8 +31,8 @@ class Guard extends Component<{ onFail: () => void; children: ReactNode }, { err
  */
 export const SideColumn: FC<{
   title: ReactNode; subtitle?: ReactNode; onClose: () => void; onFail?: () => void; focusKey: string;
-  focusSelector?: string; children: ReactNode; bodyStyle?: CSSProperties; actions?: ReactNode;
-}> = ({ title, subtitle, onClose, onFail, focusKey, focusSelector, children, bodyStyle, actions }) => {
+  focusSelector?: string; children: ReactNode; bodyStyle?: CSSProperties; actions?: ReactNode; ink?: boolean;
+}> = ({ title, subtitle, onClose, onFail, focusKey, focusSelector, children, bodyStyle, actions, ink }) => {
   const root = useRef<HTMLDivElement | null>(null);
   const navRef = useRef<{ TakeFocus?: () => void } | null>(null);
   useEffect(() => {
@@ -39,7 +41,16 @@ export const SideColumn: FC<{
     const ids: number[] = [];
     const tryFocus = (left: number) => {
       const col = root.current;
-      if (!col || col.querySelector(".gpfocus") || col.classList.contains("gpfocus")) return;
+      if (!col) return;
+      // Con destino pedido no vale «ya hay foco»: la columna se enfoca sola en su primer botón al montar.
+      const want = focusSelector ? col.querySelector<HTMLElement>(focusSelector) : null;
+      if (want) {
+        if (want.classList.contains("gpfocus")) return;
+        takeFocus(want);
+        if (left > 0) ids.push(window.setTimeout(() => tryFocus(left - 1), 160));
+        return;
+      }
+      if (col.querySelector(".gpfocus") || col.classList.contains("gpfocus")) return;
       const sel = focusSelector ?? ".Focusable, [tabindex], button, input, [role=button]";
       const first = [...col.querySelectorAll<HTMLElement>(sel)].find((e) => e !== col && e.getClientRects().length > 0 && !e.closest("[data-qr-close]"));
       if (!takeFocus(first ?? null)) { try { navRef.current?.TakeFocus?.(); } catch { /* sigue */ } }
@@ -48,9 +59,12 @@ export const SideColumn: FC<{
     ids.push(window.setTimeout(() => tryFocus(6), 40));
     return () => ids.forEach((x) => window.clearTimeout(x));
   }, [focusKey, focusSelector]);
+  // Contenido ajeno en «Libreta»: se entinta según lo que pinta.
+  useEffect(() => (ink && noteSkin() && !slateSkin() && root.current ? inkify(root.current) : undefined), [ink, focusKey]);
   return (
     <Focusable
       ref={root}
+      {...({ "data-qr-column": "1" } as Record<string, unknown>)}
       // [H] props de Steam no tipadas: navRef da el nodo; autoFocus lo enfoca al montar.
       {...({ navRef, autoFocus: true } as Record<string, unknown>)}
       onCancel={(e: CustomEvent) => { e.stopPropagation(); onClose(); }}
@@ -90,7 +104,7 @@ export const PluginColumn: FC<{ name: string; onClose: () => void; onFallback: (
   }, [name, plugin, onFallback]);
   if (!plugin) return null;
   return (
-    <SideColumn title={plugin.titleView ?? plugin.name} onClose={onClose} onFail={() => onFallback(name)} focusKey={`plugin:${name}`}>
+    <SideColumn title={plugin.titleView ?? plugin.name} onClose={onClose} onFail={() => onFallback(name)} focusKey={`plugin:${name}`} ink>
       {plugin.content}
     </SideColumn>
   );

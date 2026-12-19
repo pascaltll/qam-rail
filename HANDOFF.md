@@ -1,6 +1,87 @@
 # Traspaso de la conversación (25-nov-2026, dev.104)
 
+## 19-12-2026 · dev.259 · actualización de Steam del 16-12
+- Steam (cliente 1797451042) cambió casi todas las clases CSS y pasó de webpack a vite: las claves con nombre (`BasicFooter`, `GamepadLibrary`…) ya no se exponen en ejecución. Síntoma: «ocultar barras» no hacía nada y 22 de 27 piezas del tema no se encontraban.
+- Arreglo: `src/steamClasses.json` (tabla por versión, generada con `python3 scripts/steam_classes.py --version N` desde DeckThemes/CSSLoader-Mappings, MIT) + `src/steamClassTable.ts`; la búsqueda por módulo sigue siendo la primera opción. Respaldo extra en las franjas: `#Footer` y `FlexGrowUniversalSearch`.
+- **Cuando Steam cambie de versión hay que regenerar la tabla** (versión en `~/.local/share/Steam/logs/bootstrap_log.txt`, línea steam_client_steamdeck_stable). Si no, el tema deja de aplicarse sin avisar.
+- Visto en la Ally: franjas ocultas, Biblioteca y Ajustes con tema. Sin revisar a mano: Ficha de juego, Búsqueda, avisos y menús con el mando.
+- Seguimiento de cambios de Steam: github.com/DeckThemes/CSSLoader-Mappings y github.com/beallio/steamui-watch.
+
+## 16-12-2026 · dev.255 + Forgeinator 3.68
+- Explorar (app y Forge) agrupa por juego: hub/agrupar.py. No cambia ids ni carpetas; datos de proyectos en ~/.local/share/forgeinator/project-info.json.
+- Las tres fuentes del catálogo actualizadas; copia en ~/Games/QAM/backups/forgeinator-listas-20261216/.
+
+## 16-12-2026 · dev.254 (instalado)
+- Primera instalación real desde Forge (Dusklight, v2.0.3): hecha por Carlos, corre; acceso creado en Steam.
+- Hoja Y: «Todas las opciones de Steam…» abre el menú original con lo que añaden los plugins (src/steamGameMenu.ts).
+- Descargas: la fila de una instalación nueva en marcha lleva a su página.
+- Recorrido comprobado: Forge › Y › menú de Steam, Descargas › Versiones › volver, Explorar › búsqueda › ficha › Versiones › volver.
+
+## 16-12-2026 · dev.253 + Forgeinator 3.67 (instalados)
+- Forge: instalar un juego nuevo desde Steam (src/ForgeNew.tsx, ruta /qam-rail/forge-new).
+- Comprobado en la Ally con TP Dusklight: la página carga en ~3 s, encuentra la ISO, abre y cierra las hojas de copia y versión.
+- El tema de los diálogos pinta el texto con !important: las filas enfocadas necesitan una regla más específica (forgeStyle.ts).
+- Sin confirmar: confirmar una copia, instalar de verdad, el acceso de Steam al terminar, «Buscar en otra carpeta» y la cruceta física.
+
+## 16-12-2026 · dev.252 + Forgeinator 3.65 (instalados)
+- Forge › Explorar (src/ForgeExplore.tsx) sobre `hub.explorar`: consolas, listas, búsqueda. Sin instalar → «Instalar en Forgeinator» abre la app en ese juego (`forgeinator:cat:<id>`).
+- `_run_script` recortaba a 4.000 caracteres: Forge pide hasta 200.000.
+- Comprobado en la Ally: consolas 0,4 s, N64 0,6 s, «Ver más», búsqueda, ficha, Versiones y vuelta, apertura de la app en un juego sin instalar.
+- Sin confirmar: cruceta física en las rejillas, teclado en pantalla al buscar (el texto se escribió por código), X como atajo de buscar.
+- Falta para no depender de la app: instalar un juego nuevo (copia, acceso de Steam, arte) y Ajustes.
+
+## 16-12-2026 · dev.251
+- Sección «Forge» dentro de la lista de las Descargas de Steam (src/forgeDownloadsPatch.ts envuelve el render de la página; si Steam cambia, no aparece).
+- Comprobado en la Ally con datos de prueba (ya restaurados): aparece bajo la cabecera, A abre Versiones y B vuelve (3 veces), sin datos no aparece.
+- Sin confirmar: moverse con la cruceta entre Forge y las secciones de Steam; una descarga real con progreso.
+- Las descargas de la app Forgeinator no dan porcentaje (solo guarda al empezar y al acabar).
+
+## 16-12-2026 · dev.250 + Forgeinator 3.64 (instalados)
+- Rumbo: las funciones de Forgeinator pasan poco a poco a Steam (estilo Steam); la app se queda como está. Ver docs/integracion-forgeinator.md §12.
+- Hecho: entrada «Forge» en el menú bajo Biblioteca (src/forgeMenu.ts), página con los juegos (src/ForgeHome.tsx), instalar versión desde la página (forge_install → hub.trabajos → forgeinatord).
+- Comprobado en la Ally: la entrada aparece y abre; A abre Versiones; B vuelve; el diálogo de instalar cancela sin tocar nada; rechazos del servicio.
+- Sin confirmar: moverse entre carátulas con el mando físico (no se puede simular), una instalación real, la entrada del menú tras reiniciar Steam.
+
+## 16-12-2026 · dev.249
+- «Gestionar» ya trae al frente a Forgeinator si estaba abierto (usa «show» de las apps de QAM). Probado en la Ally con forge_open: abre la ficha del juego.
+- La ficha de Tenkaichi 3 USA dice «Falta el archivo de tu copia» aunque se juega: revisar antes de clasificar logrado/en proceso.
+
+## 16-12-2026 · Prueba de página dentro de Steam (dev.248 + Forgeinator 3.61)
+- Y › Versiones abre /qam-rail/forge: 201 ms frente a ~3 s y tirones de la app. Solo lectura. Sin Biblioteca en el Inicio.
+- Sin confirmar con el mando. Siguiente: decidir si el camino C sigue (actualizar/volver a una versión desde la página).
+
+## 16-12-2026 · Hoja de Y (dev.247)
+- Camino C elegido; paso 1 hecho: hoja con acciones de Steam y «Gestionar» para Forge. Instalada.
+- Probado por CDP: abrir, favorito (restaurado), Propiedades, ruta de Mando y B. Sin probar: con el mando físico, Jugar y Desinstalar desde la hoja.
+- Siguiente (paso 2): bloque Forge según el juego esté logrado o en proceso.
+
+## 16-12-2026 · Fase 3 (dev.246)
+- Aviso «Nueva ↑» y botón Y «Gestionar» en el Inicio; petición en ~/.local/share/forgeinator/abrir.json. Con Forgeinator 3.60.
+- Instalados los dos. Y abrió la estable la primera vez (ficha sin canal): corregido. Sin confirmar: que abra la ficha del juego en dev y el aviso con una versión nueva real.
+
+## 16-12-2026 · Integración con Forgeinator (dev.245)
+- Decidido: Forgeinator = taller; selector de una sola fila (docs/integracion-forgeinator.md).
+- Hechas las fases 1 y 2: Forgeinator 3.59 publica juegos.json y el selector la lee. Instalado y visto en captura.
+- Tras recargar el plugin, el Inicio montado es el antiguo hasta salir y volver.
+- Sin confirmar: círculo del selector con el mando. Siguiente: fase 3 (aviso de actualización y «Gestionar»).
+
+**Para retomar, empieza por `docs/retomar.md`** (estado, plan, estructura y pruebas).
+
 Estado al pasar el trabajo del chat de claude.ai a Claude Code en la propia Ally. Léelo junto con `CLAUDE.md`.
+
+## 15-dic · dev.237 y panel siempre montado
+- Instalado en la Ally: dev.237 (en `dev` de GitHub). Sin confirmar a mano: tarjetas «Mostrar FPS» y «Nivel de potencia», selector Juego · Inicio y la doble pulsación solo con apps de escritorio.
+- Panel siempre montado: conseguido desde la consola de depuración, sin implementar. Pasos, medidas y riesgos en `docs/panel-montado.md`.
+
+## 14-dic · dev.195: servicio de TDP propio
+- Instalado y en uso en la Ally; control de TDP de Panel de Control apagado. Documentado en `docs/servicio-tdp.md` (incluye lo que falta frente a Panel, por prioridad).
+- Sin subir a GitHub ni publicar.
+
+## 13-dic · dev.189
+- `py_modules/qam_modo.py`: si Steam queda en escritorio dentro del Modo Juego, vuelve solo y recarga el plugin. Probado en la Ally.
+
+## 3-dic: estable 0.55.0 (dev.177–183)
+- Doble QAM confirmado en la Ally (dev.182): vibración al instante, A suelta bloqueada. dev.183 (confirmar con la Guía, medida «vibración a N ms») sin confirmar.
 
 ## 3-dic: dev.178
 - Colección «Forgeinator» automática al añadir juegos (`src/collection.ts`); TabMaster 2.15.1 instalado para las pestañas.

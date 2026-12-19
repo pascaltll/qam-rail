@@ -198,15 +198,34 @@ export function friendChat(accountId: number, create: boolean): Any | null {
   return (call<Any>(cs, "GetFriendChat", accountId, create) ?? call<Any>(cs, "GetFriendChatIfExists", accountId)) || null;
 }
 
-const historyAsked = new Map<number, number>();
+// Cuándo se pidió, por objeto de conversación: si Steam lo recrea, se vuelve a pedir.
+const historyAsked = new WeakMap<object, number>();
+// Lo ya visto, SOLO en memoria (nunca a disco): Steam descarga el historial al rato y la conversación se quedaba vacía.
+const seen = new Map<number, Message[]>();
+export const SEEN_MAX = 60;
+/** Puro (probado): lo guardado más lo que Steam tiene ahora, sin repetir y en orden; lo de ahora manda. */
+export function mergeHistory(old: Message[], live: Message[], max = SEEN_MAX): Message[] {
+  const id = (m: Message) => `${m.at}|${m.author}|${m.raw}`;
+  const all = new Map(old.map((m) => [id(m), m]));
+  for (const m of live) all.set(id(m), m);
+  return [...all.values()].sort((a, b) => a.at - b.at).slice(-max);
+}
+/** Pide el historial si Steam lo ha soltado, como mucho cada 10 s. No marca nada como leído. */
+function askHistory(chat: Any): void {
+  if (historyAsked.has(chat) && !(chat.m_bChatLogsLoaded === false && Date.now() - (historyAsked.get(chat) ?? 0) > 10000)) return;
+  historyAsked.set(chat, Date.now());
+  try { void (chat.LoadChatLogs as (() => Promise<unknown>) | undefined)?.call(chat); } catch { /* sin historial */ }
+}
+/** Al abrir «Chats»: que las conversaciones recientes tengan su historial. */
+export function warmHistory(ids: number[]): void {
+  for (const id of ids.slice(0, 8)) { const chat = friendChat(id, false); if (chat) askHistory(chat); }
+}
 export function messages(accountId: number, limit = 40): Message[] {
   const chat = friendChat(accountId, true);
-  // [V] El historial no se carga hasta pedirlo (m_bChatLogsLoaded=false): se pide una vez al abrir la conversacion.
-  // Steam descarga el historial de memoria al cabo de un rato (visto 29-nov: cargado=false y 1 mensaje): se vuelve a pedir, como mucho cada 10 s.
-  if (chat && (!historyAsked.has(accountId) || (chat.m_bChatLogsLoaded === false && Date.now() - (historyAsked.get(accountId) ?? 0) > 10000))) { historyAsked.set(accountId, Date.now()); try { void (chat.LoadChatLogs as (() => Promise<unknown>) | undefined)?.call(chat); } catch { /* sin historial */ } }
+  if (chat) askHistory(chat);
   const me_ = myAccountId();
   const list = (chat?.m_rgChatMessages as Any[] | undefined) ?? [];
-  return list.slice(-limit).map((m, i) => ({
+  const live = list.slice(-limit).map((m, i) => ({
     key: String(call(m, "UniqueKey") ?? `${m.rtTimestamp}-${i}`),
     author: Number(m.unAccountID ?? 0),
     mine: me_ !== null && Number(m.unAccountID) === me_,
@@ -214,6 +233,9 @@ export function messages(accountId: number, limit = 40): Message[] {
     raw: String(m.strMessage ?? m.strMessageInternal ?? ""),
     at: Number(m.rtTimestamp ?? 0),
   })).filter((m) => m.text || m.raw);
+  const all = mergeHistory(seen.get(accountId) ?? [], live);
+  if (all.length) seen.set(accountId, all);
+  return all.slice(-limit);
 }
 
 /** Los efectos de sala de esta conversación (objeto de Steam), si los hay. */

@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Instalar un juego desde Forge</title>
+<meta name="claude:search" content="Maqueta interactiva de cómo instalar un juego nuevo dentro de Steam: ficha del juego con tres pasos, elegir la copia, versión, progreso y casos con problema.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+*{box-sizing:border-box;margin:0}
+body{background:#05080c;color:#dcdedf;font:15px/1.45 "Motiva Sans",system-ui,sans-serif;padding:20px}
+h1{font-size:21px;color:#fff}h2{font-size:15px;color:#fff;margin:22px 0 8px}
+.intro{max-width:960px;margin:0 auto 14px;color:#8b929a}
+.tabs{max-width:960px;margin:0 auto 10px;display:flex;flex-wrap:wrap;gap:6px}
+.tabs button{font:inherit;font-size:13px;background:#23262e;color:#dcdedf;border:0;border-radius:2px;padding:7px 12px;cursor:pointer}
+.tabs button[aria-pressed=true]{background:#fff;color:#0e141b}
+.tabs button:focus-visible,.b:focus-visible,.row:focus-visible{outline:2px solid #1a9fff;outline-offset:2px}
+.screen{max-width:960px;margin:0 auto;aspect-ratio:16/9;background:#0e141b;border:1px solid #2a313c;border-radius:6px;position:relative;overflow:hidden;display:flex;flex-direction:column}
+.body{flex:1;overflow:auto;padding:30px 34px}
+.foot{display:flex;gap:18px;justify-content:flex-end;padding:8px 18px;background:#0a0f14;font-size:12px;color:#8b929a}
+.foot b{display:inline-block;min-width:18px;text-align:center;border-radius:9px;background:#dcdedf;color:#0e141b;margin-right:5px;font-size:11px;padding:0 4px}
+.game{display:grid;grid-template-columns:150px 1fr;gap:26px}
+.cover{aspect-ratio:2/3;border-radius:3px;background:linear-gradient(160deg,#2b5a46,#16303f 60%,#0f1b26);display:flex;align-items:flex-end;padding:12px;font-weight:700;color:#e8f0e8;font-size:17px;line-height:1.15}
+.t{font-size:26px;font-weight:700;color:#fff;line-height:1.2}.sub{color:#8b929a;font-size:13px;margin:4px 0 14px}
+.steps{list-style:none;padding:0;margin-bottom:14px}
+.row{display:grid;grid-template-columns:26px 130px 1fr auto;gap:10px;align-items:center;width:100%;text-align:left;font:inherit;color:inherit;background:#23262e;border:0;border-radius:2px;padding:10px 14px;margin-bottom:4px;cursor:pointer}
+.row:hover{background:#3d4450}
+.n{width:20px;height:20px;border-radius:50%;border:2px solid #67707b;display:flex;align-items:center;justify-content:center;font-size:11px}
+.ok .n{background:#5ba32b;border-color:#5ba32b;color:#fff}.now .n{border-color:#1a9fff;color:#1a9fff}.bad .n{background:#c2571a;border-color:#c2571a;color:#fff}
+.row span:nth-child(2){font-weight:600}.row span:nth-child(3){color:#8b929a;font-size:13px}.row span:nth-child(4){font-size:12px;color:#8b929a}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+.b{font:inherit;font-weight:600;border:0;border-radius:2px;padding:11px 26px;background:#3d4450;color:#fff;cursor:pointer}
+.b.main{background:#1a9fff}.b.play{background:#5ba32b}.b[disabled]{opacity:.45;cursor:default}
+.note{font-size:13px;color:#8b929a;margin-top:10px}.warn{color:#f0a35e}
+.bar{height:6px;background:#23262e;margin:6px 0 16px}.bar i{display:block;height:100%;background:#1a9fff}
+.sheet{position:absolute;inset:0 0 33px;background:rgba(5,8,12,.78);display:flex;align-items:center;justify-content:center}
+.sheet>div{width:min(560px,90%);background:#1b2029;border-radius:4px;padding:20px 22px}
+.sheet h3{font-size:19px;color:#fff;margin-bottom:10px}.sheet .row{grid-template-columns:1fr auto}.sheet .row span:nth-child(2){font-weight:400;font-size:12px;color:#8b929a}
+.sheet .row.sel{background:#fff;color:#0e141b}
+.info{max-width:960px;margin:12px auto 0}
+.info p{background:#11161d;border-left:3px solid #1a9fff;padding:10px 14px}
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{text-align:left;vertical-align:top;padding:7px 10px;border-bottom:1px solid #222b36}th{color:#8b929a;font-weight:600}
+ol.q{padding-left:20px}ol.q li{margin-bottom:6px}
+@media(max-width:640px){.screen{aspect-ratio:auto}.game{grid-template-columns:90px 1fr;gap:14px}.body{padding:18px}.row{grid-template-columns:26px 1fr auto}.row span:nth-child(3){grid-column:2/4}}
+</style>
+</head>
+<body>
+<div class="intro"><h1>Instalar un juego sin salir de Steam</h1>
+<p>Maqueta para decidir antes de programar. Una sola página por juego, con tres pasos a la vista. El botón azul siempre hace lo siguiente que falta. Puedes pulsar las filas y los botones.</p></div>
+<div class="tabs" id="tabs"></div>
+<div class="screen"><div class="body" id="body"></div><div id="over"></div><div class="foot" id="foot"></div></div>
+<div class="info"><p id="why"></p>
+<h2>Lo que se queda en la app Forgeinator</h2>
+<table><tr><th>Caso</th><th>Qué hace Steam</th></tr>
+<tr><td>Compilar desde el código</td><td>Lo dice en la ficha y ofrece abrir la app en ese juego</td></tr>
+<tr><td>Instalador de Windows (.exe) o varios discos</td><td>Igual: abre la app</td></tr>
+<tr><td>Juego de Windows con Proton</td><td>En la primera entrega, abre la app. Después se puede traer</td></tr>
+<tr><td>Tu servidor de copias (catálogo remoto)</td><td>En la primera entrega, abre la app</td></tr></table>
+<h2>Preguntas para decidir</h2>
+<ol class="q">
+<li><b>¿Buscar tu copia sola</b> al abrir la ficha? Propongo que sí: solo lee tus carpetas de ROM, y tú confirmas cuál.</li>
+<li><b>¿Añadir a Steam automáticamente</b> al terminar, con carátulas? Propongo que sí, sin preguntar: es el motivo de instalar desde aquí.</li>
+<li><b>¿Primera entrega solo con builds de Linux?</b> Propongo que sí: cubre el caso común y es el que ya está probado en el servicio.</li></ol>
+</div>
+<script>
+const cover='<div class="cover">Juego de ejemplo</div>';
+const head=(sub)=>`<div class="t">Juego de ejemplo</div><div class="sub">${sub}</div>`;
+const step=(cls,n,name,text,side,go)=>`<li><button class="row ${cls}" ${go?`data-go="${go}"`:""}><span class="n">${n}</span><span>${name}</span><span>${text}</span><span>${side}</span></button></li>`;
+const page=(sub,steps,acts,note)=>`<div class="game">${cover}<div>${head(sub)}<ul class="steps">${steps}</ul><div class="acts">${acts}</div>${note||""}</div></div>`;
+const btn=(t,go,cls="")=>`<button class="b ${cls}" ${go?`data-go="${go}"`:"disabled"}>${t}</button>`;
+const sheet=(title,rows,back)=>`<div class="sheet"><div><h3>${title}</h3>${rows}<div class="acts" style="margin-top:12px">${btn("Cancelar",back)}</div></div></div>`;
+const opt=(a,b,go,sel)=>`<button class="row ${sel?"sel":""}" data-go="${go}"><span>${a}</span><span>${b}</span></button>`;
+const s2=(c,t,side,go)=>step(c,c==="ok"?"✓":"2","Versión",t,side,go);
+const views={
+ficha:{tab:"1 · Sin tu copia",body:page("Nintendo 64 · port · proyecto/de-ejemplo",
+ step("now","1","Tu copia","Falta el archivo del juego (.z64, versión USA)","Elegir","copia")+s2("","1.4.0 · Linux · 62 MB","Cambiar","version")+step("","3","Instalar","Descargar, colocar tu copia y añadir a Steam",""),
+ btn("Elegir mi copia","copia","main")+btn("Abrir en Forgeinator","app")),
+ why:"Se entra desde Explorar. Los tres pasos se ven desde el principio, así sabes qué falta antes de pulsar nada. La versión recomendada ya viene elegida.",
+ hints:[["A","Elegir"],["Y","Página del proyecto"],["B","Volver"]]},
+copia:{tab:"2 · Elegir la copia",base:"ficha",over:sheet("Tu copia del juego",
+ opt("juego-usa.z64","32 MB · comprobado ✓","lista",1)+opt("juego-europa.z64","32 MB · otra región, no sirve","mala")+opt("Buscar en otra carpeta…","explorador de archivos","lista"),"ficha"),
+ why:"Forge busca en tus carpetas y comprueba cada archivo antes de ofrecerlo. El bueno va marcado y primero.",
+ hints:[["A","Usar"],["B","Cancelar"]]},
+version:{tab:"Versiones",base:"lista",over:sheet("Versión a instalar",
+ opt("1.4.0 (recomendada)","Linux · 62 MB · 12 nov","lista",1)+opt("1.3.2","Linux · 60 MB · 3 oct","lista")+opt("1.5.0-beta","previa · Linux · 64 MB","lista")+opt("Versión de Windows","con Proton · se instala en la app","app"),"lista"),
+ why:"Opcional. Quien no quiera pensar pulsa el botón azul y se instala la recomendada.",
+ hints:[["A","Elegir"],["B","Cancelar"]]},
+lista:{tab:"3 · Listo",body:page("Nintendo 64 · port · proyecto/de-ejemplo",
+ step("ok","✓","Tu copia","juego-usa.z64 · comprobada","Cambiar","copia")+s2("ok","1.4.0 · Linux · 62 MB","Cambiar","version")+step("now","3","Instalar","Descargar, colocar tu copia y añadir a Steam","","progreso"),
+ btn("Instalar","progreso","main")+btn("Abrir en Forgeinator","app"),'<div class="note">Ocupa 62 MB · quedan 214 GB libres. Tu archivo original no se mueve.</div>'),
+ why:"Nada se descarga hasta que pulsas Instalar. Abajo se dice cuánto ocupa y que tu archivo se queda donde está.",
+ hints:[["A","Instalar"],["B","Volver"]]},
+progreso:{tab:"4 · Instalando",body:page("Instalando · puedes salir, sigue solo",
+ step("ok","✓","Descargar","62 MB","hecho")+step("now","2","Colocar","Extrayendo y enlazando tu copia…","")+step("","3","Steam","Acceso, icono y carátulas",""),
+ btn("Ver en Descargas","descargas","main")+btn("Cancelar","lista"),'<div class="bar"><i style="width:64%"></i></div><div class="note">Aparece también en Descargas de Steam, en la sección Forge.</div>'),
+ why:"El trabajo lo hace el servicio en segundo plano: se puede salir, jugar a otra cosa y volver. El avance se ve aquí y en Descargas.",
+ hints:[["A","Descargas"],["B","Volver"]]},
+descargas:{tab:"En Descargas",body:`<div class="sub">FORGE (1)</div><button class="row" data-go="hecho" style="grid-template-columns:1fr auto"><span><b>Juego de ejemplo</b><br><small>Instalando 1.4.0…</small></span><span>64 %</span></button><div class="bar"><i style="width:64%"></i></div><div class="sub" style="margin-top:22px">UP NEXT (0)</div>`,
+ why:"Lo que ya está hecho (dev.251): la instalación nueva saldría en esta misma sección.",hints:[["A","Abrir ficha"],["B","Volver"]]},
+hecho:{tab:"5 · Instalado",body:page("Instalado · 1.4.0 · en tu biblioteca de Steam",
+ step("ok","✓","Tu copia","juego-usa.z64","")+s2("ok","1.4.0","Versiones","version")+step("ok","✓","Steam","Acceso e imágenes puestos",""),
+ btn("Jugar","ficha","play")+btn("Ficha en la biblioteca","ficha")+btn("Opciones","ficha"),'<div class="note">Sale también en tu Inicio y en Forge, sin reiniciar Steam.</div>'),
+ why:"Se termina jugando. «Opciones» es la misma hoja que ya abre Y en el Inicio.",hints:[["A","Jugar"],["Y","Opciones"],["B","Volver"]]},
+mala:{tab:"Problema: copia",body:page("Nintendo 64 · port",
+ step("bad","!","Tu copia",'<span class="warn">juego-europa.z64 no sirve: se necesita la versión USA</span>',"Elegir otra","copia")+s2("","1.4.0 · Linux · 62 MB","Cambiar","version")+step("","3","Instalar","",""),
+ btn("Elegir otra copia","copia","main")+btn("Abrir en Forgeinator","app")),
+ why:"El error dice qué archivo, por qué no vale y qué hace falta.",hints:[["A","Elegir"],["B","Volver"]]},
+fallo:{tab:"Problema: fallo",body:page("No se instaló",
+ step("ok","✓","Descargar","62 MB","")+step("bad","!","Colocar",'<span class="warn">No hay espacio: faltan 1,2 GB</span>',"")+step("","3","Steam","No se ha tocado",""),
+ btn("Reintentar","progreso","main")+btn("Ver detalle en la app","app"),'<div class="note">No quedó nada a medias. Lo descargado se conserva para reintentar.</div>'),
+ why:"Se marca el paso que falló y se dice qué quedó como estaba. «No quedó nada a medias» habrá que comprobarlo en la instalación nueva antes de prometerlo.",
+ hints:[["A","Reintentar"],["B","Volver"]]},
+app:{tab:"Caso: en la app",body:page("PC · hay que compilarlo",
+ step("bad","!","Versión",'<span class="warn">Este proyecto no publica versión para Linux</span>',""),
+ btn("Abrir en Forgeinator","ficha","main"),'<div class="note">Se abre directamente en este juego (ya funciona así).</div>'),
+ why:"Cuando Steam no puede hacerlo bien, lo dice y abre la app en el juego.",hints:[["A","Abrir"],["B","Volver"]]}};
+const $=(i)=>document.getElementById(i);
+function show(k){const v=views[k],base=v.base?views[v.base]:v;$("body").innerHTML=base.body;$("over").innerHTML=v.over||"";
+ $("foot").innerHTML=v.hints.map(([a,b])=>`<span><b>${a}</b>${b}</span>`).join("");$("why").textContent=v.why;
+ [...$("tabs").children].forEach(t=>t.setAttribute("aria-pressed",t.dataset.go===k));if(location.hash!=="#"+k)history.replaceState(null,"","#"+k)}
+$("tabs").innerHTML=Object.entries(views).map(([k,v])=>`<button data-go="${k}">${v.tab}</button>`).join("");
+document.addEventListener("click",e=>{const b=e.target.closest("[data-go]");if(b)show(b.dataset.go)});
+const start=()=>show(views[location.hash.slice(1)]?location.hash.slice(1):"ficha");addEventListener("hashchange",start);start();
+</script>
+</body>
+</html>

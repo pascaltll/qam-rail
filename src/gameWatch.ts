@@ -11,6 +11,7 @@ import { crumb } from "./crumbs";
 import { saveSection } from "./diagStore";
 import { runningGame, runningGameSticky } from "./game";
 import { rpc } from "./panelBridge";
+import { syncServiceGame } from "./tdpSource";
 import { summarizeLoaf } from "./perfLog";
 import { situation } from "./situation";
 
@@ -114,7 +115,8 @@ export function startGameWatch(): () => void {
   const id = tickEvery(() => {
     noteRunningGame();
     const g = runningGame();
-    void runningGameSticky(); // deja anotado el juego visto (para abrir el panel en el modo correcto)
+    // Deja anotado el juego visto (para abrir el panel en el modo correcto) y lo pasa al servicio de potencia.
+    syncServiceGame(runningGameSticky()?.key ?? null);
     const now = g ? { key: g.key, name: g.name } : null;
     if (last && !now && !busy) {
       const name = last.name;

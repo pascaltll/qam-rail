@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cuaderno de pruebas · QAM Rail</title>
+<style>
+@font-face{font-family:mano;src:url(data:font/ttf;base64,__MANO__)}
+@font-face{font-family:titulo;src:url(data:font/ttf;base64,__TITULO__)}
+:root{color-scheme:light;--mesa:#e6ddc6;--papel:#f6f1e4;--tarjeta:#fbf8ef;--tinta:#2a2621;--suave:#6c6458;--punto:#cdc3ac;--raya:#d9cfb6;
+--serie:#6a3fd6;--w10:#9d85e6;--w15:#6a3fd6;--w25:#3b1d8f;--marca:#ffd630;--bien:#1f6b35;--mal:#a8281f;--calor:106,63,214}
+@media (prefers-color-scheme:dark){:root:not([data-tema=claro]){color-scheme:dark;--mesa:#171512;--papel:#23211e;--tarjeta:#2c2925;--tinta:#ece5d4;--suave:#a89f8d;--punto:#48443b;--raya:#403c34;
+--serie:#9b83ee;--w10:#6f55c4;--w15:#9b83ee;--w25:#cdbdfa;--marca:#7a600c;--bien:#7fd18f;--mal:#ff8f84;--calor:155,131,238}}
+:root[data-tema=oscuro]{color-scheme:dark;--mesa:#171512;--papel:#23211e;--tarjeta:#2c2925;--tinta:#ece5d4;--suave:#a89f8d;--punto:#48443b;--raya:#403c34;
+--serie:#9b83ee;--w10:#6f55c4;--w15:#9b83ee;--w25:#cdbdfa;--marca:#7a600c;--bien:#7fd18f;--mal:#ff8f84;--calor:155,131,238}
+#tema{position:absolute;top:28px;right:34px}
+nav{display:flex;gap:6px;flex-wrap:wrap;position:sticky;top:0;z-index:5;background:var(--papel);padding:10px 0 8px;margin-top:8px;border-bottom:2px solid var(--tinta)}
+section[hidden]{display:none}
+.tarjeta{min-width:0}.tarjeta+.tarjeta{margin-top:12px}.cifras .tarjeta+.tarjeta{margin-top:0}
+.calor td{text-align:center}.calor th{white-space:normal;vertical-align:bottom;text-align:center;font-size:14px}.calor th:first-child,.calor td:first-child{text-align:left}
+@media (max-width:760px){#tema{position:static;margin-bottom:8px}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--mesa);color:var(--tinta);font:17px/1.4 mano,system-ui,sans-serif;padding:28px 16px 60px}
+main{max-width:1060px;margin:0 auto;background:var(--papel) radial-gradient(var(--punto) 1px,transparent 1.3px);background-size:16px 16px;
+border-radius:6px 10px 10px 6px;box-shadow:0 14px 40px rgba(0,0,0,.28);padding:30px 34px 40px 62px;position:relative}
+main::before{content:"";position:absolute;top:0;bottom:0;left:42px;width:2px;background:rgba(196,68,68,.55)}
+main::after{content:"";position:absolute;top:18px;bottom:18px;left:13px;width:14px;background:radial-gradient(circle at 7px 7px,var(--mesa) 6px,transparent 6.8px) 0 0/14px 58px repeat-y}
+h1,h2{font-family:titulo,mano,sans-serif;margin:0;line-height:1.2}
+h1{font-size:34px}
+h2{font-size:21px;margin:36px 0 10px;width:fit-content;padding:0 8px;background:linear-gradient(transparent 55%,var(--marca) 55%,var(--marca) 90%,transparent 90%)}
+.sub{color:var(--suave)}
+.tarjeta{background:var(--tarjeta);border:2px solid var(--tinta);border-radius:6px 9px 5px 8px;padding:14px 16px}
+.cifras{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.cifra b{display:block;font:30px/1.1 titulo,mano,sans-serif}
+.mal{color:var(--mal)}.bien{color:var(--bien)}
+.cinta{display:flex;gap:8px;overflow-x:auto;padding:6px 2px 10px}
+.ver{font:inherit;color:inherit;background:var(--tarjeta);border:2px solid var(--tinta);border-radius:6px 9px 5px 8px;padding:6px 12px;cursor:pointer;white-space:nowrap}
+.ver[aria-pressed=true]{background:linear-gradient(transparent 12%,var(--marca) 12%,var(--marca) 88%,transparent 88%),var(--tarjeta)}
+.ver small{display:block;color:var(--suave);font-size:13px}
+ul{margin:6px 0 0;padding-left:20px}li{margin:4px 0}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{text-align:right;padding:5px 8px;border-bottom:1px solid var(--raya);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}th{font-weight:400;color:var(--suave)}
+.rueda{overflow-x:auto}
+svg{display:block;width:100%;height:auto;font:13px mano,sans-serif;fill:var(--tinta)}
+svg .eje{stroke:var(--raya);stroke-width:1}svg .gris{fill:var(--suave)}
+.dos{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media (max-width:760px){main{padding:20px 14px 30px 36px}main::before{left:24px}main::after{left:5px}.dos{grid-template-columns:1fr}}
+.ley{display:flex;gap:16px;flex-wrap:wrap;color:var(--suave);font-size:15px;margin:0 0 6px}
+.ley i{display:inline-block;width:12px;height:12px;border-radius:6px;margin-right:5px;vertical-align:-1px}
+#nota{position:fixed;pointer-events:none;background:var(--tinta);color:var(--papel);padding:5px 9px;border-radius:5px;font-size:14px;max-width:260px;opacity:0;z-index:9}
+details{margin-top:8px}summary{cursor:pointer;color:var(--suave)}
+</style></head><body>
+<main>
+<button class="ver" id="tema" type="button"></button>
+<h1>Cuaderno de pruebas</h1>
+<div class="sub" id="resumen"></div>
+<nav id="pestanas"></nav>
+<section data-p="Resumen">
+<h2>Qué mejoró y qué no</h2><div class="tarjeta" id="balance"></div>
+<h2>Nuestro panel y el QAM de Steam</h2><div class="tarjeta" id="frente"></div>
+<h2>Dónde estamos</h2><div class="tarjeta" id="estamos"></div>
+<h2>Qué falta</h2><div class="tarjeta" id="falta"></div>
+<h2>Todo lo medido</h2><div class="tarjeta" id="historico"></div>
+<h2>La última pasada</h2><div class="cifras" id="cifras"></div><div id="avisos"></div>
+<h2>Qué avanza y qué no</h2><div class="tarjeta"><div class="sub" id="contra"></div><div class="ley" id="ley-par"></div><div class="rueda" id="parones"></div>
+<details><summary>Ver como tabla</summary><div class="rueda" id="tabla-par"></div></details></div>
+</section>
+<section data-p="Situaciones">
+<h2>Menús en situaciones difíciles</h2><div class="tarjeta" id="situaciones"></div><div class="tarjeta" id="consola"></div>
+<h2>Cuánta potencia subir al abrir</h2><div class="tarjeta" id="impulso"></div>
+<h2>Con y sin tema</h2><div id="temas"></div>
+</section>
+<section data-p="Versiones">
+<h2>Versiones</h2><div class="cinta" id="cinta"></div><div class="tarjeta" id="version"></div>
+<h2>Cómo cambia con las versiones</h2><div class="tarjeta" id="peso"></div>
+<div class="tarjeta" id="tiempos" style="margin-top:12px"></div>
+<h2>Todas las pasadas</h2><div class="tarjeta rueda" id="todas"></div>
+</section>
+<section data-p="Consola">
+<div class="dos"><div><h2>Memoria de Steam</h2><div class="tarjeta" id="memoria"></div></div>
+<div><h2>Potencia y límite de FPS</h2><div class="tarjeta" id="calor"></div></div></div>
+<h2>Rendimiento por potencia</h2><div class="tarjeta" id="rampa"></div>
+</section>
+</main><div id="nota"></div>
+<script>
+const D=__DATOS__;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const NOM={home:"Inicio",energy:"Energía",display:"Pantalla",connect:"Conexión",apps:"Apps",social:"Social",themes:"Temas",more:"Más"};
+const nom=s=>s.replace(/^sección (\w+)$/,(_,k)=>"sección "+(NOM[k]||k));
+for(const a of D.avance.acciones)a.nombre=nom(a.nombre);
+const P=D.pasadas,A=D.avance,U=P.find(p=>p.id===A.actual);
+const tabla=(cab,filas)=>`<table><tr>${cab.map(c=>`<th>${c}</th>`).join("")}</tr>${filas.map(f=>`<tr>${f.map(c=>`<td>${c}</td>`).join("")}</tr>`).join("")}</table>`;
+$("resumen").textContent=U?`Última pasada: ${U.cuando} · ${U.version} · ${U.minutos} min, ${U.vueltas} vueltas`:"Todavía no hay pasadas: ejecuta scripts/resistencia.py";
+
+// versiones
+const vs=D.versiones.slice(0,14);
+function verVersion(v){[...$("cinta").children].forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===v));
+ const d=D.versiones.find(x=>x.version===v),ps=P.filter(p=>p.version===v);
+ $("version").innerHTML=`<b>${esc(v)}</b><ul>${(d?d.puntos:[]).map(x=>`<li>${esc(x).replace(/`([^`]*)`/g,"<code>$1</code>")}</li>`).join("")}</ul>`+
+ `<div class="sub">${ps.length?ps.map(p=>`Pasada de ${p.minutos} min${p.nota?` (${esc(p.nota)})`:""}: ${p.avisos.length?p.avisos.length+" aviso(s)":"sin fallos"}`).join(" · "):"Sin pasadas de prueba en esta versión."}</div>`}
+for(const v of vs){const n=P.filter(p=>p.version===v.version).length,b=document.createElement("button");b.className="ver";b.dataset.v=v.version;
+ b.innerHTML=`${esc(v.version)}<small>${n?`● ${n} pasada${n>1?"s":""}`:"sin medir"}</small>`;b.onclick=()=>verVersion(v.version);$("cinta").append(b)}
+if(vs.length)verVersion(vs[0].version);
+
+// cifras
+if(U){const mem=U.salud.memoria_mb||[0,0],arb=U.salud.arboles||[0,0];
+ const c=(n,t,clase="")=>`<div class="tarjeta cifra"><b class="${clase}">${n}</b>${t}</div>`;
+ $("cifras").innerHTML=c(U.avisos.length?"✗ "+U.avisos.length:"✓ 0","avisos que arreglar",U.avisos.length?"mal":"bien")+c(U.vueltas,"vueltas completas")+
+ c(`${arb[0]} → ${arb[1]}`,"árboles de navegación",arb[1]>arb[0]+2?"mal":"bien")+c(`${mem[1]-mem[0]>=0?"+":""}${mem[1]-mem[0]} MB`,`memoria de Steam (ahora ${mem[1]} MB)`)+
+ c(A.acciones.filter(x=>x.mediana>D.meta_ms).length,`acciones por encima de ${D.meta_ms} ms`);
+ if(U.avisos.length)$("avisos").innerHTML=`<div class="tarjeta" style="margin-top:12px"><ul>${U.avisos.map(x=>`<li class="mal">${esc(x)}</li>`).join("")}</ul></div>`}
+
+// parones: punto = mediana, raya hasta el peor, aro = la pasada comparable anterior
+const marca={mejora:["▼ mejora","bien"],empeora:["▲ empeora","mal"],igual:["= igual",""],"sin referencia":["· sin comparar",""],"variación":["≈ variación",""]};
+const ref=P.find(p=>p.id===A.referencia);
+$("contra").textContent=ref?`Comparada con ${ref.version} (${ref.cuando}).`+(U&&ref.version===U.version?" Es el mismo código: las diferencias son variación de la medida, no avances.":""):"Aún no hay otra pasada con las mismas condiciones para comparar: esta queda como punto de partida.";
+$("ley-par").innerHTML=`<span><i style="background:var(--serie)"></i>mediana</span><span>— hasta el peor</span>${ref?'<span><i style="border:2px solid var(--suave)"></i>antes</span>':""}<span>┆ meta ${D.meta_ms} ms</span>`;
+if(A.acciones.length){const W=940,iz=170,de=170,h=28,H=A.acciones.length*h+30,max=Math.ceil(Math.max(...A.acciones.map(a=>Math.max(a.peor,a.antes||0)))/200)*200,x=v=>iz+v/max*(W-iz-de);
+ let s=`<svg viewBox="0 0 ${W} ${H}" style="min-width:620px" role="img" aria-label="Parones por acción">`;
+ for(let v=0;v<=max;v+=200)s+=`<line class="eje" x1="${x(v)}" x2="${x(v)}" y1="0" y2="${H-22}"/><text class="gris" x="${x(v)}" y="${H-6}" text-anchor="middle">${v} ms</text>`;
+ s+=`<line x1="${x(D.meta_ms)}" x2="${x(D.meta_ms)}" y1="0" y2="${H-22}" stroke="var(--tinta)" stroke-dasharray="4 4"/>`;
+ A.acciones.forEach((a,i)=>{const y=i*h+14,[t,cl]=marca[a.estado];
+  s+=`<g data-nota="${esc(a.nombre)}: mediana ${a.mediana} ms, peor ${a.peor} ms, ${a.veces} parones${a.antes!=null?`, antes ${a.antes} ms`:""}"><rect x="0" y="${y-h/2}" width="${W}" height="${h}" fill="transparent"/>`+
+  `<text x="${iz-12}" y="${y+4}" text-anchor="end">${esc(a.nombre)}</text><line x1="${x(a.mediana)}" x2="${x(a.peor)}" y1="${y}" y2="${y}" stroke="var(--serie)" stroke-width="2" opacity=".55"/>`+
+  `<line x1="${x(a.peor)}" x2="${x(a.peor)}" y1="${y-5}" y2="${y+5}" stroke="var(--serie)" stroke-width="2" opacity=".55"/>`+
+  (a.antes!=null?`<circle cx="${x(a.antes)}" cy="${y}" r="6" fill="none" stroke="var(--suave)" stroke-width="2"/>`:"")+
+  `<circle cx="${x(a.mediana)}" cy="${y}" r="5.5" fill="var(--serie)" stroke="var(--tarjeta)" stroke-width="2"/>`+
+  `<text x="${W-de+18}" y="${y+4}">${a.mediana} ms</text><text x="${W-4}" y="${y+4}" text-anchor="end" style="fill:var(--${cl||"suave"})">${t}</text></g>`});
+ $("parones").innerHTML=s+"</svg>";
+ $("tabla-par").innerHTML=tabla(["Acción","Antes","Mediana","Peor","Parones","Estado"],A.acciones.map(a=>[esc(a.nombre),a.antes??"—",a.mediana,a.peor,a.veces,marca[a.estado][0]]))}
+
+// peso del código por versión
+const H=D.historia.filter(h=>h.kb_gz);
+if(H.length>1){const W=940,Al=210,iz=52,v=H.map(h=>h.kb_gz),lo=Math.floor((Math.min(...v)-4)/10)*10,hi=Math.ceil((Math.max(...v)+4)/10)*10,
+ x=i=>iz+i/(H.length-1)*(W-iz-70),y=k=>12+(hi-k)/(hi-lo)*(Al-42),d=(v[v.length-1]/v[0]-1)*100;
+ let s=`<div>Peso del plugin (comprimido): <b>${v[0]} → ${v[v.length-1]} KB</b> (${d>=0?"+":""}${d.toFixed(1)} %) entre ${H[0].version} y ${H[H.length-1].version}</div><div class="rueda"><svg viewBox="0 0 ${W} ${Al}" style="min-width:560px" role="img" aria-label="Peso del código por versión">`;
+ for(let k=lo;k<=hi;k+=10)s+=`<line class="eje" x1="${iz}" x2="${W-70}" y1="${y(k)}" y2="${y(k)}"/><text class="gris" x="${iz-6}" y="${y(k)+4}" text-anchor="end">${k}</text>`;
+ H.forEach((h,i)=>{if(i%5===0||i===H.length-1&&i%5>2)s+=`<text class="gris" x="${x(i)}" y="${Al-8}" text-anchor="middle">${h.version}</text>`});
+ s+=`<polyline fill="none" stroke="var(--serie)" stroke-width="2" points="${v.map((k,i)=>x(i)+","+y(k)).join(" ")}"/>`;
+ H.forEach((h,i)=>s+=`<circle cx="${x(i)}" cy="${y(h.kb_gz)}" r="4" fill="var(--serie)" stroke="var(--tarjeta)" stroke-width="2"/><circle cx="${x(i)}" cy="${y(h.kb_gz)}" r="11" fill="transparent" data-nota="${h.version}: ${h.kb_gz} KB comprimido, ${h.kb} KB sin comprimir"/>`);
+ s+=`<text x="${x(H.length-1)+9}" y="${y(v[v.length-1])+4}">${v[v.length-1]} KB</text></svg></div><div class="sub">El eje no empieza en cero.</div>`;
+ $("peso").innerHTML=s}else $("peso").textContent="Sin historial de instalaciones.";
+const num=s=>+s.replace(/\D/g,"");
+$("tiempos").innerHTML=(D.tiempos.map(t=>{const vv=Object.keys(t.versiones).sort((a,b)=>num(a)-num(b)),acc=[...new Set(vv.flatMap(v=>Object.keys(t.versiones[v])))];
+ return `<div style="margin-bottom:14px"><b>${esc(t.forma)}</b><div class="rueda">${tabla(["Mediana (ms)",...vv],acc.map(a=>[esc(nom(a)),...vv.map(v=>{const m=t.versiones[v][a];return m==null?"—":m||"&lt;50"})]))}</div></div>`}).join("")||"Sin tiempos medidos.")+
+ '<div class="sub">Cada tabla usa una forma de medir: los números de una no se comparan con los de otra. La tendencia se verá al medir más versiones.</div>';
+
+// situaciones difíciles: un solo tono, más intenso = más lento
+const CORTO={"abrir panel":"abrir panel","sección themes":"Temas","sección apps":"Apps","cerrar panel":"cerrar panel","abrir panel (tras el menú)":"panel tras menú","QAM de Steam":"QAM Steam","cerrar QAM de Steam":"cerrar QAM","búsqueda":"búsqueda","biblioteca":"biblioteca","menú izquierdo":"menú izq.","cerrar menú izquierdo":"cerrar menú"};
+const ms=v=>v==null?"—":v||"&lt;50",tono=v=>`background:rgba(var(--calor),${(Math.min(1,(v||0)/500)*.55).toFixed(2)})`;
+const S=D.situaciones;
+if(S){const acc=[...new Set(S.filas.flatMap(f=>Object.keys(f.ms)))];
+ $("situaciones").innerHTML=`<div class="sub">${esc(S.version)} · ${esc(S.cuando)} · ${esc(S.vatios)} W. Mediana en ms del peor fotograma de cada acción: cuanto más oscuro, más lento.</div><div class="rueda"><table class="calor"><tr><th>Situación</th>${acc.map(a=>`<th>${esc(CORTO[a]||a)}</th>`).join("")}</tr>${S.filas.map(f=>`<tr><td>${esc(f.nombre)}${f.completa?"":" *"}</td>${acc.map(a=>`<td style="${tono(f.ms[a])}" data-nota="${esc(f.nombre)} · ${esc(CORTO[a]||a)}: ${f.ms[a]?f.ms[a]+" ms":"sin parón"} (${f.n} veces)">${ms(f.ms[a])}</td>`).join("")}</tr>`).join("")}</table></div>${S.filas.every(f=>f.completa)?"":'<div class="sub">* el benchmark se paró antes de terminar: medida incompleta.</div>'}`;
+ const col=[["fps","FPS"],["temp_cpu","CPU °C"],["temp_gpu","GPU °C"],["ram_libre_mb","RAM libre"],["swap_mb","swap"],["watts","W"],["mhz","MHz"],["vent_rpm","vent."]];
+ $("consola").innerHTML=`<div class="sub">Cómo estaba la consola mientras se medía: temperaturas, ventilador y swap en su máximo; RAM libre en su mínimo (MB).</div><div class="rueda">${tabla(["Situación",...col.map(c=>c[1])],S.filas.map(f=>[esc(f.nombre),...col.map(c=>f.sistema[c[0]]??"—")]))}</div>`}
+else{$("situaciones").textContent="Ejecuta scripts/condiciones.py.";$("consola").hidden=true}
+const TM=D.temas,ET={libreta:"Libreta",clasico:"Clásico",barras:"Barras"},VD={igual:["= igual",""],más:["▲ tarda más","mal"],menos:["▼ tarda menos","bien"]};
+$("temas").innerHTML=TM?TM.grupos.map(g=>{const [a,b]=g.temas.map(t=>ET[t]||t);return `<div class="tarjeta"><b>${esc(g.nombre)}</b> <span class="sub">· ${esc(TM.vatios)} W · ${g.n} veces cada uno${g.completa?"":" · incompleta"}</span><div class="rueda">${tabla(["Mediana (ms)",a,b,`${b} frente a ${a}`],g.acciones.map(x=>[esc(CORTO[x.nombre]||x.nombre),ms(x.a),ms(x.b),`<span class="${VD[x.dif][1]}">${VD[x.dif][0]}</span>`]))}</div></div>`}).join(""):'<div class="tarjeta">Ejecuta scripts/condiciones.py --temas libreta,clasico.</div>';
+
+// dónde estamos, qué falta y todo lo medido
+const nm=a=>nom(CORTO[a]&&!a.startsWith("sección")?CORTO[a]:a);
+if(D.actual.length){const ok=D.actual.filter(x=>x.cumple).length;
+ $("estamos").innerHTML=`<div><b class="${ok===D.actual.length?"bien":""}">${ok} de ${D.actual.length}</b> acciones quedan por debajo de la meta de ${D.meta_ms} ms (juntando todas las pasadas).</div><div class="rueda">${tabla(["Acción","Normalmente","Entre pasadas","Peor visto","Peor situación difícil","Meta"],
+ D.actual.map(x=>[esc(nm(x.nombre)),x.tipica+" ms",x.pasadas>1?`${x.min}–${x.max}`:"—",x.peor??"—",x.dificil?`${x.dificil[0]} <span class="sub">(${esc(x.dificil[1])})</span>`:"—",x.cumple?'<span class="bien">✓ cumple</span>':`<span class="mal">✗ sobran ${x.tipica-D.meta_ms} ms</span>`]))}</div>`}
+else $("estamos").textContent="Sin medidas todavía.";
+const sinSit=D.situaciones?[]:["Aún no hay una tanda completa de situaciones difíciles."];
+$("falta").innerHTML=`<ul>${[...sinSit,...D.falta].map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`;
+if(P.length){const acc=D.actual.map(x=>x.nombre);
+ $("historico").innerHTML=`<div class="sub">Cada columna es una pasada (mediana en ms). Las cortas y las de otras condiciones también salen, pero compáralas con cuidado.</div><div class="rueda">${tabla(["Acción",...P.map(p=>`${esc(p.version)}<br><small>${esc(p.cuando.slice(5))} · ${p.minutos} min</small>`)],
+ acc.map(a=>[esc(nm(a)),...P.map(p=>p.acciones[a]?p.acciones[a].mediana:"—")]))}</div>`}
+
+// balance y comparación con Steam
+const BAL=[["mejora","▼ Mejoró","bien"],["peor","▲ Empeoró","mal"],["igual","= Sin cambio",""],["pendiente","○ Conseguido, aún no en el plugin",""],["sin medir","? Sin medir",""]];
+const val=(n,u)=>n==null?"—":u==="ms"&&n===0?"sin parón":`${n} ${u}`;
+if(D.balance.length){const de=e=>D.balance.filter(x=>x.estado===e);
+ $("balance").innerHTML=`<div>${BAL.map(([e,t,c])=>`<span class="${c}" style="margin-right:18px;white-space:nowrap"><b>${de(e).length}</b> ${t.slice(2).toLowerCase()}</span>`).join("")}</div>`+
+ BAL.filter(([e])=>de(e).length).map(([e,t,c])=>`<h3 class="${c}" style="margin:16px 0 4px;font:17px titulo,mano,sans-serif">${t}</h3><div class="rueda"><table style="table-layout:fixed;min-width:640px"><colgroup><col style="width:38%"><col style="width:12%"><col style="width:12%"><col></colgroup><tr><th>Qué</th><th>Antes</th><th>Ahora</th><th style="text-align:left">Versión y nota</th></tr>${de(e).map(x=>`<tr><td style="white-space:normal">${esc(x.area)}</td><td>${val(x.antes,x.unidad)}</td><td><b class="${c}">${val(x.ahora,x.unidad)}</b></td><td style="text-align:left;white-space:normal"><small class="sub">${esc([x.version,x.nota].filter(Boolean).join(" · "))}</small></td></tr>`).join("")}</table></div>`).join("")}
+else $("balance").textContent="Falta docs/balance.json.";
+const FR=D.frente;
+if(FR){const NS="panel QAM Rail",ST="QAM de Steam";
+ $("frente").innerHTML=`<div class="sub">Peor parón al abrir, mediana en ms, sin subida de potencia.</div><div class="rueda">${tabla(["Situación","QAM Rail","QAM de Steam","Diferencia"],FR.filas.map(f=>{const a=f[NS],b=f[ST],p=a&&b?Math.round((a-b)/b*100):null;
+ return [esc(f.situacion),a??"—",b??"—",p==null?"—":Math.abs(a-b)<=Math.max(20,.15*Math.max(a,b))?"= parecido":`<span class="${p>0?"mal":"bien"}">${p>0?"▲ "+p+" % más":"▼ "+-p+" % menos"}</span>`]}))}</div>`}
+else $("frente").textContent="Aún no hay comparación con el QAM de Steam.";
+
+// niveles de impulso
+const IM=D.impulso;
+if(IM&&IM.filas.length){const niv=[...new Set(IM.filas.map(f=>f.nivel))],et=n=>n==="+0"?"sin subir":n.startsWith("+")?n+" W":n+" W fijos",grupos=[...new Set(IM.filas.map(f=>`${f.base}|${f.carga}|${f.accion}`))];
+ $("impulso").innerHTML=`<div class="sub">${esc(IM.version)} · ${esc(IM.cuando)}. Mediana en ms; debajo, cuántas de las veces tardó más de 250 ms.</div><div class="rueda"><table class="calor"><tr><th>Base y carga</th>${niv.map(n=>`<th>${et(n)}</th>`).join("")}</tr>${grupos.map(g=>{const [b,c,a]=g.split("|");return `<tr><td>${b} W · ${esc(c)} · ${esc(CORTO[a]||a)}</td>${niv.map(n=>{const f=IM.filas.find(f=>f.base==b&&f.carga===c&&f.accion===a&&f.nivel===n);
+ return f?`<td style="${tono(f.mediana)}">${ms(f.mediana)}<br><small>${f.lentas}/${f.n}</small></td>`:"<td>—</td>"}).join("")}</tr>`}).join("")}</table></div>`}
+else $("impulso").textContent="Ejecuta scripts/impulso.py.";
+
+// pestañas
+const PS=["Resumen","Situaciones","Versiones","Consola"];
+function ir(p){if(!PS.includes(p))p=PS[0];document.querySelectorAll("section[data-p]").forEach(s=>s.hidden=s.dataset.p!==p);
+ [...$("pestanas").children].forEach(b=>b.setAttribute("aria-pressed",b.textContent===p));history.replaceState(null,"","#"+p)}
+for(const p of PS){const b=document.createElement("button");b.className="ver";b.type="button";b.textContent=p;b.onclick=()=>ir(p);$("pestanas").append(b)}
+ir(decodeURIComponent(location.hash.slice(1)));
+
+// tema claro u oscuro
+const raiz=document.documentElement,oscuro=()=>raiz.dataset.tema?raiz.dataset.tema==="oscuro":matchMedia("(prefers-color-scheme:dark)").matches;
+const rotulo=()=>$("tema").textContent=oscuro()?"☀ Claro":"☾ Oscuro";
+try{const t=localStorage.getItem("tema");if(t)raiz.dataset.tema=t}catch(e){}
+$("tema").onclick=()=>{raiz.dataset.tema=oscuro()?"claro":"oscuro";try{localStorage.setItem("tema",raiz.dataset.tema)}catch(e){}rotulo()};rotulo();
+
+// memoria por vuelta
+if(U&&U.serie.length>1){const v=U.serie.map(s=>s.mem),W=460,H=200,iz=52,lo=Math.floor((Math.min(...v)-20)/50)*50,hi=Math.ceil((Math.max(...v)+20)/50)*50;
+ const x=i=>iz+i/(v.length-1)*(W-iz-12),y=m=>10+(hi-m)/(hi-lo)*(H-40);
+ let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Memoria por vuelta">`;
+ for(const m of [lo,(lo+hi)/2,hi])s+=`<line class="eje" x1="${iz}" x2="${W-12}" y1="${y(m)}" y2="${y(m)}"/><text class="gris" x="${iz-6}" y="${y(m)+4}" text-anchor="end">${m}</text>`;
+ s+=`<polyline fill="none" stroke="var(--serie)" stroke-width="2" points="${v.map((m,i)=>x(i)+","+y(m)).join(" ")}"/>`;
+ v.forEach((m,i)=>s+=`<circle cx="${x(i)}" cy="${y(m)}" r="7" fill="transparent" data-nota="vuelta ${i+1}: ${m} MB"/>`);
+ s+=`<text class="gris" x="${iz}" y="${H-6}">vuelta 1</text><text class="gris" x="${W-12}" y="${H-6}" text-anchor="end">vuelta ${v.length}</text></svg>`;
+ $("memoria").innerHTML=s+'<div class="sub">MB de los procesos de Steam. El eje no empieza en cero.</div>'}else $("memoria").textContent="Sin serie todavía.";
+
+// potencia × FPS: un solo tono, más intenso = peor
+if(D.menus){const ws=[...new Set(D.menus.celdas.map(c=>c.w))],fs=[...new Set(D.menus.celdas.map(c=>c.fps))];
+ $("calor").innerHTML=`<table><tr><th>Potencia</th>${fs.map(f=>`<th>${f} FPS</th>`).join("")}</tr>${ws.map(w=>`<tr><td>${w} W</td>${fs.map(f=>{const c=D.menus.celdas.find(c=>c.w===w&&c.fps===f);
+ return c?`<td style="background:rgba(var(--calor),${(c.pct/100*.55).toFixed(2)})" data-nota="${c.n} aperturas, mediana ${c.mediana} ms">${c.pct} %</td>`:"<td>—</td>"}).join("")}</tr>`).join("")}</table>
+ <div class="sub">Aperturas con parón de más de ${D.meta_ms} ms (${esc(D.menus.de)}).</div>`}else $("calor").textContent="Ejecuta scripts/matriz.py.";
+
+// rampa
+if(D.rampas){const pts=D.rampas.puntos,ws=[...new Set(pts.map(p=>p.w))].sort((a,b)=>a-b),ns=[...new Set(pts.map(p=>p.nivel))].sort((a,b)=>a-b),W=940,H=250,iz=46,
+ max=Math.ceil(Math.max(...pts.map(p=>p.fps))/100)*100,x=i=>iz+i/(ns.length-1)*(W-iz-60),y=f=>10+(max-f)/max*(H-50);
+ let s=`<div class="ley">${ws.map(w=>`<span><i style="background:var(--w${w})"></i>${w} W</span>`).join("")}</div><div class="rueda"><svg viewBox="0 0 ${W} ${H}" style="min-width:560px" role="img" aria-label="FPS según la carga">`;
+ for(let f=0;f<=max;f+=100)s+=`<line class="eje" x1="${iz}" x2="${W-60}" y1="${y(f)}" y2="${y(f)}"/><text class="gris" x="${iz-6}" y="${y(f)+4}" text-anchor="end">${f}</text>`;
+ ns.forEach((n,i)=>s+=`<text class="gris" x="${x(i)}" y="${H-20}" text-anchor="middle">${n}</text>`);
+ for(const w of ws){const l=ns.map((n,i)=>[i,pts.find(p=>p.w===w&&p.nivel===n)]).filter(a=>a[1]);
+  s+=`<polyline fill="none" stroke="var(--w${w})" stroke-width="2" points="${l.map(([i,p])=>x(i)+","+y(p.fps)).join(" ")}"/>`;
+  l.forEach(([i,p])=>s+=`<circle cx="${x(i)}" cy="${y(p.fps)}" r="4.5" fill="var(--w${w})" stroke="var(--tarjeta)" stroke-width="2" data-nota="${w} W, carga ${p.nivel}: ${p.fps} FPS"/>`);}
+ $("rampa").innerHTML=s+`<text class="gris" x="${(W)/2}" y="${H-3}" text-anchor="middle">carga gráfica del benchmark</text></svg></div><div class="sub">FPS sin límite (${esc(D.rampas.de)}).</div>`}else $("rampa").textContent="Ejecuta scripts/matriz.py.";
+
+$("todas").innerHTML=P.length?tabla(["Cuándo","Versión","Commit","Min","Vueltas","Avisos","Nota"],[...P].reverse().map(p=>[esc(p.cuando),esc(p.version),esc(p.commit||"—"),p.minutos,p.vueltas,p.avisos.length||"✓",esc(p.nota||"")])):"Sin pasadas.";
+
+document.addEventListener("pointermove",e=>{const t=e.target.closest("[data-nota]"),n=$("nota");if(!t){n.style.opacity=0;return}
+ n.textContent=t.dataset.nota;n.style.opacity=1;n.style.left=Math.min(e.clientX+12,innerWidth-270)+"px";n.style.top=(e.clientY+14)+"px"});
+</script></body></html>

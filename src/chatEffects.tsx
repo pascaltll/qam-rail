@@ -7,6 +7,12 @@ export const EFFECT_TEXT: Record<string, string> = {
   firework: "lanzó fuegos artificiales", balloons: "lanzó globos",
 };
 
+/** Puro (probado): la frase del efecto, en segunda persona si es tuyo («Tú lanzó» no). */
+export function effectLine(fx: string, mine: boolean, author: string): string {
+  const t = EFFECT_TEXT[fx] ?? "usó un efecto";
+  return mine ? t.replace(/^(usó|hizo|lanzó)/, (v) => ({ usó: "Usaste", hizo: "Hiciste", lanzó: "Lanzaste" } as Record<string, string>)[v]) : `${author} ${t}`.trim();
+}
+
 /** Justo tras enviar, Steam guarda la orden («/sticker X») y solo después la convierte: se muestra ya como quedará (puro). */
 export const asSent = (raw: string): string => {
   const m = /^\s*\/(sticker|roomeffect)\s+([\w-]+)\s*$/i.exec(raw ?? "");

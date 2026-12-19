@@ -4,6 +4,8 @@ import { calmLeft, calmReason, calmUsesSteamQam, featureOn, inCalm, onFeaturesCh
 import { runningGame } from "./game";
 import { crumb } from "./crumbs";
 import { ModalRoot, Navigation, Router, showModal } from "@decky/ui";
+import { pulse } from "./menuEfficiency";
+import { dropDeadPanelTrees } from "./navCleanup";
 import { addEventListener, callable, removeEventListener } from "@decky/api";
 import { useCallback, useEffect, type FC } from "react";
 
@@ -14,8 +16,10 @@ import { QamApp } from "./Qam";
 import { dockRight } from "./ui";
 import { BYPASS_MS, decide } from "./pilotLogic";
 import { guardNavigation } from "./navGuard";
+import { createMounted, findEnv, keepMountedOn, type Mounted } from "./keepMounted";
+import { setPanelHidden } from "./panelHidden";
 import { markClosed, markCloseReason, markOpenStart } from "./perfLog";
-import { backToSteam, desktopOverlay, qamEvent } from "./qamDesktop";
+import { backToSteam, desktopFront, desktopOverlay, qamEvent } from "./qamDesktop";
 import { doublePress } from "./doublePress";
 import { yieldToPanel } from "./bigKeyboard";
 import { watchErrors } from "./errorWatch";
@@ -31,10 +35,12 @@ interface PanelProps {
   closeModal?: () => void;
   onClosed: () => void;
   onNative: (tab?: number) => void;
+  /** Con el panel montado: esconder en vez de cerrar. Devuelve true si lo escondió. */
+  onSoftClose?: () => boolean;
   hooks: PilotHooks;
 }
 
-const PilotPanel: FC<PanelProps> = ({ closeModal, onClosed, onNative, hooks }) => {
+const PilotPanel: FC<PanelProps> = ({ closeModal, onClosed, onNative, onSoftClose, hooks }) => {
   useEffect(() => {
     // Con el teclado grande puesto, el panel quedaba oculto tras él: se cierra el teclado y se vuelve a abrir el panel.
     // El panel es un modal propio: se cierra con su closeModal; al reabrir, OpenQuickAccessMenu está interceptado y vuelve a abrir el nuestro.
@@ -64,13 +70,14 @@ const PilotPanel: FC<PanelProps> = ({ closeModal, onClosed, onNative, hooks }) =
     w.__qamRailCloseModal = close;
     return () => { if (w.__qamRailCloseModal === close) delete w.__qamRailCloseModal; };
   }, [closeModal]);
+  const dismiss = (why: string) => { markCloseReason(why); if (onSoftClose?.()) return; closeModal?.(); };
   return (
   // Cada via de cierre deja su motivo en el registro de rendimiento (si se cierra sin motivo, lo cerro Steam).
   // onOK vacio: el Enter del teclado de Steam (al enviar un mensaje) llegaba al modal como «Aceptar» y lo cerraba.
-  <ModalRoot closeModal={() => { markCloseReason("tocar fuera / Steam cerró el modal"); closeModal?.(); }} onCancel={() => { markCloseReason("B en el riel"); closeModal?.(); }}
+  <ModalRoot closeModal={() => dismiss("tocar fuera / Steam cerró el modal")} onCancel={() => dismiss("B en el riel")}
     onOK={() => { /* nada: A y Enter son de los controles del panel */ }}>
     <div style={{ width: "max-content" }} ref={dock}>
-      <QamApp log={hooks.log} onNative={onNative} onClose={() => { markCloseReason("botón Cerrar / app lanzada"); closeModal?.(); }} />
+      <QamApp log={hooks.log} onNative={onNative} onClose={() => dismiss("botón Cerrar / app lanzada")} />
     </div>
   </ModalRoot>
   );
@@ -85,6 +92,7 @@ export function startPilot(doc: Document, hooks: PilotHooks): () => void {
   watchErrors(window);
   watchErrors(doc.defaultView);
   let modal: { Close(): void } | null = null;
+  let mounted: Mounted | null = null;   // panel escondido pero montado (keepMountedOn)
   let openedAt = 0;
   let bypassUntil = 0;
   let broken = false;
@@ -98,13 +106,51 @@ export function startPilot(doc: Document, hooks: PilotHooks): () => void {
   // Mientras el panel esta abierto, navegar a otra pagina (Decky Clash, tienda/ajustes de Decky, perfil...) lo cierra antes.
   let unguard: (() => void) | null = null;
   const dropGuard = () => { unguard?.(); unguard = null; };
+  // Al rato de cerrar (cuando ya no está en pantalla) se retiran los árboles que Steam deja atrás.
+  const sweepSoon = () => { window.setTimeout(dropDeadPanelTrees, 800); };
   // Cerrar de verdad: si el modal sigue en pantalla tras Close() (otro modal encima, p. ej. el de un plugin), se
   // reintenta con el closeModal del propio panel. Antes quedaban paneles fantasma montados que duplicaban el trabajo.
+  // Cierre real con el panel escondido: antes se devuelve la petición de composición (si no, la cuenta quedaría en -1).
+  const dropMounted = () => {
+    if (mounted) { mounted.restoreRequest(); mounted = null; setPanelHidden(false); }
+  };
+  const mainInstance = () => { try { return (Router as unknown as { WindowStore?: { GamepadUIMainWindowInstance?: Record<string, unknown> } }).WindowStore?.GamepadUIMainWindowInstance ?? null; } catch { return null; } };
+  /** B / tocar fuera / botón Cerrar: esconde el panel en vez de cerrarlo. false = cerrar como siempre. */
+  const hideOwn = (): boolean => {
+    if (modal === null || !keepMountedOn() || mounted) return false;
+    const env = findEnv(mainInstance());
+    if (!env) { hooks.log("panel montado: falta algo de Steam, se cierra como siempre"); return false; }
+    const m = createMounted(env, hooks.log);
+    if (!m.hide()) return false;
+    mounted = m;
+    setPanelHidden(true);
+    hideNative(false);
+    desktopOverlay(false, "panel").catch(() => undefined);
+    qamEvent("panel.cierra").catch(() => undefined);
+    markClosed();
+    hooks.log("panel escondido (montado)");
+    return true;
+  };
+  const showOwn = (now: number): boolean => {
+    if (!mounted) return false;
+    pulse();
+    hideNative(true);
+    if (!mounted.show()) { hooks.log("panel montado: no se pudo mostrar, se cierra y se abre de nuevo"); return false; }
+    setPanelHidden(false);
+    mounted = null;
+    openedAt = now;
+    markOpenStart("panel montado");
+    desktopOverlay(true, "panel").catch(() => undefined);
+    qamEvent("panel.abre").catch(() => undefined);
+    return true;
+  };
   const closeOwn = () => {
     dropGuard();
     const m = modal;
     modal = null;
+    dropMounted();
     try { m?.Close(); } catch { /* ya cerrado */ }
+    sweepSoon();
     window.setTimeout(() => {
       const el = (window as unknown as { __qamRailModalEl?: HTMLElement | null }).__qamRailModalEl;
       if (el?.isConnected) {
@@ -114,7 +160,7 @@ export function startPilot(doc: Document, hooks: PilotHooks): () => void {
       }
     }, 350);
   };
-  const onClosed = () => { dropGuard(); modal = null; };
+  const onClosed = () => { dropGuard(); modal = null; dropMounted(); sweepSoon(); };
   // Unica via al QAM de Steam: un boton/atajo del panel propio (opcionalmente a una pestaña concreta).
   const openNative = (tab?: number) => {
     markCloseReason(`QAM nativo${tab !== undefined ? ` (pestaña ${tab})` : ""}`);
@@ -123,6 +169,12 @@ export function startPilot(doc: Document, hooks: PilotHooks): () => void {
     closeOwn();
     window.setTimeout(() => { try { (Navigation.OpenQuickAccessMenu as (t?: number) => void)(tab); } catch (e) { hooks.log(`QAM nativo: ${String(e)}`); } }, 60);
   };
+
+  // Depuración: esconder el panel como lo haría B (solo con «qam-rail:keep-mounted» = «on»).
+  (window as unknown as { __qamRailHide?: () => boolean }).__qamRailHide = () => hideOwn();
+
+  // Para medir el QAM de Steam de verdad: pedírselo a MenuStore desde fuera abre el panel propio.
+  (window as unknown as { __qamRailNativo?: () => void }).__qamRailNativo = () => openNative();
 
   // Migas del arranque: cada pulsacion del boton QAM mientras Steam carga (como mucho una por segundo).
   let lastBootPress = 0;
@@ -143,6 +195,10 @@ export function startPilot(doc: Document, hooks: PilotHooks): () => void {
   };
 
   const openPanel = (now: number) => {
+    if (mounted && modal !== null) {
+      if (showOwn(now)) return;
+      closeOwn();   // no se pudo mostrar: se cierra de verdad y se abre uno nuevo
+    }
     // Un solo panel: si quedo uno montado (fantasma), se cierra antes de abrir otro.
     const prev = (window as unknown as { __qamRailModalEl?: HTMLElement | null }).__qamRailModalEl;
     if (prev?.isConnected) {
@@ -154,10 +210,12 @@ export function startPilot(doc: Document, hooks: PilotHooks): () => void {
     markOpenStart([doc.visibilityState === "visible" ? "QAM antiguo abierto al abrir" : null, inputFocused(mainDoc) ? "campo de texto con foco" : null].filter(Boolean).join(" · ") || undefined);
     if (doc.visibilityState === "visible") { try { Navigation.CloseSideMenus(); } catch { /* nada */ } }
     try {
+      pulse();   // antes de dibujar: es cuando hace falta
       hideNative(true);
       Navigation.CloseSideMenus();
+      dropDeadPanelTrees();
       modal = showModal(
-        <PilotPanel onClosed={onClosed} onNative={openNative} hooks={hooks} />,
+        <PilotPanel onClosed={onClosed} onNative={openNative} onSoftClose={hideOwn} hooks={hooks} />,
         undefined,
         { strTitle: "QAM propio", bHideMainWindowForPopouts: false },
       ) as unknown as { Close(): void };
@@ -242,10 +300,14 @@ export function startPilot(doc: Document, hooks: PilotHooks): () => void {
     const p = presses.press(Date.now());
     if (p.kind === "single" && Number.isFinite(p.gap) && p.gap < 2500) crumb(`QAM: pulsación a +${Math.round(p.gap)} ms`);   // para afinar la ventana del doble
     if (p.kind !== "double") return false;
-    void rumble(120).catch(() => false);
-    suppressUntil = Date.now() + SUPPRESS_MS;
-    goSteamHome(`+${Math.round(p.gap)} ms`);
-    return true;
+    // Solo cuenta con una app de escritorio delante; en un juego o en Steam es una pulsación normal del QAM.
+    void desktopFront().then((f) => {
+      if (!f?.key) return;
+      void rumble(120).catch(() => false);
+      suppressUntil = Date.now() + SUPPRESS_MS;
+      goSteamHome(`+${Math.round(p.gap)} ms`);
+    }, () => undefined);
+    return false;
   };
   try {
     patch = patchMenus(
@@ -253,7 +315,8 @@ export function startPilot(doc: Document, hooks: PilotHooks): () => void {
         const now = Date.now();
         if (now - lastHandled < 400) return; // un pulso puede llamar varias veces a MenuStore
         lastHandled = now;
-        if (modal !== null) { markCloseReason("botón QAM"); closeOwn(); hideNative(false); } else openPanel(now);
+        if (modal !== null && mounted) openPanel(now);
+        else if (modal !== null) { markCloseReason("botón QAM"); if (!hideOwn()) { closeOwn(); hideNative(false); } } else openPanel(now);
       },
       // Si el QAM antiguo esta abierto (se fue a el desde el panel, o lo abrio otra via), el boton lo CIERRA como
       // siempre en vez de abrir el nuestro encima: antes quedaba abierto y oculto detras, trabajando, y el panel nuevo
@@ -307,8 +370,14 @@ export function startPilot(doc: Document, hooks: PilotHooks): () => void {
   // segundo que su elemento existe, está conectado y tiene tamaño dentro de la ventana; tras 4 fallos seguidos se cierra todo
   // (panel, menús de Steam y overlay del backend) para no dejar al usuario en un limbo sin respuesta.
   let badTicks = 0;
+  let lastTick = Date.now();
   const ghostWatch = window.setInterval(() => {
-    if (modal === null || Date.now() - openedAt < 2500) { badTicks = 0; return; }
+    const t = Date.now();
+    const jumped = t - lastTick > 5000;   // el reloj saltó: la consola estuvo suspendida
+    lastTick = t;
+    // Al despertar, Steam reactiva el árbol de la ventana escondida: se vuelve a desactivar (docs/panel-montado.md).
+    if (jumped && mounted) { for (const ms of [500, 2000, 5000]) window.setTimeout(() => mounted?.reapply(), ms); }
+    if (modal === null || mounted || t - openedAt < 2500) { badTicks = 0; return; }
     const el = (window as unknown as { __qamRailModalEl?: HTMLElement | null }).__qamRailModalEl;
     let why = "";
     if (!el) why = "sin elemento";
@@ -337,6 +406,8 @@ export function startPilot(doc: Document, hooks: PilotHooks): () => void {
   doc.addEventListener("visibilitychange", onVis);
   hooks.log("piloto de QAM propio activo");
   return () => {
+    delete (window as unknown as { __qamRailNativo?: unknown }).__qamRailNativo;
+    delete (window as unknown as { __qamRailHide?: unknown }).__qamRailHide;
     window.clearInterval(ghostWatch);
     try { removeEventListener("qam_double", onPadDouble); } catch { /* ya no estaba */ }
     try { removeEventListener("qam_press", onPadPress); } catch { /* ya no estaba */ }

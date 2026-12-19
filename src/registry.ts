@@ -4,7 +4,7 @@ import type { ComponentType } from "react";
 // Se crea de forma perezosa (lo hace quien cargue primero: el nucleo o un modulo), asi no importa el orden de carga.
 export const API_VERSION = 1;
 
-export type SectionId = "home" | "game" | "energy" | "display" | "connect" | "apps" | "social" | "notices" | "more";
+export type SectionId = "home" | "game" | "energy" | "display" | "connect" | "apps" | "social" | "notices" | "themes" | "more";
 
 export interface CardProps {
   log: (m: string) => void;

@@ -94,6 +94,7 @@ class EdgeFx:
         self.target = 0.0                    # profundidad a la que va
         self.depth = 0.0
         self.along = 0.0
+        self.base, self.done = BASE, COMMIT
         self.color = BASE
         self.gid = None
         self.last_t = 0.0
@@ -106,7 +107,7 @@ class EdgeFx:
             self._hide()
         self.edge, self.along, self.gid = edge, along, gid
         self.target = self.depth = 0.0
-        self.color, self.releasing, self.dirty = BASE, False, True
+        self.color, self.releasing, self.dirty = self.base, False, True
 
     def update(self, frac: float, along: float) -> None:
         if self.edge is None or self.releasing:
@@ -117,7 +118,7 @@ class EdgeFx:
 
     def commit(self) -> None:
         if self.edge is not None and not self.releasing:
-            self.color, self.dirty = COMMIT, True
+            self.color, self.dirty = self.done, True
 
     def release(self) -> None:
         if self.edge is not None:

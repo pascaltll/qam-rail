@@ -53,6 +53,7 @@ const extra: Record<string, unknown> = {
 };
 
 import { QamApp } from "../src/Qam";
+import { setUiPrefs } from "../src/appearance";
 import { setRunningAppReader } from "../src/game";
 import { setPerfStoreReader, type PerfStore } from "../src/steamPerf";
 import { resetTdpCache } from "../src/tdpControl";
@@ -104,14 +105,28 @@ beforeEach(() => {
   setPerfStoreReader(() => perf);
   resetTdpCache(); clearPanelCache(); invalidateFriends(); resetStickyForTest();
   try { window.localStorage.clear(); } catch { /* nada */ }
+  window.localStorage.setItem("qam-rail:two-step", "off"); // el dibujado en dos pasos se prueba aparte
   (window as unknown as Record<string, unknown>).collectionStore = { localGamesCollection: { allApps: [
     { appid: 3000000001, display_name: "MiniTube", app_type: 1073741824, gameid: "g1" },
     { appid: 3000000002, display_name: "Recomp Hub", app_type: 1073741824, gameid: "g2" },
   ] } };
+  setUiPrefs({ foldGame: false }); // estas pruebas describen el Inicio desplegado; las secciones se prueban aparte
 });
 afterEach(() => { vi.useRealTimers(); host.remove(); setRunningAppReader(null); setPerfStoreReader(null); delete (window as unknown as Record<string, unknown>).collectionStore; });
 
 describe("QamApp (humo)", () => {
+  it("dos pasos: primero el marco y el raíl, y el contenido justo después", async () => {
+    window.localStorage.removeItem("qam-rail:two-step");
+    const root = createRoot(host);
+    await act(async () => { root.render(h(QamApp, { log: () => {}, onNative: () => {}, onClose: () => {} })); });
+    expect(host.querySelector('[aria-label="Inicio"]')).not.toBeNull();
+    expect(host.querySelector("[data-qr-title]")).toBeNull();
+    await act(async () => { vi.advanceTimersByTime(300); });
+    await flush();
+    expect(host.querySelector("[data-qr-title]")).not.toBeNull();
+    act(() => root.unmount());
+  });
+
   it("modo normal: Inicio con musica, potencia compacta y apps; sin sugerencia", async () => {
     const root = await mount();
     const t = host.textContent ?? "";
@@ -141,6 +156,17 @@ describe("QamApp (humo)", () => {
     expect(t).toContain("VRR");
     expect(t).toContain("Color: Nativo");
     expect(t).not.toContain("Banda sonora de Steam");
+    act(() => root.unmount());
+  });
+
+  it("modo juego por secciones: solo filas; lo plegado no se monta", async () => {
+    setUiPrefs({ foldGame: true });
+    running = { appid: 730, display_name: "CS2" };
+    panel = state({ appid: "730" });
+    const root = await mount();
+    const t = host.textContent ?? "";
+    for (const fila of ["CS2", "Potencia", "Brillo y volumen", "Pantalla"]) expect(t).toContain(fila);
+    for (const oculto of ["Zona sugerida", "Tipo de juego", "VRR"]) expect(t).not.toContain(oculto);
     act(() => root.unmount());
   });
 
@@ -186,8 +212,8 @@ describe("QamApp (humo)", () => {
   const click = async (el: Element | undefined) => { await act(async () => { (el as HTMLElement).click(); }); await flush(); };
   const byText = (t: string) => [...host.querySelectorAll("div,button,span")].filter((e) => e.children.length === 0 && e.textContent === t).pop();
 
-  it("el riel tiene 6 iconos fijos, en el mismo orden en los dos modos", async () => {
-    const want = ["Inicio", "Rendimiento", "Imagen y sonido", "Conexiones", "Apps", "Social", "Más"];
+  it("el riel tiene 8 iconos fijos, en el mismo orden en los dos modos", async () => {
+    const want = ["Inicio", "Rendimiento", "Imagen y sonido", "Conexiones", "Apps", "Social", "Temas", "Más"];
     let root = await mount();
     expect(rail().map((e) => e.getAttribute("aria-label"))).toEqual(want);
     act(() => root.unmount());
@@ -215,23 +241,34 @@ describe("QamApp (humo)", () => {
     act(() => root.unmount());
   });
 
-  it("A en Inicio con juego abierto alterna Inicio de juego e Inicio normal", async () => {
+  it("con juego abierto, A en Inicio no cambia de vista; el selector Juego · Inicio sí", async () => {
     running = { appid: 730, display_name: "CS2" };
     panel = state({ appid: "730" });
     const root = await mount();
+    const wait = async () => { for (const ms of [400, 300]) { await act(async () => { vi.advanceTimersByTime(ms); }); await flush(); } };
     expect(host.textContent).toContain("Zona sugerida");
     await click(rail()[0]);
-    await act(async () => { vi.advanceTimersByTime(400); });
-    await flush();
-    await act(async () => { vi.advanceTimersByTime(300); });
-    await flush();
+    await wait();
+    expect(host.textContent).toContain("Zona sugerida");
+    await click(byText("Inicio"));
+    await wait();
     expect(host.textContent).toContain("Banda sonora de Steam");
-    await click(rail()[0]);
-    await act(async () => { vi.advanceTimersByTime(400); });
-    await flush();
-    await act(async () => { vi.advanceTimersByTime(300); });
-    await flush();
+    await click(byText("Juego"));
+    await wait();
     expect(host.textContent).toContain("Zona sugerida");
+    act(() => root.unmount());
+  });
+
+  it("Rendimiento con juego: tres niveles de potencia; uno se guarda en ese juego", async () => {
+    running = { appid: 730, display_name: "CS2" };
+    panel = state({ appid: "730" });
+    const { rpc } = await import("../src/panelBridge");
+    const root = await mount();
+    await click(rail()[1]);
+    for (const ms of [400, 300]) { await act(async () => { vi.advanceTimersByTime(ms); }); await flush(); }
+    expect(host.textContent).toContain("Potencia de este juego");
+    await click([...host.querySelectorAll("button")].find((b) => b.textContent === "Rendimiento 15 W"));
+    expect(rpc.setWatts).toHaveBeenCalledWith(15, "game", "730", "730");   // el equipo simulado llega a 15 W
     act(() => root.unmount());
   });
 
@@ -521,14 +558,12 @@ describe("QamApp (humo)", () => {
     act(() => root.unmount());
   });
 
-  it("Más › Pruebas y diagnóstico: ejecutar todo, informe, fluidez, contratos y amigos sin DevTools", async () => {
+  it("Temas, y Más › Pruebas y diagnóstico: ejecutar todo, informe, fluidez, contratos y amigos sin DevTools", async () => {
     const root = await mount();
     await click(rail()[6]);
-    expect(host.textContent).toContain("Apariencia");
-    // Apariencia es una pantalla propia: colores, personalizar (acento, esquinas, espacio, al pulsar) y el tema.
-    await click(byText("Apariencia"));
+    // «Temas» es sección propia: estilo, colores, forma y el tema de Panel.
     const ap = shown();
-    for (const x of ["Como Panel", "Mi tema", "Personalizar", "Tamaño", "Esquinas", "Espacio", "Avanzado"]) expect(ap).toContain(x);
+    for (const x of ["Estilo", "Como Panel", "Mi tema", "Forma y tamaño", "Tamaño", "Esquinas", "Espacio", "Avanzado"]) expect(ap).toContain(x);
     expect(ap).not.toContain("Al pulsar");
     // Lo poco usado va plegado y sigue abierto aunque un cambio de apariencia vuelva a montar la sección.
     await click(byText("Avanzado"));
@@ -541,14 +576,13 @@ describe("QamApp (humo)", () => {
     expect(shown()).toContain("Al pulsar");
     await click(byText("Grande"));
     expect(uiPrefs().size).toBe("grande");
-    const { setUiPrefs } = await import("../src/appearance");
     await act(async () => setUiPrefs({ size: "normal" }));
     await act(async () => setAppearanceMode(before));
     await click(byText("Redondas"));
     const { currentPalette } = await import("../src/appearance");
     expect(currentPalette().cardRadius).toBe(28);
     await click(byText("Del tema"));
-    await click(byText("← Más"));
+    await click(rail()[7]);
     await click(byText("Pruebas y herramientas")); // plegado desde dev.64
     await click(byText("Pruebas y diagnóstico"));
     const t = host.textContent ?? "";

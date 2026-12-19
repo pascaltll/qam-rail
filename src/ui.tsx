@@ -1,4 +1,4 @@
-import { DENSITY, currentPalette, uiPrefs } from "./appearance";
+import { DENSITY, barSkin, currentPalette, uiPrefs } from "./appearance";
 import { useTap } from "./tap";
 import { ensureCss, pressFx } from "./fx";
 import { DialogButton, Focusable } from "@decky/ui";
@@ -128,6 +128,30 @@ export function useDrag(min: number, max: number, step: number, onChange: (v: nu
   };
 }
 
+/**
+ * Estilo «Barras» (cápsula serena): la barra entera es el control, con icono, nombre y valor dentro. Forma de cápsula
+ * como el raíl; el relleno es un velo suave del acento con un tirador fino (no pisa el texto). `children` son marcas.
+ */
+export const BarFace: FC<{ icon: string; label: string; value: string; pct: number; bg: string; children?: ReactNode }> = ({ icon, label, value, pct, bg, children }) => (
+  <div data-qr-ink="1" style={{ position: "relative", height: 46, borderRadius: ctrlRadius(23), overflow: "hidden", background: bg }}>
+    <div data-qr-fill="1" style={{ position: "absolute", left: 4, top: 4, bottom: 4, width: `max(16px, calc(${pct}% - 8px))`, borderRadius: Math.max(4, ctrlRadius(23) - 4), background: withAlpha(COLORS.accent, 0.18) }}>
+      {/* Dos marcas, arriba y abajo: un tirador entero atravesaba el nombre a media barra. */}
+      {[{ top: 0 }, { bottom: 0 }].map((at, i) => <div key={i} style={{ position: "absolute", right: 3, width: 4, height: 8, borderRadius: 2, background: COLORS.accent, ...at }} />)}
+    </div>
+    {children}
+    <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", gap: 10, padding: "0 18px", pointerEvents: "none" }}>
+      <Icon d={icon} size={18} color={COLORS.text} />
+      <span style={{ flexGrow: 1, fontSize: 13, fontWeight: 600, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{label}</span>
+      <span style={{ fontSize: 17, fontWeight: 700 }}>{value}</span>
+    </div>
+  </div>
+);
+
+/** Rótulo de grupo del estilo «Barras»: pequeño, en el acento (el mismo del subrayado del título). */
+export const SectionTag: FC<{ children: ReactNode }> = ({ children }) => (
+  <div data-qr-tag="1" style={{ color: COLORS.accent, fontSize: 11, fontWeight: 800, letterSpacing: ".14em", textTransform: "uppercase", margin: "3px 8px -3px" }}>{children}</div>
+);
+
 /** Deslizador propio: izquierda/derecha del mando cambian el valor en `step`; con el dedo se arrastra sobre la pista. */
 export const XSlider: FC<{
   label: string;
@@ -147,11 +171,13 @@ export const XSlider: FC<{
   const nudge = (dir: number) => onChange(Math.min(max, Math.max(min, Math.round((value + dir * step) / step) * step)));
   const drag = useDrag(min, max, step, onChange);
   const base = useCardStyle();
+  const bar = barSkin();
+  const text = format ? format(value) : `${Math.round(value)}${suffix}`;
   return (
     <Focusable
       data-qr="item"
       data-qr-h="1"
-      style={{ ...base, ...focusRing(focused) }}
+      style={bar ? { borderRadius: ctrlRadius(23), flexShrink: 0, ...focusRing(focused) } : { ...base, ...focusRing(focused) }}
       noFocusRing
       onActivate={noActivate}
       onGamepadFocus={() => setFocused(true)}
@@ -163,10 +189,13 @@ export const XSlider: FC<{
         else passVertical(e);
       }}
     >
+      {bar ? (
+        <div {...drag} style={drag.style}><BarFace icon={icon} label={label} value={text} pct={pct} bg={String(base.background ?? COLORS.track)} /></div>
+      ) : (<>
       <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
         <Icon d={icon} size={18} color={COLORS.muted} />
         <span style={{ flexGrow: 1, fontSize: 13, color: COLORS.muted, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{label}</span>
-        <span style={{ fontSize: big ? 22 : 13, fontWeight: 700 }}>{format ? format(value) : `${Math.round(value)}${suffix}`}</span>
+        <span style={{ fontSize: big ? 22 : 13, fontWeight: 700 }}>{text}</span>
       </div>
       {/* Zona de toque alta (36 px) con la pista gruesa centrada y un pulgar grande: fácil de agarrar con el dedo (dev.132). */}
       <div {...drag} style={{ ...drag.style, position: "relative", height: 36, margin: "-8px 0 -8px" }}>
@@ -175,6 +204,7 @@ export const XSlider: FC<{
         <div style={{ position: "absolute", left: `${pct}%`, top: 5, width: 26, height: 26, marginLeft: -13, borderRadius: "50%", background: "#fff", pointerEvents: "none",
           boxShadow: focused ? `0 0 0 5px ${withAlpha(COLORS.accent, 0.27)}, 0 2px 6px rgba(0,0,0,0.45)` : "0 2px 6px rgba(0,0,0,0.45)" }} />
       </div>
+      </>)}
     </Focusable>
   );
 };
@@ -468,6 +498,7 @@ export const Segments: FC<{ opts: SegOpt[]; value: number | string | null; onPic
   const next = useTap(() => flush());
   const cols = perRow ?? opts.length;
   const h = tall ? 52 : 46; // opción de 40 px (normal) o 46 px (tall); antes 34
+  const round = ctrlRadius(barSkin() ? h / 2 : tall ? 18 : 20); // estilo «Barras»: píldora completa
   return (
     <Focusable data-qr="item" data-qr-h="1" data-qr-seg="1" noFocusRing onActivate={next}
       onGamepadFocus={() => setFocused(true)} onGamepadBlur={() => { setFocused(false); flush(); }}
@@ -476,13 +507,14 @@ export const Segments: FC<{ opts: SegOpt[]; value: number | string | null; onPic
         const b = e.detail?.button;
         if (b === DIR_LEFT) move(-1); else if (b === DIR_RIGHT) move(1); else passVertical(e);
       }}
-      style={{ display: "grid", gridTemplateColumns: `repeat(${Math.max(1, cols)}, minmax(0, 1fr))`, gap: 2, padding: 3, borderRadius: ctrlRadius(tall ? 18 : 20), background: COLORS.track, ...focusRing(focused) }}>
+      {...({ "data-qr-ink": "1" } as Record<string, unknown>)}
+      style={{ display: "grid", gridTemplateColumns: `repeat(${Math.max(1, cols)}, minmax(0, 1fr))`, gap: 2, padding: 3, borderRadius: round, background: COLORS.track, ...focusRing(focused) }}>
       {opts.map((o) => {
         const on = o.value === shown;
         const tap = (ev: { stopPropagation?: () => void }) => { ev.stopPropagation?.(); window.clearTimeout(timer.current); live.current.pend = null; setPend(o.value); if (o.value !== value) pick(o.value); };
         return (
           <div key={String(o.value)} role="button" aria-pressed={on} title={o.label} onClick={tap}
-            style={{ height: h - 6, minWidth: 0, borderRadius: Math.max(5, ctrlRadius(tall ? 18 : 20) - 3), display: "flex", flexDirection: tall ? "column" : "row", alignItems: "center", justifyContent: "center", gap: tall ? 2 : 5,
+            style={{ height: h - 6, minWidth: 0, borderRadius: Math.max(5, round - 3), display: "flex", flexDirection: tall ? "column" : "row", alignItems: "center", justifyContent: "center", gap: tall ? 2 : 5,
               padding: "0 4px", fontFamily: FONT, fontSize: tall ? 11 : 12, fontWeight: on ? 800 : 600, cursor: "pointer",
               background: on ? COLORS.accent : "transparent", color: on ? COLORS.onAccent : COLORS.text,
               boxShadow: on ? "0 1px 4px rgba(0,0,0,0.35)" : "none", transition: "background 140ms ease, color 140ms ease" }}>

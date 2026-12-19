@@ -238,6 +238,8 @@ function steamArt(appid: number): string[] {
   return out;
 }
 const artCache = new Map<number, string[]>();
+/** Carátulas posibles de una app cualquiera (juego o atajo): primero la que usa Steam. */
+export const appArt = (appid: number): string[] => orderedArt([...new Set([...steamArt(appid), ...artCandidates(appid, null, null)])]);
 // La dirección que ya cargó se prueba primero la próxima vez (también tras reiniciar Steam).
 const ART_OK = "qam-rail:art-ok";
 const readOk = (): Record<string, string> => { try { return JSON.parse(window.localStorage?.getItem(ART_OK) ?? "{}") as Record<string, string>; } catch { return {}; } };

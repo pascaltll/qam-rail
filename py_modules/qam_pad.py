@@ -1397,6 +1397,7 @@ class PadRunner:
         if qam_edge is None or not isinstance(ec, dict) or not ec.get("on", True):
             self._edge.clear()
             return None
+        self._edge_look = ec.get("look")   # colores de la gota según el tema
         sig = json.dumps(ec, sort_keys=True)
         if sig != self._edge_sig or id(ts) not in self._edge:
             self._edge_sig = sig
@@ -1416,6 +1417,8 @@ class PadRunner:
             if self._efx is None or self._efx.x is not self._x:
                 self._efx = qam_edgefx.EdgeFx(self._x, self.log)
             fx = self._efx
+            look = getattr(self, "_edge_look", None)
+            fx.base, fx.done = (tuple(look[0]), tuple(look[1])) if look else (qam_edgefx.BASE, qam_edgefx.COMMIT)
             if kind == "edge.progress" and pt is not None:
                 along = pt[1] if d["edge"] in ("left", "right") else pt[0]
                 if fx.edge != d["edge"] or fx.releasing:

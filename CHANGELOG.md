@@ -1,5 +1,273 @@
 # Cambios
 
+## 0.56.0 (19-dic): estable
+Trae dev.184 a dev.259. Lo principal: estilo **Libreta** y los tableros de pizarra (Grafito y Verde) en el panel y en Steam (Inicio propio con selector de juegos, ficha, Descargas, Ajustes, diálogos, avisos, menú izquierdo); sección **Temas**; «Sin franjas de Steam»; **Forge dentro de Steam** (entrada en el menú izquierdo, descargas en las Descargas de Steam, Explorar por juegos y consolas, instalar un juego nuevo, versiones, «Tu copia», todas las opciones de Steam en la hoja Y); doble pulsación del QAM solo con apps de escritorio; panel montado y dibujado en dos pasos (en pruebas, apagados); mejoras de rendimiento y de navegación con el mando.
+Necesita **Forgeinator 3.72** para todo lo de Forge. **Steam del 16-12:** cambió casi todas sus clases CSS; el tema ya no depende de ellas (tabla `src/steamClasses.json`, que hay que regenerar con `scripts/steam_classes.py` cuando Steam cambie de versión). Confirmado en la Ally con Steam 1797451042: barras ocultas, Biblioteca, ficha, búsqueda, Descargas y Ajustes con tema. Sin confirmar: avisos y menús con el mando tras esa actualización.
+
+## dev.259
+- **Ocultar las barras y vestirlas vuelve a funcionar tras la actualización de Steam.** Causa: Steam dejó de publicar las clases de la cabecera y del pie en módulos con nombre legible (`BasicFooter`, `FooterLegend`, `DashboardBar`); el plugin no las encontraba y la hoja de estilo salía casi vacía (125 caracteres). Ahora, si no aparecen por módulo, se leen del documento (`#Footer`, `FlexGrowUniversalSearch`). Medido en la Ally con Bazzite 45.20261217; el resto de piezas del tema de Steam, ver HANDOFF.\n\n## dev.258\n- En la página de un juego instalado hay **Tu copia**: ver cuál tiene enlazada y elegirla. Necesita Forgeinator dev 3.72.
+
+## dev.257
+- Con **Y** puedes mandar un proyecto a «otros aparatos y mods» (o devolverlo) y se recuerda. Necesita Forgeinator dev 3.70.
+
+## dev.256
+- Al elegir un juego con varios proyectos salen por apartados: **recomendado**, **también en tu consola**, **sin comprobar** y **otros aparatos y mods** (plegado). Las descargas se miran en GitHub al abrirlo. Necesita Forgeinator dev 3.69.
+
+## dev.255
+- Forge › Explorar enseña **una entrada por juego**: si tiene varios proyectos, al pulsarla se elige cuál (con estrellas, versión y Linux). Necesita Forgeinator dev 3.68.
+
+## dev.254
+- La hoja de un juego (Y) tiene **Todas las opciones de Steam…**: abre el menú original de Steam, con lo que añaden otros plugins (arte, parámetros, escaladores).
+- En Descargas, la fila de un juego que se está instalando por primera vez no hacía nada al pulsarla; ahora lleva a su página.
+
+## dev.253
+- **Instalar un juego nuevo desde Steam** (Explorar › un juego › Instalar): tres pasos a la vista, tu copia se busca sola y la confirmas, se elige versión, se instala el build de Linux y se añade a Steam. Lo que no se puede (compilar, solo Windows, varios discos…) lo dice y abre la app. Necesita Forgeinator 3.67. Una instalación real está sin confirmar.
+
+## dev.252
+- **Explorar** dentro de Forge: consolas, juegos y búsqueda (X) del catálogo de Forgeinator, sin abrir su app. Instalar un juego nuevo sigue en la app, que se abre directamente en ese juego (necesita Forgeinator 3.65).
+
+## dev.251
+- Las descargas de Forge salen en las **Descargas de Steam**, como una sección más, la primera de la lista: lo que se está bajando o instalando (con progreso si se pidió desde Steam), los fallos, las actualizaciones disponibles y lo terminado en las últimas 24 h. Sin nada que contar, la página queda como siempre.
+
+## dev.250
+- Entrada **Forge** en el menú izquierdo de Steam, debajo de Biblioteca: tus juegos de Forgeinator con los de versión nueva arriba, y «Abrir Forgeinator» para lo demás. La página de versiones pasa a estilo Steam.
+- Página de versiones: **A** sobre una versión la instala (limpia o por encima) sin abrir Forgeinator, con barra de progreso; lo hace forgeinatord (3.64), que se niega si no es seguro.
+
+## dev.249
+- «Gestionar en Forgeinator» no hacía nada visible si la app ya estaba abierta en segundo plano: leía la petición pero su ventana no salía al frente. Ahora se muestra.
+
+## dev.248
+- Prueba: **Y › Versiones** abre una página dentro de Steam con las versiones de un juego de Forgeinator (3.61), sin arrancar su app. Solo lectura; muestra cuánto tardó.
+- El Inicio propio ya no lleva la foto «Biblioteca» (se entra por el menú de Steam); solo sale si no hay juegos jugados.
+
+## dev.247
+- Inicio propio: **Y** abre la hoja de opciones de cualquier juego: Jugar o Instalar, Ficha, Favorito, Propiedades, Mando y Desinstalar (solo juegos de Steam). En los de Forgeinator, «Gestionar» queda abajo, en su bloque.
+
+## dev.246
+- Inicio propio: un juego de Forgeinator con versión nueva lleva la etiqueta «Nueva ↑» y lo dice en la línea pequeña. **Y** («Gestionar») abre Forgeinator en ese juego. Necesita Forgeinator 3.60. Sin confirmar con el mando.
+
+## dev.245
+- Inicio propio con Forgeinator: lee su ficha (`juegos.json`, Forgeinator 3.59) y enseña esos juegos con nombre limpio, etiqueta «Forge» y variante, tipo y versión. Sin ficha se ve como antes.
+- El selector da la vuelta en círculo y ya no muestra herramientas (benchmark, Forgeinator).
+
+## dev.244
+- Arreglado: al elegir algo en Temas (o cambiar de modo en Inicio) el mando saltaba al principio de la sección. Causa: un cambio de apariencia desmonta y vuelve a montar las secciones; ahora se anota el control enfocado y el desplazamiento y se reponen.
+- Navegación en círculo: LB/RB pasan de la última sección a la primera y al revés; con la cruceta, subir desde la primera fila (o el primer icono del raíl) lleva a la última, y bajar desde la última a la primera. Antes se paraba en los bordes.
+
+## dev.243
+- Arreglado: en las pizarras (Grafito y Verde) «Papel: Puntos · Rayas · Liso» no hacía nada en el panel, porque el fondo de tiza sustituía al del papel (fallo de dev.241). Ahora el papel va debajo del polvo y los borrones.
+
+## dev.242
+- Segundo tablero de pizarra: «Verde» (el de la escuela, con marco de madera y lo activo en amarillo). Temas › Tono pasa a Claro · Grafito · Verde.
+
+## dev.241
+- «Pizarra» (Libreta oscura) pasa a grafito casi negro con tizas vivas: lo activo en menta en vez de violeta, subrayados rosa, margen azul, contornos con trazo de tiza, polvo y borrones y marco. Antes era un marrón grisáceo con los rotuladores apagados y se veía turbia. El modo claro no cambia. Las franjas y pantallas de Steam vestidas toman los mismos colores (sin confirmar visualmente).
+
+## dev.240
+- Avisos, más al estilo Libreta: cada aviso es una nota con marco a pluma e icono de línea según su tipo (antes todos llevaban la misma campana); lo nuevo va marcado con rotulador amarillo en vez de un punto; los grupos llevan contador; «Quitar todos» pasa abajo; si Steam no da título se dice qué es en vez de repetir el grupo.
+
+## dev.239
+- Panel siempre montado (experimento, **apagado por defecto**: `localStorage` «qam-rail:keep-mounted» = «on»). Con B, el botón QAM, tocar fuera o «Cerrar», el panel se ESCONDE en vez de destruirse (capa invisible, árbol de navegación sin mando, petición de composición retirada para que el juego recupere el foco) y el siguiente QAM lo muestra. Cualquier cierre real (navegar, QAM de Steam, doble QAM, recargar) devuelve antes la petición para que la cuenta no quede en -1. Si falta algo de Steam, cierra como siempre. Escondido, las secciones no sondean (`useVisible`) y no hay impulso de potencia ni capa sobre apps de escritorio. Tras suspender se vuelve a desactivar su árbol. Lo medido a mano: 15 W con la gráfica al límite, 210 → 0 ms (docs/panel-montado.md). **Medido en el plugin** (15 W, 8 medidas, mediana del peor parón al mostrar el panel escondido frente a abrir de cero): juego bajo 90 → 46 ms, medio 110 → 74, alto 194 → 133. Mejora un 30–50 %, **no llega a 0** como en la prueba a mano (210 → 0): sigue habiendo un parón al mostrarlo, sin causa aislada. **Sin confirmar en el plugin:** que un juego real reciba las pulsaciones, tocar la pantalla, y el gasto de memoria y batería escondido.
+
+## dev.238
+- Panel mínimo (experimento, apagado por defecto: `localStorage` «qam-rail:lite» = «on»): Inicio solo con modos de energía, límite de FPS, «Mostrar FPS», brillo, volumen y un botón «Todo».
+- `scripts/estrategias.py`: compara completo/mínimo y uno/dos pasos por nivel del benchmark. Resultado a 12 medidas cada uno: el panel mínimo **no mejora** el parón al abrir (15 W alto: 280 → 286 ms; 10 W medio: 223 → 201 ms, dentro de la variación). Los dos pasos adelantan el marco (15 W alto: 370 → 189 ms) y retrasan el contenido (→ 594 ms). Con juego alto ningún modo quita los parones de más de 250 ms.
+- Benchmark más parecido a un juego (`scripts/ambiente.py`, solo en modo `juego`; `--sin-ambiente` lo quita): lectura de disco a ráfagas, subida de texturas a la gráfica, red en el bucle local (no pasa por el wifi), sonido en silencio con varias voces, guardado automático y desde el menú de pausa, CPU en cada fotograma y tirones puntuales. Todo escala con el nivel (bajo, medio, alto) y el momento (la carga lee mucho más disco), y es inventado: **sin comparar con un juego real**. Medido en «medio» (semilla 7): casi no cambia la carga media (gráfica 39 %, CPU 18 % frente a 17 %) pero sí los tirones (el 1 % peor llegó a 33 FPS).
+- `consumo.py` y el benchmark anotan también el disco leído (MB/s) y la red real (KB/s).
+- Arreglo del benchmark: los procesos que cargan la CPU se colgaban al cerrar y Steam no lanzaba el siguiente nivel (tandas con el nivel equivocado). Ahora mueren con la señal, `cerrar()` termina a la fuerza si hace falta y `lanzar()` comprueba que arrancó el nivel pedido.
+
+## Herramientas (15-12)
+- Pasada larga independiente (`scripts/pasada_larga.py`): servicio de usuario de systemd que sigue sin terminal, sin sesión y sin internet. `resistencia.py --juego` rota bajo, medio y alto cada 20 min con semillas nuevas, vigila el benchmark (lo relanza si se atasca o va a menos de la mitad de FPS), avisa con «ALERTA» y al final devuelve potencia y límite de FPS, escribe `pasada-larga-fin.json` y suspende la consola.
+- Primera pasada de 4 h (22:08–01:54, 10/15/25 W, 40/60 FPS): 0 fallos, 0 errores, árboles 23 → 23, memoria sin tendencia (media por hora 2149 → 2162 MB; oscila entre 1757 y 2458 MB). Mediana del peor parón (bajo / medio / alto): abrir panel 142 / 182 / 275 ms; cerrar panel 147 / 160 / 179; búsqueda 105 / 141 / 193. Dos avisos de FPS (16 y 5,9 de 40), sin comprobar la causa.
+- El informe de resistencia compara ahora la media del primer y del último cuarto, no la primera y la última medida: esa comparación dio «+65 MB» en la pasada de 4 h y era ruido.
+- Fallo visto al final: una orden a Steam dio timeout y la limpieza se cortó dejando un benchmark vivo. Ahora cierra primero el benchmark y cada paso se intenta aunque otro falle (sin probar con un fallo real).
+
+- Benchmark: modo `juego` (bajo, medio, alto) con momentos al azar, memoria que sube y baja, muchos objetos y menú de pausa. Cada semilla sale hasta un 20 % más pesada o ligera. Medido a 15 W: la gráfica va al 15 %, 39–55 % y 64–89 % (antes de añadir la variación).
+- `scripts/consumo.py`: lee el consumo de un juego real para compararlo. `scripts/suspender.py`: suspender y despertar (probado con suspensión real: con el panel cerrado o abierto todo vuelve igual).
+
+## dev.237
+- Dibujado en dos pasos encendido por defecto en el código (en la consola ya estaba encendido y se probó a mano).
+- Botón A en el icono de Inicio: entra en la columna y no cambia nada más. Con un juego abierto, arriba hay un selector «Juego · Inicio».
+- Potencia por juego en tres botones (Ahorro 10 W, Equilibrado 15 W, Rendimiento 25 W; se pueden cambiar). Un toque aplica y se guarda para ese juego, con cargador y en batería por separado. Sustituye a los modos Auto/Ahorro/Mínimo/Pleno y a los «vatios automáticos», que con la potencia propia ya no funcionaban.
+
+## dev.236
+- Rendimiento: tarjeta «Mostrar FPS» arriba, con los niveles del indicador de Steam (No, FPS, Barra, Medio, Todo).
+- Arreglado: el selector anterior (en Avanzado) tenía las etiquetas cambiadas; «FPS» ponía la barra y «Todo» ponía solo los FPS.
+
+## dev.235
+- Doble QAM: solo actúa con una app de escritorio delante. En un juego o en Steam ya no te saca (15-12, Metro: al conectar audífonos, cerrar el panel y pulsar de nuevo contó como doble). Sin confirmar en el equipo.
+
+## dev.234
+- En prueba, apagado (`qam-rail:two-step`): dibujar primero el raíl y el marco y el contenido dos fotogramas después. Medido: el marco aparece en la mitad de tiempo (15 W, juego medio: 134 → 64 ms), pero el contenido tarda más (134 → 182 ms; a 10 W con la gráfica al límite, 396 → 786 ms).
+
+## dev.233
+- Impulso al abrir: la potencia sube a 25 W durante 5 s ANTES de dibujar el panel y en cada cambio de sección (antes solo actuaba a ≤ 8 W, hasta 9 W y con el panel ya pintado). Medido a 10 W con la gráfica al límite: cambiar de sección ~230 ms → sin parón (dos pruebas). En la apertura no está confirmado: salió 500 → 188 ms en una prueba y sin cambio en otra (cae en dos grupos, ~190 o ~500 ms). Gasta algo de batería; se apaga en «Impulso al abrir». Necesita el servicio de potencia propio.
+
+## dev.232
+- Fallo: tras recargar o actualizar el plugin, el QAM de Steam dejaba de poder abrirse (hasta reiniciar Steam) y cada carga vieja quedaba retenida en memoria. Causa: al descargarse, restaurar `OpenQuickAccessMenu` (bloqueada por Steam) lanzaba un error y las otras dos envolturas se quedaban puestas. Ahora se restauran por separado y una carga nueva retira las que encuentre apiladas.
+
+## dev.231
+- Medición corregida: lo anotado como «QAM de Steam» abría nuestro panel (el plugin intercepta la orden). `__qamRailNativo()` abre el de Steam y el cuaderno rebautiza las medidas antiguas.
+- Hallazgo sin resolver: con «sin franjas de Steam» y la gráfica al límite a 10 W, el panel abre a veces en ~450 ms; con franjas, ~200 ms.
+
+## dev.230
+- Cuaderno ordenado en pestañas (Resumen, Situaciones, Versiones, Consola) con las situaciones difíciles y la comparación de temas.
+- Para medir: `__qamRail.prefs()` cambia el estilo desde una prueba. Benchmark con memoria llena, memoria en movimiento y CPU a tope; `scripts/condiciones.py` mide los menús en cada situación (y con/sin tema).
+
+## dev.229
+- Cuaderno de pruebas: `scripts/panel.py`, web local con las pasadas por versión, peso y tiempos por versión, botón claro/oscuro y gráficas (solo este equipo, sin nada de internet).
+- Fuga: cada apertura del panel dejaba en Steam un árbol de navegación con sus ~228 elementos (81 acumulados en una tarde); ahora se dan de baja al cerrarlo.
+- Benchmark: modo «escenas» (perfiles que imitan juegos) y `scripts/resistencia.py`, prueba larga que usa los menús y apunta fallos, parones y fugas.
+- Chat: lo ya visto se conserva en memoria (nunca en disco) aunque Steam descargue el historial, y al abrir «Chats» se pide el de las conversaciones recientes.
+
+## dev.228
+- Chat con el mando: al abrir una conversación el foco va a la caja de texto (caía en «Llamar»), el historial se recorre con arriba/abajo y las pestañas de Social se mueven de lado, con «abajo» a la lista.
+- Las columnas visten la libreta (papel de puntos, borde a tinta, caja de texto sin recuadro doble).
+
+## dev.227
+- Búsqueda: la cabecera ya no tapa el panel, «Buscar» deja la caja enfocada y la pantalla viste el tema (claro y Pizarra).
+
+## dev.226
+- «Pizarra»: «Libreta» en oscuro (Temas › «Tono»). Las columnas de plugins conservan ahí su aspecto oscuro de Steam.
+
+## dev.225
+- «Sin franjas de Steam» (Temas, encendido por defecto): desaparecen la cabecera y las instrucciones de botones; el panel y el menú izquierdo usan todo el alto.
+- Inicio del panel gana una fila: buscar (abre la búsqueda de Steam, con su caja), avisos y tu cuenta.
+
+## dev.224
+- «Libreta» en las columnas de plugins: el texto blanco quedaba invisible sobre crema y los bloques seguían oscuros. Ahora se entinta según lo que cada plugin pinta; las fichas de color se respetan.
+- El menú izquierdo llega hasta abajo: con la franja de botones arriba, el hueco inferior sobraba.
+
+## dev.223
+Repaso de «Libreta» pantalla por pantalla.
+- El bloque de estado de arriba tiene el mismo alto, papel y esquinas que la franja de botones.
+- El dato bajo las carátulas (tamaño al ordenar) se leía blanco sobre crema: ahora es una etiqueta en tinta.
+- La marca azul de la sección elegida (Ajustes y menú izquierdo) se quita o pasa al morado del panel.
+- Con un juego abierto, tras recargar, el tema no se ponía hasta abrir el panel: el arranque exigía una ventana de Steam con foco; ahora vale la principal (sin confirmar con un juego).
+
+## dev.222
+- Con un juego abierto, «Inicio» va por secciones plegadas (Potencia, Brillo y volumen, Pantalla, Sonando, Plugins), una abierta a la vez; lo plegado no se monta. Cabe sin desplazarse. Se apaga en Temas › «Con juego, Inicio por secciones».
+
+## dev.221
+- Con un juego abierto el panel llega arriba y la franja de botones tapaba el título «Inicio»: ahora va a la izquierda del panel, en dos filas.
+
+## dev.220
+- La franja de botones pasa arriba, en el hueco a la izquierda de la lupa, para que no cambie de sitio al abrir el panel; sin panel se oculta «Menú» porque no caben todos, y al escribir en la búsqueda la franja se aparta. Se apaga en Temas › «Botones arriba, junto a la lupa».
+
+## dev.219
+- Libreta: detrás del menú de Steam, del panel y de los diálogos, un velo de tinta plano en lugar del negro con desenfoque de Steam (8 px en el menú, 3 px en las ventanas). Se apaga en Temas › «Velo de tinta detrás de los menús».
+
+## dev.218
+- Libreta en la capa de apps: el selector táctil muestra cada app como una foto pegada con cinta y la «gota» del gesto de borde usa el color del rotulador (tinta al confirmar). Se apaga en Temas › «Selector de apps y gesto de borde». La gota, sin confirmar en el equipo.
+- Guía de estilo en `docs/estilo-libreta.md` y prueba que impide colores fuera de la paleta.
+
+## dev.217
+- Libreta: Inicio propio con selector de juegos centrado (A juega o instala, X abre la ficha, cruceta o dedo para pasar, al final la biblioteca). Se activa en Temas › «Inicio propio»; apagado por defecto y, si falla, vuelve el de Steam. Sin confirmar con mando.
+
+## dev.216
+- Sección propia «Temas» en la barra: estilo, qué vestir de Steam y, en Libreta, papel (puntos, rayas, liso), color del rotulador y letra a mano. «Apariencia» sale de «Más».
+
+## dev.215
+- Libreta: diálogos, menús desplegables y avisos de Steam en papel. Se apaga en Apariencia › «Vestir diálogos y avisos».
+
+## dev.214
+- Libreta: Ajustes y Descargas en papel y tinta. Se apaga en Apariencia › «Vestir Ajustes y Descargas».
+
+## dev.213
+- Libreta: la ficha del juego en papel bajo la imagen; «Jugar» conserva su verde. Se apaga en Apariencia › «Vestir la ficha del juego».
+
+## dev.212
+- Libreta: Inicio y biblioteca en papel y tinta, con LB/RB legibles, letra a mano y trazo en la carátula elegida. Se apaga en Apariencia › «Vestir Inicio y biblioteca».
+
+## dev.211
+- Libreta: el menú izquierdo de Steam como hoja rayada (se apaga en Apariencia › «Vestir el menú de Steam»).
+
+## dev.210
+- Estilo «Libreta» (Apariencia › Estilo): hoja con margen y perforaciones, letra a mano, contornos a pluma, raíl en pestañas y franjas como tiras de papel. Sin menú de Steam ni columnas todavía.
+
+## dev.209
+- LB/RB: la franja de instrucciones ya no parpadea ni salta al cambiar de sección (el foco no se queda en el aire).
+- Se quita la línea fina sobre la columna de instrucciones.
+
+## dev.208
+- Barras de Steam: con el panel abierto las instrucciones van en columna abajo a la izquierda (ocultas si hay una columna) y el panel llega hasta abajo.
+
+## dev.207
+- Estilo «Barras» con un juego abierto: el panel sube al hueco que deja la barra de Steam (48 px más) y muestra red, batería y hora junto al título. Comprobado con Metro 2033: panel de 8 a 460 px, sin tocar la franja de abajo.
+
+## dev.206
+- Barras de Steam: las instrucciones quedan centradas en su cápsula (iban 2 px bajas) y el avatar ya no llena todo el alto.
+
+## dev.205
+- Estilo «Barras»: la franja de estado y la de instrucciones de Steam van en cápsula con el color del panel. Se apaga en Apariencia › «Vestir las barras de Steam»; al cerrar el plugin Steam queda como estaba.
+
+## dev.204
+- Barras: el tirador ya no atraviesa el nombre (dos marcas, arriba y abajo).
+
+## dev.203
+- Estilo «Barras», cápsula serena: formas redondeadas como el raíl, rellenos suaves con tirador fino, potencia sin caja alrededor, rótulos en el acento y «Sonando» dentro de la página (ya no tapa controles). Los nombres se muestran completos. «Clásico» no cambia.
+
+## dev.202
+- Estilo «Barras»: con un juego abierto, Inicio empieza por la tarjeta «Este juego» (carátula, límite de FPS, vatios y «Ajustar»); «Sonando» pasa a una fila con portada, pista y pausa. «Clásico» no cambia. Sin revisar en la Ally.
+
+## dev.201
+- «Noche» tiene icono propio (sol poniéndose): antes era el mismo sol que «Brillo».
+
+## dev.200
+- Estilo «Barras»: Inicio con mosaicos (Wi‑Fi, Bluetooth, No molestar, Avión, Noche y Silencio) arriba, seguidos de brillo, volumen y potencia. «Clásico» no cambia.
+
+## dev.199
+- Estilo «Barras»: selectores en píldora para FPS, situación (Escritorio/Multimedia/TV), presets de potencia y Manual/Descargas. «Clásico» no cambia.
+
+## dev.198
+- Apariencia › Estilo: «Clásico» (el de siempre) o «Barras», aparte de los colores. En «Barras», potencia, brillo y volumen son barras con icono, nombre y valor dentro: ocupan mucho menos.
+
+## dev.197
+- TDP: el impulso del menú es una subida temporal que no se guarda y caduca sola; antes se escribía como valor normal y podía quedarse puesta. Una petición con un número enorme ya no tumba el servicio. Los cambios de otros programas se vigilan en los tres límites. Sin instalar ni probar en el equipo.
+
+## dev.196
+- Servicio de TDP: historial en `journalctl -u qam-tdp`; el juego caduca si QAM Rail deja de avisar (120 s); cada escritura se relee y se deshace si falla; al cambiar el perfil del sistema se repone el valor. Sin instalar ni probar en el equipo.
+
+## dev.195
+- TDP: la potencia sin juego es un solo valor y no cambia al enchufar o desenchufar; solo los perfiles de juego tienen valor en batería y con cargador. Reinstalar el servicio.
+
+## dev.194
+- TDP: valores distintos con cargador y en batería, en la potencia general y en cada juego; al enchufar o desenchufar se aplica el que toca. Con cargador «Máx» usa el máximo del equipo. El valor guardado también se repone al arrancar. Lo guardado antes vale para los dos hasta que se cambie. Reinstalar el servicio. Sin probar en el equipo.
+
+## dev.193
+- Gestor de TDP, fase 2: perfil de potencia por juego. Mover la barra en un juego crea su perfil; al salir vuelve la potencia general; al volver se aplica solo. «Como en Steam» lo olvida. Hay que reinstalar el servicio (`sudo sh service/instalar-tdp.sh`). Sin probar en el equipo.
+
+## dev.192
+- dev.190 y dev.191 se instalaron compiladas con el nombre de la estable (`pnpm build`): la interfaz hablaba con el motor de «QAM Rail», no se activaba y saltaba la vuelta a la estable. Las copias dev se compilan siempre con `scripts/package.sh --dev N`.
+
+## dev.191
+- Gestor de TDP propio, fase 1: servicio `service/qam_tdpd.py` (se instala aparte con `sudo sh service/instalar-tdp.sh`, se quita con `quitar`). Deslizador con el rango real, silencio/equilibrado/turbo, vuelve a aplicar tras suspender y avisa si otro programa cambia la potencia o Panel de Control sigue controlándola.
+- Sin el servicio instalado nada cambia: manda Panel de Control. Servicio sin instalar ni probar en el equipo (solo lectura de los límites).
+
+## dev.190
+- El raíl pasa a ser una cápsula ajustada a sus iconos, centrada, con botones redondos de 46 px (antes 42, por debajo de una zona cómoda para el dedo).
+- Cada sección lleva su nombre grande con una línea del color de acento, para saber dónde se está de un vistazo. No recibe foco. Aspecto sin confirmar en la Ally.
+
+## dev.189
+- Al volver de escritorio el panel QAM no abría (quedaba enganchado a la interfaz anterior). Ahora QAM Rail recarga solo su plugin tras cualquier vuelta. Sustituye a la nota «sin confirmar» de dev.188: la vuelta automática se probó en la Ally (15 s).
+
+## dev.188
+- Si en Modo Juego Steam se queda en su interfaz de escritorio (pasó al abrir y cerrar páginas en el navegador interno; tapaba los juegos), QAM Rail la detecta a los 10 s y vuelve al Modo Juego sin reiniciar nada. Máximo 3 veces cada 10 min; se apaga creando `modo-off` en los ajustes. La vuelta automática real: sin confirmar en el equipo.
+
+## dev.187
+- **«Añadir a Steam» creaba accesos duplicados.** Buscaba el acceso ya creado en la colección de juegos locales, que no incluye los accesos no-Steam: el botón no desaparecía y cada toque creaba otro (había 3 «MiniTube Dev» en «Otros»). Ahora pregunta a Steam por el appid guardado y busca por nombre entre todas las apps (`knownShortcuts`, probado). Abrir la app no cambia (sigue usando su lanzador). Los 3 duplicados se quitaron de la biblioteca a petición del usuario.
+- `qamctl.py plugins` marca los plugins ocultos en Decky con «(oculto)».
+
+## dev.186
+- **Órdenes directas para depurar y automatizar.** `await __qamRail.cmd("plugin GameFix")` (también `abrir`, `cerrar`, `seccion apps`, `pestana plugins`, `cerrar-columna`, `plugins`, `estado`, `ayuda`) y desde la terminal `scripts/qamctl.py plugin GameFix , captura` (va también en el zip del plugin). Abren el QAM si hace falta y esperan a que esté listo.
+
+## dev.185
+- **Los plugins ocultos en Decky ya no salen en el cajón (`decky.ts`).** Lo que se marca como oculto en Ajustes de Decky › Plugins (`hiddenPlugins`) seguía en nuestra lista de plugins (Bazzite Buddy, Decky Sunshine). Ahora se quitan; si uno oculto está anclado al riel, se sigue pudiendo abrir.
+- **Tras desinstalar o instalar una app, el cajón se refresca al momento (`QamAppsCard.tsx`).** Guardaba la lista 60 s y la app quitada seguía ahí (visto con GameFix Dev).
+
+## dev.184
+- **Instalar una app ya no parece colgado (`QamAppsCard.tsx`).** Con una app que trae su propio instalador, QAM pregunta «¿Instalar…?» antes de ejecutarlo, pero seguía mostrando «Instalando…» girando y el foco del mando se quedaba en «.zip»: parecía atascado (visto al instalar MiniTube Dev). Ahora la barra se oculta mientras espera y el foco va a «Instalar». Sin confirmar en la Ally.
+
 ## 0.55.0 (3-dic): estable
 Trae dev.177 a dev.183: «Añadir a Steam» sin duplicados, colección «Forgeinator» automática (para TabMaster), doble pulsación del QAM → inicio de Steam con vibración (leída del mando; la «A» suelta se bloquea), buscador en la tienda de Decky.
 Confirmado en la Ally: sin duplicados, colección con 28 juegos, doble QAM con vibración al instante y sin lanzar juegos (dev.182). Sin confirmar: la confirmación adelantada con la Guía (dev.183).

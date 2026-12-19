@@ -3,8 +3,8 @@ import { tickEvery } from "./ticker";
 import { Focusable } from "@decky/ui";
 import { useEffect, useState, type FC } from "react";
 
-import { ago, dismiss, markRead, onTrayChange, readNotices, unviewed, viewed, type Notice } from "./notifications";
-import { Label, small } from "./QamSections";
+import { ago, dismiss, fallbackTitle, iconOf, markRead, onTrayChange, readNotices, unviewed, viewed, type Notice } from "./notifications";
+import { small } from "./QamSections";
 import { useTap } from "./tap";
 import { COLORS, Chip, Row, cardStyle, focusRing } from "./ui";
 import { useVisible } from "./visible";
@@ -27,16 +27,20 @@ const NoticeRow: FC<{ n: Notice; onOpen: () => void; onDismiss: () => void }> = 
   return (
     <Focusable data-qr="item" noFocusRing onActivate={tap} onClick={tap} onGamepadFocus={() => setF(true)} onGamepadBlur={() => setF(false)}
       onSecondaryButton={onDismiss} onSecondaryActionDescription="Quitar"
-      style={{ ...cardStyle, flexDirection: "row", alignItems: "center", gap: 10, padding: "8px 12px", ...focusRing(f) }}>
-      <div style={{ width: 34, height: 34, borderRadius: 10, overflow: "hidden", flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", background: COLORS.track }}>
-        {n.logo ?? <span style={{ fontSize: 14 }}>🔔</span>}
+      {...({ "data-qr-ink": "" } as Record<string, unknown>)}
+      style={{ ...cardStyle, flexDirection: "row", alignItems: "center", gap: 10, padding: "10px 14px", ...focusRing(f) }}>
+      <div style={{ width: 34, height: 34, overflow: "hidden", flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", color: COLORS.text }}>
+        {n.logo ?? (
+          <svg width={24} height={24} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={iconOf(n.type)} /></svg>
+        )}
       </div>
       <div style={{ minWidth: 0, flexGrow: 1 }}>
-        <div style={{ fontSize: 13, fontWeight: n.isNew ? 700 : 600, overflow: "hidden", maxHeight: 36 }}>{n.title ?? n.group}</div>
+        <div style={{ fontSize: 14, fontWeight: n.isNew ? 700 : 600, overflow: "hidden", maxHeight: 36 }}>
+          <span {...((n.isNew ? { "data-qr-mark": "" } : {}) as Record<string, unknown>)}>{n.title ?? fallbackTitle(n.type)}</span>
+        </div>
         {n.body && <div style={{ ...small, overflow: "hidden", maxHeight: 32 }}>{n.body}</div>}
       </div>
       <div style={{ ...small, fontSize: 11, whiteSpace: "nowrap", alignSelf: "flex-start" }}>{ago(n.at)}</div>
-      {n.isNew && <span style={{ width: 8, height: 8, borderRadius: 4, background: COLORS.accent, flexShrink: 0 }} />}
     </Focusable>
   );
 };
@@ -72,19 +76,22 @@ export const NoticesSection: FC<{ notify: (t: string) => void; onNative: () => v
   const groups = [...new Set(list.map((n) => n.group))];
   return (
     <>
+      {groups.map((g) => {
+        const items = list.filter((n) => n.group === g);
+        return (
+          <div key={g} style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+            <div {...({ "data-qr-tag": "" } as Record<string, unknown>)} style={{ fontSize: 12, fontWeight: 700, color: COLORS.muted, margin: "4px 2px 0" }}>{g} · {items.length}</div>
+            {items.slice(0, 12).map((n, i) => (
+              <NoticeRow key={`${n.id ?? "x"}-${i}`} n={n} onOpen={() => open(n)} onDismiss={() => remove(n)} />
+            ))}
+          </div>
+        );
+      })}
       <Row>
         <Chip onClick={() => { if (dismiss(null)) setList([]); else notify("Steam no permite quitarlos desde aquí"); }}>Quitar todos</Chip>
         <Chip onClick={onNative}>Avisos de Steam</Chip>
       </Row>
       <div style={{ ...small, fontSize: 11 }}>A abre · X quita</div>
-      {groups.map((g) => (
-        <div key={g} style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-          <Label>{g}</Label>
-          {list.filter((n) => n.group === g).slice(0, 12).map((n, i) => (
-            <NoticeRow key={`${n.id ?? "x"}-${i}`} n={n} onOpen={() => open(n)} onDismiss={() => remove(n)} />
-          ))}
-        </div>
-      ))}
     </>
   );
 };
