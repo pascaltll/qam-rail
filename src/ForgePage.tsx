@@ -3,13 +3,17 @@
 import { useCallback, useEffect, useRef, useState, type FC } from "react";
 import { ConfirmModal, Focusable, Navigation, showModal } from "@decky/ui";
 import { callable, toaster } from "@decky/api";
-import { isActive, jobFor, jobText, releaseText, type Job, type Release } from "./forgeModel";
+import { isActive, jobFor, jobText, releaseText, type Copy, type Job, type Release } from "./forgeModel";
 import { STEAM_CSS } from "./forgeStyle";
+import { chooseCopyFor } from "./ForgeCopy";
 
 export const FORGE_ROUTE = "/qam-rail/forge";
 
 interface Versions { ok: boolean; error?: string; installed?: string; checked?: number; releases?: Release[] }
 
+const forgeMine = callable<[key: string], Mine>("forge_mine");
+const forgeCopies = callable<[id: string], { rows?: Copy[] }>("forge_copies");
+interface Mine { ok: boolean; id?: string; need?: boolean; copy_name?: string }
 const forgeVersions = callable<[key: string], Versions>("forge_versions");
 const forgeOpen = callable<[key: string], { ok: boolean }>("forge_open");
 const forgeInstall = callable<[key: string, tag: string, clean: boolean], { ok: boolean; error?: string; job?: string }>("forge_install");
@@ -29,6 +33,8 @@ export const ForgePage: FC = () => {
   const [data, setData] = useState<Versions | null>(null);
   const [job, setJob] = useState<Job | undefined>();
   const [asking, setAsking] = useState(false);
+  const [mine, setMine] = useState<Mine | null>(null);
+  const [looking, setLooking] = useState(false);
   const alive = useRef(true);
   const was = useRef(false);
   const load = useCallback(() => {
@@ -45,6 +51,19 @@ export const ForgePage: FC = () => {
   }, [load]);
   useEffect(() => { alive.current = true; load(); void watch(); return () => { alive.current = false; }; }, [load, watch]);
 
+  const loadMine = useCallback(() => void forgeMine(picked.key).then((m) => { if (alive.current) setMine(m); }, () => undefined), []);
+  useEffect(loadMine, [loadMine]);
+  const copy = async () => {
+    if (looking || !mine?.id) return;
+    setLooking(true);
+    const r = await forgeCopies(mine.id).catch(() => null);
+    if (!alive.current) return;
+    setLooking(false);
+    chooseCopyFor(mine.id, r?.rows ?? [], (path, placed) => {
+      say(placed ? "Copia enlazada y colocada en la carpeta del juego" : `Copia enlazada. Si el juego la pide, elige: ${path}`);
+      loadMine();
+    });
+  };
   const root = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const t = window.setTimeout(() => root.current?.querySelector<HTMLElement>(".sf-row")?.focus(), 60);
@@ -86,6 +105,11 @@ export const ForgePage: FC = () => {
       )}
       <Focusable flow-children="column">
         <Focusable noFocusRing preferredFocus className="sf-row" onActivate={open}>Gestionar en Forgeinator</Focusable>
+        {mine?.ok && mine.need && (
+          <Focusable noFocusRing className="sf-row" onActivate={() => void copy()}>
+            <span>Tu copia</span><span className="sf-side">{looking ? "Buscando…" : mine.copy_name || "Sin enlazar"}</span>
+          </Focusable>
+        )}
         {rows.map((r) => (
           <Focusable key={r.tag} noFocusRing className="sf-row" onActivate={() => choose(r)}>
             <span>{r.tag}</span><span>{releaseText(r)}</span>

@@ -1,19 +1,19 @@
 // Instalar un juego nuevo desde Steam: una página con tres pasos (tu copia, versión, instalar). El botón azul hace siempre
 // lo siguiente que falta. Quien decide y trabaja es Forgeinator (`hub.nuevo` y forgeinatord); aquí solo se pide y se mira.
 import { useCallback, useEffect, useRef, useState, type FC } from "react";
-import { ConfirmModal, Focusable, ModalRoot, Navigation, showModal } from "@decky/ui";
-import { callable, openFilePicker, toaster } from "@decky/api";
+import { Focusable, Navigation, showModal } from "@decky/ui";
+import { callable, toaster } from "@decky/api";
 import { playGame } from "./GameSheet";
 import { openForgePage } from "./ForgePage";
-import { copyStep, copyText, isActive, jobFor, jobText, nextStep, sizeText, type Copy, type Job, type Plan } from "./forgeModel";
+import { copyStep, isActive, jobFor, jobText, nextStep, sizeText, type Copy, type Job, type Plan } from "./forgeModel";
 import { toGame, type ForgeCard, type SelectorStore } from "./selectorModel";
 import { STEAM_CSS } from "./forgeStyle";
+import { chooseCopyFor, Pick } from "./ForgeCopy";
 
 export const FORGE_NEW = "/qam-rail/forge-new";
 
 const forgePlan = callable<[id: string, tag: string], Plan>("forge_plan");
 const forgeCopies = callable<[id: string], { ok: boolean; error?: string; rows?: Copy[] }>("forge_copies");
-const forgeUse = callable<[id: string, path: string, anyway: boolean], { ok: boolean; error?: string; ask?: boolean }>("forge_use");
 const forgeNew = callable<[id: string, tag: string], { ok: boolean; error?: string }>("forge_new");
 const forgeJobs = callable<[], { jobs?: Job[] }>("forge_jobs");
 const forgeGames = callable<[], ForgeCard[]>("forge_games");
@@ -26,21 +26,6 @@ export function openForgeNew(id: string, name: string): void {
 }
 
 const say = (body: string) => toaster.toast({ title: "Forge", body });
-
-/** Hoja con una lista para elegir una fila. */
-const Pick: FC<{ closeModal?: () => void; title: string; rows: { key: string; a: string; b: string; off?: boolean; run: () => void }[] }> = ({ closeModal, title, rows }) => (
-  <ModalRoot closeModal={closeModal}>
-    <style>{STEAM_CSS}</style>
-    <div className="sf-head">{title}</div>
-    <Focusable flow-children="column">
-      {rows.map((r, i) => (
-        <Focusable key={r.key} noFocusRing preferredFocus={i === 0} className={r.off ? "sf-row sf-off" : "sf-row"} onActivate={() => { closeModal?.(); r.run(); }}>
-          <span>{r.a}</span><span className="sf-side">{r.b}</span>
-        </Focusable>
-      ))}
-    </Focusable>
-  </ModalRoot>
-);
 
 export const ForgeNew: FC = () => {
   const [plan, setPlan] = useState<Plan | null>(null);
@@ -77,21 +62,7 @@ export const ForgeNew: FC = () => {
 
   const openApp = () => void forgeOpen(plan?.installed && plan.lid ? `forgeinator:${plan.lid}` : `forgeinator:cat:${picked.id}`).then((r) => { if (!r?.ok) say("No se pudo abrir Forgeinator"); });
 
-  const use = async (path: string, anyway: boolean): Promise<void> => {
-    const r = await forgeUse(picked.id, path, anyway).catch(() => ({ ok: false, error: "no respondió", ask: false }));
-    if (r.ok) { load(tag); return; }
-    if (r.ask) {
-      showModal(<ConfirmModal strTitle="No se puede comprobar" strDescription={`Este juego no publica datos para verificar ${path.split("/").pop()}. ¿Usarlo como tu copia?`}
-        strOKButtonText="Usarlo" strCancelButtonText="Cancelar" onOK={() => void use(path, true)} />);
-      return;
-    }
-    say(`Ese archivo no sirve: ${r.error}`);
-  };
-  const browse = () => void openFilePicker(0 as never, "/home", true, true).then((f: { path?: string; realpath?: string }) => use(f.realpath || f.path || "", false), () => undefined);
-  const chooseCopy = () => showModal(<Pick title="Tu copia del juego" rows={[
-    ...(found ?? []).map((c) => ({ key: c.path, a: c.name, b: copyText(c), off: c.v === "no", run: () => (c.v === "no" ? say(c.why) : void use(c.path, false)) })),
-    { key: "browse", a: "Buscar en otra carpeta…", b: "explorador de archivos", run: browse },
-  ]} />);
+  const chooseCopy = () => chooseCopyFor(picked.id, found, () => load(tag));
   const chooseVersion = () => showModal(<Pick title="Versión a instalar" rows={(plan?.versions ?? []).map((v) => ({
     key: v.tag, a: v.tag, b: [v.prerelease ? "previa" : "", v.date].filter(Boolean).join(" · "), run: () => { setTag(v.tag); setPlan(null); load(v.tag); },
   }))} />);

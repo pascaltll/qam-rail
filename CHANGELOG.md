@@ -1,5 +1,8 @@
 # Cambios
 
+## dev.259
+- **Ocultar las barras y vestirlas vuelve a funcionar tras la actualización de Steam.** Causa: Steam dejó de publicar las clases de la cabecera y del pie en módulos con nombre legible (`BasicFooter`, `FooterLegend`, `DashboardBar`); el plugin no las encontraba y la hoja de estilo salía casi vacía (125 caracteres). Ahora, si no aparecen por módulo, se leen del documento (`#Footer`, `FlexGrowUniversalSearch`). Medido en la Ally con Bazzite 45.20261217; el resto de piezas del tema de Steam, ver HANDOFF.\n\n## dev.258\n- En la página de un juego instalado hay **Tu copia**: ver cuál tiene enlazada y elegirla. Necesita Forgeinator dev 3.72.
+
 ## dev.257
 - Con **Y** puedes mandar un proyecto a «otros aparatos y mods» (o devolverlo) y se recuerda. Necesita Forgeinator dev 3.70.
 

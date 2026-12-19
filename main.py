@@ -323,6 +323,10 @@ class Plugin:
     async def forge_plan(self, game: str, tag: str) -> dict:
         return await self._forge_new_cmd("hub.nuevo", ["plan", str(game), str(tag)[:80]] if tag else ["plan", str(game)])
 
+    async def forge_mine(self, key: str) -> dict:
+        """De un juego instalado: su ficha, si pide copia y cuál tiene."""
+        return await self._forge_new_cmd("hub.nuevo", ["mio", str(key).split(":")[-1]])
+
     async def forge_copies(self, game: str) -> dict:
         return await self._forge_new_cmd("hub.nuevo", ["copias", str(game)], 120)   # la primera vez indexa tus carpetas
 

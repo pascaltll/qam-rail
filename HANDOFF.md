@@ -1,5 +1,12 @@
 # Traspaso de la conversación (25-nov-2026, dev.104)
 
+## 19-12-2026 · dev.259 · actualización de Steam del 16-12
+- Steam (cliente 1797451042) cambió casi todas las clases CSS y pasó de webpack a vite: las claves con nombre (`BasicFooter`, `GamepadLibrary`…) ya no se exponen en ejecución. Síntoma: «ocultar barras» no hacía nada y 22 de 27 piezas del tema no se encontraban.
+- Arreglo: `src/steamClasses.json` (tabla por versión, generada con `python3 scripts/steam_classes.py --version N` desde DeckThemes/CSSLoader-Mappings, MIT) + `src/steamClassTable.ts`; la búsqueda por módulo sigue siendo la primera opción. Respaldo extra en las franjas: `#Footer` y `FlexGrowUniversalSearch`.
+- **Cuando Steam cambie de versión hay que regenerar la tabla** (versión en `~/.local/share/Steam/logs/bootstrap_log.txt`, línea steam_client_steamdeck_stable). Si no, el tema deja de aplicarse sin avisar.
+- Visto en la Ally: franjas ocultas, Biblioteca y Ajustes con tema. Sin revisar a mano: Ficha de juego, Búsqueda, avisos y menús con el mando.
+- Seguimiento de cambios de Steam: github.com/DeckThemes/CSSLoader-Mappings y github.com/beallio/steamui-watch.
+
 ## 16-12-2026 · dev.255 + Forgeinator 3.68
 - Explorar (app y Forge) agrupa por juego: hub/agrupar.py. No cambia ids ni carpetas; datos de proyectos en ~/.local/share/forgeinator/project-info.json.
 - Las tres fuentes del catálogo actualizadas; copia en ~/Games/QAM/backups/forgeinator-listas-20261216/.
