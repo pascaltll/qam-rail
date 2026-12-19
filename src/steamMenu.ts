@@ -1,6 +1,7 @@
 // «Libreta»: el menú izquierdo de Steam como hoja rayada. Es otra ventana; solo se le pone una hoja de estilo (se quita al
 // apagarlo o cerrar el plugin). No cambia sus opciones. Si Steam renombra las piezas, no se toca nada.
 import { findClassModule, getGamepadNavigationTrees } from "@decky/ui";
+import { tableModule } from "./steamClassTable";
 
 import handFont from "../assets/PatrickHand-Regular.ttf";
 import titleFont from "../assets/Kalam-Bold.ttf";
@@ -43,7 +44,8 @@ export function menuClasses(doc: Document | null): MenuClasses {
   if (!doc) return {};
   try {
     const m = findClassModule((x: Mod) => !!(x.ItemOuter && x.ItemIcon && x.ActiveDot && x.Menu)
-      && doc.getElementsByClassName(String(x.Menu).split(" ")[0]).length > 0) as Mod | undefined;
+      && doc.getElementsByClassName(String(x.Menu).split(" ")[0]).length > 0) as Mod | undefined
+      ?? tableModule(["ItemOuter", "ItemIcon", "ActiveDot", "Menu"], doc);
     classes = m ? { Menu: m.Menu, Item: m.Item, ItemOuter: m.ItemOuter, Active: m.Active, ActiveDot: m.ActiveDot } : {};
   } catch { classes = {}; }
   return classes;

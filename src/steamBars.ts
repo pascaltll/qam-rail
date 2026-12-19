@@ -4,6 +4,7 @@ import { tuneNote } from "./note";
 // Es solo una hoja de estilo en la ventana de Big Picture: al apagarlo o cerrar el plugin se quita y Steam queda igual.
 // Los nombres de clase de Steam cambian con sus versiones: se buscan por su clave; si no aparecen, no se toca nada.
 import { findClassModule, findSP } from "@decky/ui";
+import { tableModule } from "./steamClassTable";
 
 import handFont from "../assets/PatrickHand-Regular.ttf";
 import { INK } from "./note";
@@ -18,7 +19,8 @@ import { tickEvery } from "./ticker";
 export const BARS_ID = "qam-rail-barras";
 export interface BarClasses { header?: string; footer?: string; legend?: string }
 
-const sel = (c: string) => c.trim().split(/\s+/).map((x) => `.${x}`).join("");
+/** Selector de una o varias clases (`a b`) o de un id (`#Footer`). Las clases que empiezan por cifra se escapan. */
+const sel = (c: string) => c.trim().split(/\s+/).map((x) => (x.startsWith("#") ? x : `.${/^\d/.test(x) ? `\\3${x[0]} ${x.slice(1)}` : x}`)).join("");
 
 /** Puro (probado): la hoja de estilo. Cada franja se viste solo si se encontró su clase. */
 export function barsCss(c: BarClasses, panel: string, note = false, top = false): string {
@@ -123,13 +125,30 @@ function watchSearch(): () => void {
 
 type Mod = Record<string, string>;
 let classes: BarClasses | null = null;
+
+/** Puro (probado): las franjas leídas del propio documento. Desde la actualización de Steam de diciembre las clases ya no salen de
+ *  ningún módulo con nombres legibles, pero la cabecera sigue llevando `FlexGrowUniversalSearch` y el pie tiene id `Footer`
+ *  (su primer hijo es el de las instrucciones). */
+export function classesFromDocument(doc: Pick<Document, "getElementById" | "querySelector"> | null | undefined): BarClasses {
+  if (!doc) return {};
+  const out: BarClasses = {};
+  const foot = doc.getElementById("Footer");
+  const legend = foot?.firstElementChild?.className?.toString().trim().split(/\s+/)[0];
+  if (foot && legend) { out.footer = "#Footer"; out.legend = legend; }
+  if (doc.querySelector(".FlexGrowUniversalSearch")) out.header = "FlexGrowUniversalSearch";
+  return out;
+}
 function findClasses(): BarClasses {
   if (classes?.header && classes.footer) return classes;
   try {
-    const top = findClassModule((m: Mod) => !!(m.Header && m.DashboardBar)) as Mod | undefined;
-    const bottom = findClassModule((m: Mod) => !!(m.BasicFooter && m.FooterLegend)) as Mod | undefined;
+    const top = (findClassModule((m: Mod) => !!(m.Header && m.DashboardBar)) as Mod | undefined) ?? tableModule(["Header", "DashboardBar"]);
+    const bottom = (findClassModule((m: Mod) => !!(m.BasicFooter && m.FooterLegend)) as Mod | undefined) ?? tableModule(["BasicFooter", "FooterLegend"]);
     classes = { header: top?.Header, footer: bottom?.BasicFooter, legend: bottom?.FooterLegend };
   } catch { classes = {}; }
+  if (!classes.header || !classes.footer || !classes.legend) {            // Steam ya no los publica por nombre: se leen del documento
+    const dom = classesFromDocument(spDoc());
+    classes = { header: classes.header ?? dom.header, footer: classes.footer ?? dom.footer, legend: classes.legend ?? dom.legend };
+  }
   return classes;
 }
 

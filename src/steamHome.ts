@@ -1,6 +1,7 @@
 // «Libreta»: Inicio y biblioteca de Steam en papel. Cada regla cuelga de una de esas dos pantallas (con :has), para que
 // ninguna otra acabe con su texto blanco sobre crema. Es solo una hoja de estilo; si Steam renombra algo, esa parte queda igual.
 import { findClassModule } from "@decky/ui";
+import { tableModule } from "./steamClassTable";
 
 import handFont from "../assets/PatrickHand-Regular.ttf";
 import titleFont from "../assets/Kalam-Bold.ttf";
@@ -98,7 +99,7 @@ export function homeClasses(): HomeClasses {
   const found: HomeClasses = {};
   for (const [name, keys] of Object.entries(PIECES)) {
     try {
-      const m = findClassModule((x: Record<string, string>) => keys.every((k) => !!x[k])) as Record<string, string> | undefined;
+      const m = (findClassModule((x: Record<string, string>) => keys.every((k) => !!x[k])) as Record<string, string> | undefined) ?? tableModule([...keys]);
       if (m) found[name as keyof typeof PIECES] = m;
     } catch { /* esa pieza se queda como la de Steam */ }
   }
