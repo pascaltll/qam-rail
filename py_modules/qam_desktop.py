@@ -83,6 +83,17 @@ def is_appimage(path: str) -> bool:
     return len(head) >= 11 and head[:4] == b"\x7fELF" and head[8:10] == b"AI" and head[10] in (1, 2)
 
 
+def appimage_of(argv) -> str | None:
+    """Ruta del AppImage que abre esta orden, también detrás de «env VAR=valor …» (así los escribe Gear Lever); None si no es un AppImage."""
+    rest = list(argv)
+    if rest and os.path.basename(rest[0]) == "env":
+        rest = rest[1:]
+        while rest and re.match(r"[A-Za-z_]\w*=", rest[0]):
+            rest.pop(0)
+    p = rest[0] if rest else ""
+    return p if os.path.isabs(p) and (p.lower().endswith(".appimage") or is_appimage(p)) else None
+
+
 def _flatpak_id(argv):
     if len(argv) >= 3 and os.path.basename(argv[0]) == "flatpak" and argv[1] == "run":
         ids = [a for a in argv[2:] if not a.startswith("-") and "." in a]
@@ -131,6 +142,8 @@ def entry_from_desktop(path: str, text: str, home: str | None = None):
     elif os.path.isabs(target) and (target.lower().endswith(".appimage") or is_appimage(target)):
         source, key = "appimage", "ai-" + hashlib.sha1(target.encode()).hexdigest()[:12]
         argv = [target] + argv[1:]
+    elif appimage_of(argv):   # Gear Lever escribe «env DESKTOPINTEGRATION=1 /ruta/x.appimage»; la clave sigue siendo la de siempre (favoritas y atajos la usan)
+        source, key = "appimage", base
     else:
         source, key = "system", base
     return {"key": key, "name": name, "source": source, "exec": argv, "icon": d.get("Icon") or None,
@@ -182,7 +195,7 @@ def scan(home: str, extra_appimage_dirs=(), read=None, listdir=None, isfile=None
                 add(e)
             elif why not in ("oculta", "excluida", "necesita terminal", "no es una aplicación", "solo para otro escritorio", "no para KDE"):
                 omitidas += 1; motivos[why] = motivos.get(why, 0) + 1
-    known = {tuple(e["exec"][:1]) for e in found.values() if e["source"] == "appimage"}
+    known = {(appimage_of(e["exec"]),) for e in found.values() if e["source"] == "appimage"}
     for folder in [ex(p) for p in APPIMAGE_DIRS] + [ex(p) for p in extra_appimage_dirs]:
         for fn in listdir(folder):
             path = os.path.join(folder, fn)
@@ -259,7 +272,8 @@ def launch_plan(app: dict, which=None, home: str = "", fullscreen: bool = True) 
     if fs and FULLSCREEN_FLAG not in argv:
         argv.append(FULLSCREEN_FLAG)
     exe = argv[0] if os.path.isabs(argv[0]) else (which(argv[0]) or argv[0])
-    return {"argv": [exe] + argv[1:], "exe": exe, "args": shlex.join(argv[1:]), "dir": os.path.dirname(exe) if os.path.isabs(exe) else (home or "/"),
+    place = appimage_of([exe] + argv[1:]) or exe   # con «env …» la carpeta es la del AppImage, no /usr/bin
+    return {"argv": [exe] + argv[1:], "exe": exe, "args": shlex.join(argv[1:]), "dir": os.path.dirname(place) if os.path.isabs(place) else (home or "/"),
             "fullscreen": fs, "browser": kind}
 
 

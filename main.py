@@ -31,6 +31,10 @@ try:
 except ImportError:
     qam_desktop = None
 try:
+    import qam_gear
+except ImportError:
+    qam_gear = None
+try:
     import qam_pad
 except ImportError:
     qam_pad = None
@@ -1284,7 +1288,61 @@ class Plugin:
 
     async def _desk_find(self, key: str):
         data = await self.desktop_scan(False)
-        return next((a for a in data.get("apps", []) if a.get("key") == key), None)
+        return next((a for a in self._desk_all(data) if a.get("key") == key), None)
+
+    def _desk_all(self, data: dict) -> list:
+        """Las apps de la lista más las pedidas por Gear Lever que la lista esconde (p. ej. un AppImage con el mismo nombre que un Flatpak)."""
+        apps = list(data.get("apps", []))
+        have = {a.get("key") for a in apps}
+        return apps + [a for k, a in getattr(self, "_gear_apps", {}).items() if k not in have]
+
+    def _gear_app(self, name: str) -> dict | None:
+        """Ficha del `.desktop` que pide Gear Lever (los deja en ~/.local/share/applications)."""
+        path = os.path.join(_home(), ".local", "share", "applications", name)
+        try:
+            with open(path, encoding="utf-8") as fh:
+                return qam_desktop.entry_from_desktop(path, fh.read(qam_desktop.MAX_DESKTOP_BYTES), _home())[0]
+        except (OSError, UnicodeDecodeError):
+            return None
+
+    async def _gear_step(self, folder: str) -> str | None:
+        """Atiende un pedido de Gear Lever, si lo hay: abre esa app como si se tocara en el panel. Devuelve su clave. Uno que no entendemos se deja
+        ahí: a los 2 s lo abre el propio `flatpak-spawn` de Gear Lever."""
+        name = qam_gear.asked(folder)
+        app = self._gear_app(name) if name else None
+        if not app:
+            return None
+        qam_gear.drop(folder)
+        key = str(app["key"])
+        self.__dict__.setdefault("_gear_apps", {})[key] = app
+        r = await self.desktop_run(key)
+        self._tag_log(f"Gear Lever pide {name}: {'abierta' if r.get('ok') else r.get('error')}")
+        return key
+
+    async def _gear_loop(self, folder: str) -> None:
+        """Mientras Gear Lever tenga ventana mira 4 veces por segundo si pide abrir algo. Se apaga 30 s después de cerrarse."""
+        seen = time.monotonic()
+        while time.monotonic() - seen < 30:
+            await asyncio.sleep(0.25)
+            try:
+                if qam_gear.KEY in self._claims.values():
+                    seen = time.monotonic()
+                await self._gear_step(folder)
+            except Exception as e:  # noqa: BLE001 — un pedido malo no debe dejar sordo a Gear Lever
+                self._tag_log(f"Gear Lever: {str(e)[:120]}")
+
+    def _gear_ready(self, argv: list, display: str) -> list:
+        """Prepara Gear Lever para que sus «Abrir» funcionen en Game Mode; devuelve la orden con la que lanzarlo."""
+        folder = _path("gear-bin")
+        try:
+            qam_gear.install(folder)
+        except OSError as e:
+            self._tag_log(f"Gear Lever: sin preparar ({e})")
+            return argv
+        t = getattr(self, "_gear_t", None)
+        if t is None or t.done():
+            t = self._gear_t = asyncio.ensure_future(self._gear_loop(folder))
+        return qam_gear.wrap(argv, folder, display)
 
     async def desktop_plan(self, key: str) -> dict:
         """Cómo lanzar una app de escritorio (ejecutable, opciones, carpeta, pantalla completa en navegadores Chromium) y su icono."""
@@ -1474,7 +1532,7 @@ class Plugin:
         if not units and not live:
             return {"keys": [], "apps": []}
         data = await self.desktop_scan(False)
-        apps = [a for a in data.get("apps", []) if self._desk_unit(a.get("key", "")) in units or a.get("key") in live]
+        apps = [a for a in self._desk_all(data) if self._desk_unit(a.get("key", "")) in units or a.get("key") in live]
         return {"keys": [a["key"] for a in apps],
                 "apps": [{"key": a["key"], "name": a.get("name", a["key"]), "source": a.get("source", ""), "icon": self._icon_data(a)} for a in apps]}
 
@@ -2387,6 +2445,8 @@ class Plugin:
         prefix, seen = await self._user_session()
         display = seen.get("DISPLAY") or ":0"
         self._xauth = seen.get("XAUTHORITY") or None
+        if str(key) == getattr(qam_gear, "KEY", None):
+            pl["argv"] = self._gear_ready(pl["argv"], display)
         before = {w["id"] for w in await self._x_windows(prefix, display)}
         unit = self._desk_unit(key)
         if str(key) in (await self.desktop_running()).get("keys", []):
