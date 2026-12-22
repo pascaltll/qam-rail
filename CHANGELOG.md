@@ -1,5 +1,10 @@
 # Cambios
 
+## dev.261 (sin publicar, sin instalar en la Ally)
+- **Abrir AppImages desde Gear Lever en Modo Juego.** Causa: Gear Lever los abre con `flatpak-spawn --host gtk-launch`, que corre en un entorno sin pantalla (`cannot open display` en `desktop-run.log`, 22-12); y aunque se abrieran, gamescope no enseña una ventana sin etiqueta. Ahora la copia de Gear Lever abierta desde el panel pasa el pedido al plugin (`py_modules/qam_gear.py`) y este abre la app como si se tocara en la lista. Si en 2 s nadie lo recoge, se abre con `DISPLAY` pero sin etiqueta. Comprobado dentro del Flatpak sin abrir ninguna app; que la ventana se vea, sin confirmar.
+- Los AppImages integrados por Gear Lever (`env DESKTOPINTEGRATION=1 …`) salen como «AppImage» y no como «Sistema». Su clave no cambia: favoritas y atajos siguen valiendo.
+- **Mando:** los bloques de solo lectura de Diagnóstico y del benchmark contaban como parada para el panel pero Steam no podía enfocarlos; ahora sí. Los deslizadores, las opciones en fila, la barra de TDP y el selector de Inicio daban por usadas las flechas que no atendían; ahora se las dejan a Steam (el selector, solo si se ve la cabecera de Steam). Probado con un simulador de las reglas de Steam (`tests/navSteam.ts`); con el mando real, sin confirmar.
+
 ## dev.260 (sin publicar, desde 0.56.0)
 - Texto del selector de Inicio: con una hora justa decía «1 horas jugadas»; ahora «1 hora jugada» (con prueba). Sin instalar en la Ally.
 

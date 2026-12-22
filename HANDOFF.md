@@ -1,5 +1,11 @@
 # Traspaso de la conversación (25-nov-2026, dev.104)
 
+## 23-12-2026 · dev.261 (sin instalar)
+- Gear Lever y navegación con mando: causas y cambios en `CHANGELOG.md`. Las pruebas `tests/navPanel.test.ts` y `navZonas.test.ts` recorren cada zona con las reglas de Steam.
+- **Por probar en la Ally (Gear Lever):** cerrar Gear Lever si estaba abierto, abrirlo desde el panel, abrir un AppImage integrado: debe verse, y `desktop-tag.log` decir «Gear Lever pide X.desktop: abierta». Repetir con uno recién integrado y con uno sin integrar (este último puede no verse: no pasa por el plugin).
+- **Por probar (mando):** Más › Diagnóstico y Pruebas de arriba abajo, y dar la vuelta desde el primer elemento; brillo, volumen y TDP: arriba y abajo salen, izquierda y derecha cambian el valor.
+- En la simulación no hay zonas aisladas dentro del panel ni en Forge: si Carlos encuentra una, hace falta saber cuál (sección y botón).
+
 ## 19-12-2026 · dev.259 · actualización de Steam del 16-12
 - Steam (cliente 1797451042) cambió casi todas las clases CSS y pasó de webpack a vite: las claves con nombre (`BasicFooter`, `GamepadLibrary`…) ya no se exponen en ejecución. Síntoma: «ocultar barras» no hacía nada y 22 de 27 piezas del tema no se encontraban.
 - Arreglo: `src/steamClasses.json` (tabla por versión, generada con `python3 scripts/steam_classes.py --version N` desde DeckThemes/CSSLoader-Mappings, MIT) + `src/steamClassTable.ts`; la búsqueda por módulo sigue siendo la primera opción. Respaldo extra en las franjas: `#Footer` y `FlexGrowUniversalSearch`.
