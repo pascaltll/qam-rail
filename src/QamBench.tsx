@@ -3,7 +3,7 @@ import { useEffect, useState, type FC } from "react";
 
 import { benchState, benchSubscribe, cancelBench, pickLevels, runBench, summarize } from "./bench";
 import { readTdp } from "./panelBridge";
-import { COLORS, Chip, Row, cardStyle } from "./ui";
+import { COLORS, Chip, Row, cardStyle, noActivate } from "./ui";
 
 const fmt = (n: number | null, d = 0) => (n === null ? "—" : n.toFixed(d));
 
@@ -36,7 +36,7 @@ export const BenchView: FC<{ log: (m: string) => void; onBack: () => void }> = (
         <Chip active onClick={() => levels.length && void runBench(levels, secs, log)}>{levels.length ? "Ejecutar prueba" : "Leyendo potencia…"}</Chip>
       )}
       {rows.length > 0 && (
-        <Focusable data-qr="item" style={{ ...cardStyle, gap: 4 }}>
+        <Focusable data-qr="item" onActivate={noActivate} style={{ ...cardStyle, gap: 4 }}>
           <div style={{ display: "flex", fontSize: 11, color: COLORS.muted }}>
             <span style={{ width: 40 }}>W</span><span style={{ width: 50 }}>Rend.</span><span style={{ width: 52 }}>pts/W</span><span style={{ width: 54 }}>Consumo</span><span>Temp</span>
           </div>

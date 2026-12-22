@@ -13,7 +13,7 @@ import { bundleNow, cancelSuite, runSuite, suiteState, suiteSubscribe, SUITE_STE
 import { flush, med, recentEvents, summary } from "./perfLog";
 import { cancelFluency, fluencyState, fluencySubscribe, runFluency, type FluencyRow } from "./perfBench";
 import { Card, Label, small } from "./QamSections";
-import { COLORS, Chip, Row, ToggleRow, cardStyle } from "./ui";
+import { COLORS, Chip, Row, ToggleRow, cardStyle, noActivate } from "./ui";
 
 const n = (x: number | null | undefined, d = 0) => (x === null || x === undefined ? "—" : x.toFixed(d));
 
@@ -41,7 +41,7 @@ const LIGHT: Record<SuiteStep["status"], string> = { pending: "#5b6170", running
 const Lights: FC<{ steps: Array<{ id: string; label: string; status: SuiteStep["status"]; detail?: string }>; title: string }> = ({ steps, title }) => {
   const okN = steps.filter((x) => x.status === "ok").length;
   return (
-    <Focusable data-qr="item" style={{ display: "flex", flexDirection: "column", gap: 3, padding: "8px 10px", borderRadius: 14, background: COLORS.track }}>
+    <Focusable data-qr="item" onActivate={noActivate} style={{ display: "flex", flexDirection: "column", gap: 3, padding: "8px 10px", borderRadius: 14, background: COLORS.track }}>
       <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12, fontWeight: 700 }}>
         <span style={{ flex: 1 }}>{title}</span>
         <span style={{ color: okN === steps.length ? COLORS.ok : COLORS.muted }}>{okN}/{steps.length} bien</span>
@@ -196,7 +196,7 @@ const ReportCard: FC<{ zip: Zip; onZip: (z: Zip) => void; notify: (t: string) =>
       setAsk(false); void diagClear().then(() => { reload(); notify("Informe vaciado"); });
     }}>{ask ? "¿Seguro?" : "Vaciar"}</Chip>}>
       {idx === null ? <div style={small}>Leyendo…</div> : keys.length ? (
-        <Focusable data-qr="item" style={{ display: "flex", flexDirection: "column", gap: 1 }}>
+        <Focusable data-qr="item" onActivate={noActivate} style={{ display: "flex", flexDirection: "column", gap: 1 }}>
           {[...groups.entries()].map(([g, ks]) => (
             <div key={g || "general"} style={{ display: "flex", flexDirection: "column", gap: 1, marginTop: 4 }}>
               <div style={{ ...small, fontWeight: 700 }}>{g ? sectionLabel(`x@${g}`).replace(/^x · /, "") : "General"}</div>
@@ -318,7 +318,7 @@ export const DiagView: FC<{ onBack: () => void; notify: (t: string) => void; log
         )}
         {(s.phase === "error" || s.phase === "cancelled") && <div style={{ ...small, color: COLORS.dangerSoft }}>{s.step}</div>}
         {s.rows.length > 0 && (
-          <Focusable data-qr="item" style={{ display: "flex", flexDirection: "column" }}>
+          <Focusable data-qr="item" onActivate={noActivate} style={{ display: "flex", flexDirection: "column" }}>
             {s.rows.map((r) => <RowView key={r.watts} r={r} best={!!r.idle?.fps && r.idle.fps === bestFps} />)}
             {s.saved && <div style={{ ...small, marginTop: 4 }}>Guardado: {s.saved}</div>}
           </Focusable>

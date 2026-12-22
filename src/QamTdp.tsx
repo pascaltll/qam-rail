@@ -43,7 +43,8 @@ export const PowerBar: FC<{
       const b = e.detail?.button;
       if (b === DIR_LEFT) nudge(-1);
       else if (b === DIR_RIGHT) nudge(1);
-      else passVertical(e);
+      else return passVertical(e);
+      return true;
     },
   };
   if (label !== undefined) { // estilo «Barras»

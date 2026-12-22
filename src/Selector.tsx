@@ -9,6 +9,7 @@ import titleFont from "../assets/Kalam-Bold.ttf";
 import { appearanceVersion, noteSkin, subscribeAppearance, uiPrefs } from "./appearance";
 import { takeFocus, BTN } from "./nav";
 import { StatusLine } from "./StatusLine";
+import { hideBars } from "./steamBars";
 import { INK, PAPER, tuneNote } from "./note";
 import { forgeText, placeOf, playedText, recentGames, ringOffset, withForge, wrapAt, type ForgeCard, type SelectorGame, type SelectorStore } from "./selectorModel";
 
@@ -60,7 +61,10 @@ export const Selector: FC<{ games?: SelectorGame[] }> = ({ games: given }) => {
   const props = {
     onGamepadDirection: (e: { detail?: { button?: number }; stopPropagation?: () => void }) => {
       const b = e.detail?.button;
-      if (b === BTN.LEFT || b === BTN.RIGHT) { e.stopPropagation?.(); move(b === BTN.LEFT ? -1 : 1); }
+      if (b !== BTN.LEFT && b !== BTN.RIGHT) return hideBars(); // `false` = que lo mueva Steam (a su cabecera); si está recogida, el foco se perdería en ella
+      e.stopPropagation?.();
+      move(b === BTN.LEFT ? -1 : 1);
+      return true;
     },
     onSecondaryButton: () => { if (g) Navigation.Navigate(`/library/app/${g.id}`); },
     onOKActionDescription: g ? (g.installed ? "Jugar" : "Instalar") : "Abrir",

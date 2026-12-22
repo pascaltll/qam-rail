@@ -308,17 +308,17 @@ export const QamApp: FC<{ log: (m: string) => void; onNative: (tab?: number) => 
   // Todo lo decide esta funcion (no la cercania de Steam), asi el movimiento es siempre el mismo.
   const rowMemory = useRef(new Map<string, HTMLElement>());
   const rowKey = (els: HTMLElement[]) => els.map((x) => x.dataset.qrKey ?? x.textContent?.slice(0, 12) ?? "").join("|").slice(0, 120);
-  const onBodyDir = (e: { detail?: { button?: number }; stopPropagation?: () => void; preventDefault?: () => void }) => {
+  const onBodyDir = (e: { detail?: { button?: number }; stopPropagation?: () => void; preventDefault?: () => void }): boolean => {
     lastInput.current = Date.now();
     const b = e.detail?.button;
     const root = bodyEl.current;
     const act = itemOf(root?.ownerDocument.activeElement ?? null, root);
-    if (!root || !act || b === undefined) return;
+    if (!root || !act || b === undefined) return false; // que lo mueva Steam: cualquier valor que no sea `false` lo da por usado
     // Los deslizadores usan izquierda/derecha para su valor.
-    if ((b === BTN.LEFT || b === BTN.RIGHT) && act.dataset.qrH) return;
+    if ((b === BTN.LEFT || b === BTN.RIGHT) && act.dataset.qrH) return true;
     const all = items(root);
     const from = all.indexOf(act);
-    if (from < 0) return;
+    if (from < 0) return false;
     // El reproductor anclado (sticky) es siempre la ultima fila, aunque se dibuje encima de lo que tapa.
     const extra = all.map((x, i) => (x.closest("[data-qr-dock]") ? i : -1)).filter((i) => i >= 0);
     const rects = all.map(rect);
@@ -339,13 +339,13 @@ export const QamApp: FC<{ log: (m: string) => void; onNative: (tab?: number) => 
         crumb(`mando: ${b === BTN.DOWN ? "abajo" : "arriba"} sin destino desde «${(act.textContent ?? "").slice(0, 24)}»: voy a «${(all[best].textContent ?? "").slice(0, 24)}»`);
         if (DIR[b]) focusMove(sectionRef.current, ctrlRef(act, root, sectionRef.current), DIR[b], ctrlRef(all[best], root, sectionRef.current));
         takeFocus(all[best]);
-        return;
+        return true;
       }
       crumb(`mando: ${b === BTN.DOWN ? "abajo" : "arriba"} sin destino desde «${(act.textContent ?? "").slice(0, 24)}» (${all.length} elementos, ${visualRows(rects).length} filas)`);
     }
     // Registro de foco (solo etiquetas y posiciones): destino, o «sin destino» si la cruceta no tiene a dónde ir.
     if (DIR[b]) focusMove(sectionRef.current, ctrlRef(act, root, sectionRef.current), DIR[b], to >= 0 && to !== from ? ctrlRef(all[to], root, sectionRef.current) : null);
-    if (to < 0 || to === from) return;
+    if (to < 0 || to === from) return true;
     // Recordar donde estabas en la fila que dejas.
     if (b === BTN.UP || b === BTN.DOWN) {
       const rows = visualRows(rects);
@@ -353,6 +353,7 @@ export const QamApp: FC<{ log: (m: string) => void; onNative: (tab?: number) => 
       if (mine && mine.length > 1) rowMemory.current.set(rowKey(mine.map((i) => all[i])), act);
     }
     takeFocus(all[to]);
+    return true;
   };
   const bodyDirRef = useRef(onBodyDir);
   bodyDirRef.current = onBodyDir;

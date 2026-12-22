@@ -33,19 +33,20 @@ const DIR_LEFT = 11;
 const DIR_RIGHT = 12;
 
 type DirEvt = { detail?: { button?: number }; stopPropagation?: () => void; preventDefault?: () => void };
-let bodyDir: ((e: DirEvt) => void) | null = null;
+let bodyDir: ((e: DirEvt) => unknown) | null = null;
 /** El panel registra aquí su manejador de la cruceta (modelo de filas). */
-export const setBodyDir = (f: ((e: DirEvt) => void) | null): void => { bodyDir = f; };
+export const setBodyDir = (f: ((e: DirEvt) => unknown) | null): void => { bodyDir = f; };
 /** Steam solo mete en su árbol de navegación (y da tabindex) a un Focusable con manejador de activación. Los controles de valor
  *  (deslizadores, barra de TDP) no lo tenían: el mando no podía enfocarlos y la navegación de Steam los saltaba. Activar (A) no hace nada. */
 export const noActivate = (): void => { /* A no cambia el valor: Izquierda/Derecha sí */ };
 
 /** Controles que usan Izquierda/Derecha para su valor (data-qr-h): Arriba/Abajo siguen yendo al modelo de filas del panel.
- *  Sin confirmar con el mando real: con teclas por CDP estos controles no dejaban salir con Arriba/Abajo. Devuelve true si lo reenvió. */
+ *  Sin confirmar con el mando real: con teclas por CDP estos controles no dejaban salir con Arriba/Abajo. Devuelve true si el panel lo atendió.
+ *  El control tiene que devolver ese valor: Steam da por usado todo lo que no sea `false`, y fuera de la sección (una columna) no se podía salir de él. */
 export const passVertical = (e: DirEvt): boolean => {
   const b = e.detail?.button;
   if ((b !== 9 && b !== 10) || !bodyDir) return false;
-  bodyDir(e);
+  if (bodyDir(e) === false) return false;
   e.stopPropagation?.(); // si además burbujeara, el panel no lo procesa dos veces
   return true;
 };
@@ -186,7 +187,8 @@ export const XSlider: FC<{
         const b = e.detail?.button;
         if (b === DIR_LEFT) nudge(-1);
         else if (b === DIR_RIGHT) nudge(1);
-        else passVertical(e);
+        else return passVertical(e);
+        return true;
       }}
     >
       {bar ? (
@@ -505,7 +507,8 @@ export const Segments: FC<{ opts: SegOpt[]; value: number | string | null; onPic
       onOKActionDescription="Elegir"
       onGamepadDirection={(e: DirEvt) => {
         const b = e.detail?.button;
-        if (b === DIR_LEFT) move(-1); else if (b === DIR_RIGHT) move(1); else passVertical(e);
+        if (b === DIR_LEFT) move(-1); else if (b === DIR_RIGHT) move(1); else return passVertical(e);
+        return true;
       }}
       {...({ "data-qr-ink": "1" } as Record<string, unknown>)}
       style={{ display: "grid", gridTemplateColumns: `repeat(${Math.max(1, cols)}, minmax(0, 1fr))`, gap: 2, padding: 3, borderRadius: round, background: COLORS.track, ...focusRing(focused) }}>
