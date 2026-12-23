@@ -169,5 +169,7 @@ export function removeFromSteam(appid: number | null): void {
 }
 
 // ---- Apps de escritorio (0.51.1; la pestaña «Steam» llega en 0.52) ----
-export interface DesktopApp { key: string; name: string; source: "flatpak" | "appimage" | "system"; exec: string[]; icon: string | null; group: string; desktop: string | null; }
+export interface DesktopApp { key: string; name: string; source: "flatpak" | "appimage" | "system"; exec: string[]; icon: string | null; group: string; desktop: string | null;
+  /** Lo que decide qam_apprules.py: fuera de la mesa (y por qué), se abre tal cual, y aviso antes de abrirla. */
+  hidden?: boolean; why?: string | null; plain?: boolean; mode?: string; warn?: string | null }
 export const desktopScan = callable<[force?: boolean], { ok: boolean; apps: DesktopApp[]; omitidas?: number; motivos?: Record<string, number>; ms?: number; error?: string }>("desktop_scan");

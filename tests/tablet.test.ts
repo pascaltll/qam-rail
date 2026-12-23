@@ -9,7 +9,7 @@ vi.mock("@decky/ui", () => ({
 }));
 import { buildSections } from "../src/deskOrg";
 import type { DesktopApp } from "../src/qamDesktop";
-import { deskBlocks, deskTabs, firstApps, liftCloses, liftKind, setTablet, tabletOn } from "../src/tablet";
+import { chooseBlocks, deskBlocks, deskTabs, firstApps, liftCloses, liftKind, setTablet, tabletOn } from "../src/tablet";
 import { TabletDesk } from "../src/TabletDesk";
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -31,6 +31,9 @@ describe("modo tableta: lógica", () => {
     expect(deskTabs(APPS, s).map((t) => `${t.id}:${t.count}`)).toEqual(["todo:3", "favoritas:1", "appimage:1", "g:Navegadores:1", "g:Juegos y emuladores:1"]);
     expect(deskBlocks("appimage", APPS, s)[0].apps.map((a) => a.key)).toEqual(["Hydra"]);
     expect(deskBlocks("todo", APPS, s).flatMap((b) => b.apps.map((a) => a.key)).sort()).toEqual(["Firefox", "Hydra", "Kate"]);
+  });
+  it("elegir: lo de fuera, por motivo, y luego lo que se ve", () => {
+    expect(chooseBlocks([APPS[0], { ...APPS[2], hidden: true, why: "Del sistema" }]).map((b) => [b.title, b.apps.length])).toEqual([["Fuera de la mesa: del sistema", 1], ["En la mesa", 1]]);
   });
   it("primero lo que cabe: corta por el número pedido sin perder el orden", () => {
     const b = [{ title: "a", apps: APPS }, { title: "b", apps: APPS }];
@@ -62,7 +65,7 @@ describe("modo tableta: la mesa", () => {
     be.desktop_pins = vi.fn(async () => ({ pins: [] }));
     be.desktop_run = vi.fn(async () => ({ ok: true }));
     be.desktop_shown = vi.fn(async () => ({ ok: true }));
-    be.desktop_stop = vi.fn(async () => ({ ok: true }));
+    be.desktop_close = vi.fn(async () => ({ ok: true }));
     box = document.body.appendChild(document.createElement("div")); root = createRoot(box);
     await act(async () => { root.render(h(TabletDesk, { shown: true, front: null, close })); });
   });
@@ -98,13 +101,44 @@ describe("modo tableta: la mesa", () => {
   it("tirar una app abierta hacia arriba la cierra; de lado no hace nada", async () => {
     const c = $("[data-card]")[0];
     await ev(c, "pointerdown", 100, 100); await ev(c, "pointermove", 140, 98); await ev(c, "pointerup", 160, 98);
-    expect(be.desktop_stop).not.toHaveBeenCalled();
+    expect(be.desktop_close).not.toHaveBeenCalled();
     await ev(c, "pointerdown", 100, 200); await ev(c, "pointermove", 101, 160); await ev(c, "pointermove", 101, 90);
     expect(c.style.transform).toContain("-110px");
     await ev(c, "pointerup", 101, 90);
-    expect(be.desktop_stop).toHaveBeenCalledWith("Firefox");
+    expect(be.desktop_close).toHaveBeenCalledWith("Firefox");
     expect(be.desktop_run).not.toHaveBeenCalled();
     expect(c.style.transform).toBe("");   // sigue abierta (pidió guardar, por ejemplo): la tarjeta vuelve a su sitio
+  });
+  const opt = (t: string) => $("[data-opt]").find((e) => e.textContent?.startsWith(t))!;
+  it("la ✕ de la tarjeta cierra sin abrir; si la app pregunta algo, no se la mata: decide el usuario", async () => {
+    be.desktop_close.mockResolvedValue({ ok: false, state: "pregunta" }); be.desktop_kill = vi.fn(async () => ({ ok: true }));
+    await act(async () => { $("[data-shut]")[0].click(); });
+    expect(be.desktop_close).toHaveBeenCalledWith("Firefox"); expect(be.desktop_run).not.toHaveBeenCalled();
+    expect($("[data-ask]")[0].textContent).toContain("Firefox sigue abierta"); expect(be.desktop_kill).not.toHaveBeenCalled();
+    await act(async () => { opt("Forzar cierre").click(); });
+    expect(be.desktop_kill).toHaveBeenCalledWith("Firefox"); expect($("[data-ask]")).toHaveLength(0);
+    await act(async () => { $("[data-shut]")[0].click(); });
+    await act(async () => { opt("Ver Firefox").click(); });
+    await vi.waitFor(() => expect(be.desktop_run).toHaveBeenCalledWith("Firefox"));
+  });
+  it("una app delicada avisa antes, y no vuelve a avisar", async () => {
+    be.desktop_scan = vi.fn(async () => ({ ok: true, apps: [{ ...APPS[1], warn: "Es un juego." }] })); be.desktop_rule = vi.fn(async () => ({ ok: true }));
+    await act(async () => { root.render(h(TabletDesk, { key: 2, shown: true, front: null, close })); });
+    await act(async () => { $("[data-app]")[0].click(); });
+    expect(be.desktop_run).not.toHaveBeenCalled(); expect($("[data-ask]")[0].textContent).toContain("Es un juego.");
+    await act(async () => { opt("Abrir").click(); });
+    expect(be.desktop_rule).toHaveBeenCalledWith("Hydra", null, null, true); expect(be.desktop_run).toHaveBeenCalledWith("Hydra");
+  });
+  it("lo escondido no sale; en «Elegir apps» se pone y se quita sin moverse de sitio", async () => {
+    be.desktop_scan = vi.fn(async () => ({ ok: true, apps: [APPS[0], { ...APPS[2], hidden: true, why: "Del escritorio" }] })); be.desktop_rule = vi.fn(async () => ({ ok: true }));
+    await act(async () => { root.render(h(TabletDesk, { key: 3, shown: true, front: null, close })); });
+    const names = () => $("[data-app]").map((e) => e.querySelector("[data-name]")!.textContent);
+    expect(names()).toEqual(["Firefox"]);
+    await act(async () => { $("[data-tab]").find((e) => e.textContent === "Elegir apps")!.click(); });
+    expect(names()).toEqual(["Kate", "Firefox"]); expect($("[data-app]")[0].hasAttribute("data-off")).toBe(true);
+    await act(async () => { $("[data-app]")[0].click(); });
+    expect(be.desktop_rule).toHaveBeenCalledWith("Kate", true, null, null); expect(names()).toEqual(["Kate", "Firefox"]);
+    expect(be.desktop_run).not.toHaveBeenCalled();
   });
   it("la pestaña AppImage deja solo los AppImage", async () => {
     await act(async () => { $("[data-tab]").find((e) => e.textContent?.startsWith("AppImage"))!.click(); });

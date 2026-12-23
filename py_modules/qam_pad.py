@@ -391,6 +391,24 @@ class XOut:
         """Las dos palabras de WM_CLASS de una ventana ([] si no tiene)."""
         return [c for c in self._text(wid, "WM_CLASS").split("\0") if c]
 
+    def viewable(self, wid: int) -> bool:
+        """¿La ventana está puesta en pantalla? (las que una app crea y aún no enseña, no)."""
+        self.x11.XGetWindowAttributes.argtypes = [ctypes.c_void_p, ctypes.c_ulong, ctypes.c_void_p]
+        a = _XWA()
+        return bool(self.x11.XGetWindowAttributes(self.dpy, int(wid), ctypes.byref(a))) and a.map_state == 2
+
+    def ask_close(self, wid: int) -> bool:
+        """Pide a la ventana que se cierre, como su propia X (`WM_DELETE_WINDOW`). False si no entiende la petición."""
+        proto, dele = (self.x11.XInternAtom(self.dpy, n, 0) for n in (b"WM_PROTOCOLS", b"WM_DELETE_WINDOW"))
+        if dele not in self._atoms(wid, proto):
+            return False
+        buf = ctypes.create_string_buffer(192)
+        struct.pack_into("<i4xQi4xQQQi4x5q", buf, 0, 33, 0, 1, 0, int(wid), proto, 32, dele, 0, 0, 0, 0)   # XClientMessageEvent
+        self.x11.XSendEvent.argtypes = [ctypes.c_void_p, ctypes.c_ulong, ctypes.c_int, ctypes.c_long, ctypes.c_void_p]
+        self.x11.XSendEvent(self.dpy, int(wid), 0, 0, buf)
+        self.x11.XFlush(self.dpy)
+        return True
+
     def is_dialog(self, wid: int) -> bool:
         """Ventana de diálogo: lo dice su tipo o depende de otra."""
         kind = self.x11.XInternAtom(self.dpy, b"_NET_WM_WINDOW_TYPE", 0)
@@ -1805,6 +1823,11 @@ class PadRunner:
             self._sel_used = True
             self.log("mando: combo Select+Y → teclado grande")
             self.event("kb.combo")   # Select + Y: el teclado grande, sin pasar por el botón Steam
+            return []
+        if code == 305 and val == 1 and self._sel_down:
+            self._sel_used = True
+            self.log("mando: combo Select+B → cerrar la app")
+            self.event("app.pide_cerrar")
             return []
         if code == 308 and val == 1:
             self._y_at = now

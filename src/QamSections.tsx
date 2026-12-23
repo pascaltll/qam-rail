@@ -28,9 +28,10 @@ import { AudioControls } from "./QamAudio";
 import { OVERLAY_LEVELS, perfStore, readExtras, readPerf, setExtra, step, type PerfView } from "./steamPerf";
 import { useLongPress } from "./longPress";
 import { useTap } from "./tap";
+import { openFromPanel } from "./deskLaunch";
 import { DeskMenu } from "./QamDeskMenu";
 import { display } from "./display";
-import { loadPins, loadRunning, openDesktopApp, pinsCached, runningAppsCached, runningCached, type Pin } from "./qamDesktop";
+import { loadPins, loadRunning, pinsCached, runningAppsCached, runningCached, type Pin } from "./qamDesktop";
 import { tickEvery } from "./ticker";
 import { CardDepth, COLORS, Chip, ICONS, ICONS2, Icon, Keep, Row, Segments, ToggleRow, XSlider, cardStyle, nestedRadius, labelCase, SectionTag, colorFor, focusRing, ctrlRadius, withAlpha } from "./ui";
 
@@ -875,8 +876,7 @@ function useDesktopPins(): Pin[] {
   return p;
 }
 function openDesktop(p: Pin, notify: (t: string) => void, after: () => void): void {
-  after();
-  window.setTimeout(() => { void openDesktopApp(p.key, p.name).then((r) => { if (!r.ok) notify(`No se pudo abrir ${p.name}: ${r.error ?? "?"}`); }); }, 400);
+  void openFromPanel(p, notify, after);
 }
 const DeskIcon: FC<{ p: Pin; notify: (t: string) => void; after: () => void; onMenu: (m: MenuTarget) => void; running: boolean }> = ({ p, notify, after, onMenu, running }) => (
   <AppIcon name={p.name} capsule={p.icon} running={running} onTap={() => openDesktop(p, notify, after)} onMenu={() => onMenu({ key: p.key, name: p.name })} />

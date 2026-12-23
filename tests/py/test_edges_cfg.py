@@ -27,6 +27,7 @@ async def go():
         def focus(self, w): did.append(("foco", w))
         def key(self, k): did.append(k)
         def flush(self): pass
+        def wm_class(self, w): return ["firefox"]
     async def kx(): return X()
     p.desktop_home, p._kx, p._front_wid = home, kx, lambda x: 42
     p._tl_combo("edge.action", action="home", edge="right"); p._tl_combo("edge.action", action="back", edge="left")

@@ -35,6 +35,10 @@ try:
 except ImportError:
     qam_look = None
 try:
+    import qam_apprules
+except ImportError:
+    qam_apprules = None
+try:
     import qam_gear
 except ImportError:
     qam_gear = None
@@ -1302,15 +1306,56 @@ class Plugin:
             return {"ok": False, "apps": [], "error": "qam_desktop no disponible"}
         c = getattr(self, "_desk_cache", None)
         if c and not force and time.time() - c["t"] < 600:
-            return c["data"]
+            return self._with_rules(c["data"])
         t0 = time.time()
         try:
             r = await asyncio.to_thread(qam_desktop.scan, _home())
+            self._desk_kinds = await asyncio.to_thread(self._classify, r["apps"])
         except Exception as e:  # noqa: BLE001
             return {"ok": False, "apps": [], "error": str(e)[:160]}
         data = {"ok": True, **r, "ms": int((time.time() - t0) * 1000)}
         self._desk_cache = {"t": time.time(), "data": data}
-        return data
+        return self._with_rules(data)
+
+    # ---- Qué apps salen y cuáles van con cuidado (py_modules/qam_apprules.py) ----
+    @staticmethod
+    def _classify(apps: list) -> dict:
+        if qam_apprules is None:
+            return {}
+        home = _home()
+        return {a["key"]: qam_apprules.classify(a, qam_desktop.parse_desktop(qam_desktop._read(a["desktop"]) or "") if a.get("desktop") else None,
+                                                lambda key: qam_apprules.flatpak_wayland_only(key, home)) for a in apps}
+
+    NO_KIND = {"hide": None, "risk": None, "plain": False}
+
+    def _rules(self) -> dict:
+        try:
+            with open(_path("desktop-rules.json"), encoding="utf-8") as fh:
+                return qam_apprules.clean(json.load(fh))
+        except (OSError, ValueError):
+            return qam_apprules.clean(None)
+
+    def _with_rules(self, data: dict) -> dict:
+        if qam_apprules is None:
+            return data
+        rules, kinds, pins = self._rules(), getattr(self, "_desk_kinds", {}), set(self._desk_pins())
+        return {**data, "apps": [qam_apprules.apply(a, kinds.get(a["key"], self.NO_KIND), rules, pins) for a in data["apps"]]}
+
+    def _is_plain(self, key: str) -> bool:
+        """La app se abre tal cual: sin zoom, sin forzar el oscuro ni su tamaño (juegos, emuladores, Android, o porque lo pidió el usuario)."""
+        return qam_apprules is not None and qam_apprules.is_plain(getattr(self, "_desk_kinds", {}).get(str(key), self.NO_KIND), self._rules(), str(key))
+
+    async def desktop_rule(self, key: str, visible=None, mode=None, accept=None) -> dict:
+        """Cambia lo que se hace con una app: que salga o no en la mesa, cómo se abre («auto», «tal-cual», «adaptada») y si ya se aceptó su aviso."""
+        if qam_apprules is None or not isinstance(key, str) or not 0 < len(key) <= 120:
+            return {"ok": False}
+        rules = qam_apprules.change(self._rules(), key, visible, mode, accept)
+        try:
+            with open(_path("desktop-rules.json"), "w", encoding="utf-8") as fh:
+                json.dump(rules, fh, ensure_ascii=False)
+        except OSError as e:
+            return {"ok": False, "error": str(e)[:100]}
+        return {"ok": True}
 
     async def _desk_find(self, key: str):
         data = await self.desktop_scan(False)
@@ -1617,6 +1662,52 @@ class Plugin:
             await self._live_claim_keys()
         return {"ok": code == 0 or n > 0, "error": out.strip().splitlines()[-1][:120] if code and not n and out.strip() else None}
 
+    async def _desk_alive(self, key: str) -> bool:
+        """¿Queda en marcha algo de la app? (su unidad o, si es Flatpak, cualquier instancia)."""
+        if (await self._systemctl_user("is-active", "--quiet", self._desk_unit(key) + ".service"))[0] == 0:
+            return True
+        return str(key) in await self._flatpak_running()
+
+    async def desktop_close(self, key: str, force: bool = False) -> dict:
+        """Cierra una app como lo haría su X: se lo pide a sus ventanas y espera. Si abre un diálogo («¿guardar?») o sigue ahí, no se la mata: devuelve
+        `state` «pregunta» o «sigue» y decide el usuario. Cuando ya no tiene ventanas se termina lo que quede en segundo plano. `force`: SIGKILL."""
+        if force:
+            return await self.desktop_kill(key)
+        self._run_c = None
+
+        def mine(x):
+            return {n for n in (int(str(w), 0) for w, k in list(self._claims.items()) if k == key) if x.viewable(n)}
+        try:
+            x = await self._kx()
+            asked: set = set()
+            first = mine(x)
+            until = time.monotonic() + 3.5
+            while True:
+                now = mine(x)
+                if not now:
+                    break
+                if any(x.is_dialog(w) for w in now - first):
+                    self._tl("app.cerrar_pregunta", app=str(key)[:30])
+                    return {"ok": False, "state": "pregunta", "error": None}
+                new = now - asked
+                if new and len(asked) < 12:   # también a la que vuelve al cerrar otra (Hydra: Big Picture y su ventana normal)
+                    again = bool(asked)
+                    asked |= new
+                    if not any([x.ask_close(w) for w in new]) and not again:
+                        break   # ninguna entiende la petición: SIGTERM
+                elif time.monotonic() > until:
+                    self._tl("app.cerrar_sigue", app=str(key)[:30], ventanas=len(now))
+                    return {"ok": False, "state": "sigue", "error": None}
+                await asyncio.sleep(0.05)
+            for _ in range(8 if asked else 0):   # que termine de guardar lo suyo antes del SIGTERM
+                if not await self._desk_alive(key):
+                    break
+                await asyncio.sleep(0.25)
+        except Exception as e:  # noqa: BLE001 — sin X se cierra como antes
+            self._tag_log(f"  cerrar {key}: sin pedírselo a sus ventanas ({e!r})")
+        r = await self.desktop_stop(key)
+        return {"ok": True, "error": None} if not r.get("ok") and not await self._desk_alive(key) else r
+
     async def _base_off(self, key: str) -> None:
         """Quita la app de la capa base de gamescope (al cerrarla) para que vuelva a verse Steam."""
         if qam_desktop is None:
@@ -1748,7 +1839,7 @@ class Plugin:
         pids.discard(os.getpid())
         return pids
 
-    async def _desk_tag(self, key: str, prefix: list, display: str, before: set, path=None) -> None:
+    async def _desk_tag(self, key: str, prefix: list, display: str, before: set, path=None, open_already: bool = False) -> None:
         """Game Mode (gamescope) solo muestra ventanas con la propiedad STEAM_GAME: se la ponemos a las ventanas de la app durante ~20 s.
         Apps de QAM (`path`): se reconocen por el PID de la ventana (también si ya estaba abierta). Apps de escritorio: ventanas nuevas.
         Una ventana ya marcada por otra app no se toca."""
@@ -1761,7 +1852,7 @@ class Plugin:
         t_open = time.monotonic()
         first_ms = None
         i = -1
-        while i < (27 if done else 85):   # ~20 s; hasta 60 si aún no hay ventana (la primera vez, Hydra tardó 10,7 s)
+        while i < (27 if done or open_already else 85):   # ~20 s; hasta 60 si aún no hay ventana (la primera vez, Hydra tardó 10,7 s)
             if await self._tag_pause(0.7):
                 i += 1
             wins = await self._x_windows(prefix, display)
@@ -1781,7 +1872,7 @@ class Plugin:
                         pick.append(w)
             else:
                 nosteam_ids = {w["id"] for w in nosteam}
-                pick = [w for w in qam_desktop.windows_to_tag(wins, before, known) if w["id"] in nosteam_ids]
+                pick = [w for w in qam_desktop.windows_to_tag(wins, before, known) if w["id"] in nosteam_ids and await self._on_screen(w["id"], done)]
             pick = [w for w in pick if claims.get(w["id"], key) == key]
             if i in (0, 5, 13, 27):
                 self._tag_log(f"  intento {i}: {len(wins)} ventanas, a marcar {[w['id'] for w in pick]}")
@@ -1809,9 +1900,18 @@ class Plugin:
                 self._shown_evt(key).set()
             if done and i % 5 == 4 and getattr(self, "_desk_last", key) == key:
                 await self._base_layer(prefix, display, key, True)  # Steam puede reescribir la lista: se vuelve a poner delante
-        if not done:   # vigilante: la app se lanzó pero en ~20 s no apareció ninguna ventana que marcar
+        if not done and not open_already:   # vigilante: la app se lanzó pero en ~20 s no apareció ninguna ventana que marcar
             self._tl("app.sin_ventana", app=str(key)[:30], segundos=round(time.monotonic() - t_open), ventanas=len(wins))
             self._tag_log(f"  !! {key}: no apareció ninguna ventana en {round(time.monotonic() - t_open)} s")
+
+    async def _on_screen(self, wid, done=()) -> bool:
+        """¿La ventana ya se enseña? Hydra crea una de 200×200 que nunca aparece: se marcaba y la mesa se quitaba antes de tiempo."""
+        if wid in done:
+            return True
+        try:
+            return (await self._kx()).viewable(int(str(wid), 0))
+        except Exception:  # noqa: BLE001 — sin poder mirarlo, como siempre
+            return True
 
     async def _tag_pause(self, secs: float) -> bool:
         """Espera `secs`, o menos si se abre una ventana nueva (avisa `_on_windows`). True si pasó el tiempo entero."""
@@ -1861,7 +1961,7 @@ class Plugin:
                 ok = x.set_cardinal(wid, "STEAM_GAME", qam_desktop.app_gameid(key))
                 self._claims[hex(wid)] = key
                 g = x.geometry(wid)
-                full = bool(g and min(g) >= 200 and g != x.screen_size() and not x.is_dialog(wid) and not qam_desktop.is_browser_key(key))
+                full = bool(g and min(g) >= 200 and g != x.screen_size() and not x.is_dialog(wid) and not qam_desktop.is_browser_key(key) and not self._is_plain(key))
                 if full:
                     x.resize(wid, *x.screen_size())
                 x.flush()
@@ -1900,6 +2000,10 @@ class Plugin:
     def _dress(self, key: str, pl: dict) -> dict:
         """Pone el aspecto en la orden de lanzamiento; devuelve las variables. Si algo falla, la app se abre como siempre."""
         if qam_look is None:
+            return {}
+        if self._is_plain(key):
+            self.__dict__.setdefault("_run_zoom", {})[str(key)] = 1.0
+            self._tag_log("  aspecto: tal cual")
             return {}
         try:
             look, home, src = self._look(), _home(), pl.get("source", "")
@@ -1982,7 +2086,7 @@ class Plugin:
 
     async def _fit_window(self, wid, key: str = "") -> bool:
         """Ventana de app de escritorio a pantalla completa (gamescope las centra con su tamaño propio, p. ej. Stremio a medias). Solo si es más pequeña."""
-        if qam_desktop.is_browser_key(key):  # los navegadores ya arrancan a pantalla completa/maximizados: no se tocan
+        if qam_desktop.is_browser_key(key) or self._is_plain(key):  # los navegadores ya arrancan a pantalla completa/maximizados: no se tocan
             return False
         try:
             n = int(str(wid), 0)
@@ -2018,6 +2122,7 @@ class Plugin:
                 continue
             await self._x_run(prefix, display, "xprop", "-id", w["id"], "-f", "STEAM_GAME", "32c", "-set", "STEAM_GAME", str(qam_desktop.app_gameid(key)))
             self._claims[w["id"]] = str(key)
+            self._desk_classes.setdefault(str(key), set()).update(c for c in w["classes"] if c)   # tras recargar el plugin no se sabía, y su Big Picture no se marcaba
             await self._fit_window(w["id"], str(key))
             n += 1
         if n:
@@ -2252,6 +2357,11 @@ class Plugin:
                     asyncio.ensure_future(decky.emit(*what))
                 except Exception:  # noqa: BLE001
                     pass
+        if ev == "app.pide_cerrar":   # Select + B: la interfaz pregunta antes de cerrar
+            try:
+                asyncio.ensure_future(decky.emit("qam_switcher", "cerrar"))
+            except Exception:  # noqa: BLE001
+                pass
         if ev == "kb.combo":
             try:   # avisa a la interfaz (Steam + Y): ella abre o cierra el teclado grande
                 asyncio.ensure_future(decky.emit("qam_kb", *([data["y"]] if "y" in data else [])))
@@ -2637,7 +2747,7 @@ class Plugin:
         if str(key) in (await self.desktop_running()).get("keys", []):
             n = await self._desk_reshow(key, prefix, display)  # ya abierta: se vuelve a mostrar su ventana (minimizada u abierta fuera de QAM Rail)
             if n:
-                self._spawn(self._desk_tag(key, prefix, display, before))
+                self._spawn(self._desk_tag(key, prefix, display, before, open_already=True))
                 self._tl("app.mostrar", app=str(key)[:30], ventanas=n)
                 return {"ok": True, "already": True, "shown": n}
             # En marcha pero SIN ventana que mostrar (p. ej. Edge/Chromium con «seguir en segundo plano», o cerrado desde su propia X): hay que lanzarla de

@@ -23,7 +23,11 @@ export interface DeskLook { ok: boolean; follow: boolean; qam_dark: boolean; zoo
 export const desktopLook = callable<[follow?: boolean | null, qamDark?: boolean | null, zoom?: number | null, tablet?: boolean | null], DeskLook>("desktop_look");
 export const desktopRunning = callable<[], { keys: string[]; apps?: Pin[] }>("desktop_running");
 export const desktopFront = callable<[], { key: string | null }>("desktop_front");
-export const desktopStop = callable<[key: string], { ok: boolean; error?: string | null }>("desktop_stop");
+/** Cierre ordenado. `state` «pregunta» (abrió un diálogo) o «sigue» (no se cerró): la app sigue viva y decide el usuario. */
+export const desktopClose = callable<[key: string, force?: boolean], CloseResult>("desktop_close");
+export interface CloseResult { ok: boolean; state?: string; error?: string | null }
+/** Cambia la regla de una app (`null` = no tocar): si sale en la mesa, cómo se abre y si se aceptó su aviso. */
+export const desktopRule = callable<[key: string, visible?: boolean | null, mode?: string | null, accept?: boolean | null], { ok: boolean; error?: string }>("desktop_rule");
 export const desktopOverlay = callable<[on: boolean, reason?: string], { ok: boolean; skipped?: boolean; error?: string }>("desktop_overlay");
 /** Caja negra: avisa de un evento de la interfaz (panel.abre, kb.cierra…). Nunca lleva lo que se escribe. */
 export const qamEvent = callable<[ev: string, data?: Record<string, string | number | boolean | null>], void>("qam_event");
@@ -92,10 +96,10 @@ export async function openDesktopApp(key: string, name: string): Promise<{ ok: b
   try { return await desktopRun(key); } catch (err) { return { ok: false, error: String(err).slice(0, 80) }; }
 }
 
-/** Cierra una app que abrió QAM Rail. */
-export async function closeDesktopApp(key: string, name: string): Promise<{ ok: boolean; error?: string | null }> {
+/** Pide a la app que se cierre; no la mata. */
+export async function closeDesktopApp(key: string, name: string): Promise<CloseResult> {
   crumb(`cerrar app de escritorio: ${name}`);
-  try { return await desktopStop(key); } catch (err) { return { ok: false, error: String(err).slice(0, 80) }; }
+  try { return await desktopClose(key); } catch (err) { return { ok: false, error: String(err).slice(0, 80) }; }
 }
 
 /** Puro: ¿está abierta? */

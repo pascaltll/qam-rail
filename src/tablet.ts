@@ -32,6 +32,13 @@ export function deskTabs(apps: DesktopApp[], s: DeskSections): DeskTab[] {
   ];
   return t.filter((x) => x.id === "todo" || x.count > 0);
 }
+/** Pestaña «Elegir apps»: primero lo que está fuera, junto a su motivo; luego lo que se ve. */
+export const CHOOSE = "elegir";
+export function chooseBlocks(apps: DesktopApp[]): Array<{ title: string; apps: DesktopApp[] }> {
+  const by = new Map<string, DesktopApp[]>();
+  for (const a of apps) if (a.hidden) by.set(a.why ?? "Otras", [...(by.get(a.why ?? "Otras") ?? []), a]);
+  return [...[...by.entries()].map(([why, list]) => ({ title: `Fuera de la mesa: ${why.charAt(0).toLowerCase()}${why.slice(1)}`, apps: list })), { title: "En la mesa", apps: apps.filter((a) => !a.hidden) }].filter((b) => b.apps.length > 0);
+}
 /** Lo que se ve en una pestaña, por bloques con título. */
 export function deskBlocks(tab: string, apps: DesktopApp[], s: DeskSections): Array<{ title: string; apps: DesktopApp[] }> {
   if (tab === "favoritas") return [{ title: "Favoritas", apps: s.favs }];

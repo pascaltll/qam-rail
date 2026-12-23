@@ -4,13 +4,14 @@ import { useEffect, useRef, useState, type FC } from "react";
 import {
   closeDesktopApp, desktopOpts, killDesktopApp, loadRunning, SCALES, scaleLabel, type DeskOpts, menuOptions, minimizeDesktopApp, openDesktopApp, runningCached,
 } from "./qamDesktop";
+import { openFromPanel } from "./deskLaunch";
 import { takeFocus } from "./nav";
 import { appsControl } from "./qamApps";
 import { AppGlyph, COLORS, ICONS2, Row, Segments, ToggleRow, cardStyle } from "./ui";
 import { SectionLabel, StatusDot, Tile } from "./uiKit";
 
 /** `qam`: app de QAM (MiniTube…) con las órdenes de su lanzador; sin él, app de escritorio. */
-export const DeskMenu: FC<{ app: { key: string; name: string; qam?: { id: string; controls: string[]; running?: boolean } }; notify: (t: string) => void; onClose: () => void; after?: () => void; onOptions?: (id: string) => void; pinned?: boolean; onPin?: () => void }> = ({ app, notify, onClose, after, onOptions, pinned, onPin }) => {
+export const DeskMenu: FC<{ app: { key: string; name: string; warn?: string | null; qam?: { id: string; controls: string[]; running?: boolean } }; notify: (t: string) => void; onClose: () => void; after?: () => void; onOptions?: (id: string) => void; pinned?: boolean; onPin?: () => void }> = ({ app, notify, onClose, after, onOptions, pinned, onPin }) => {
   const [running, setRunning] = useState<boolean>(() => (app.qam ? (app.qam.running ?? true) : false) || runningCached().includes(app.key));
   const [busy, setBusy] = useState(false);
   const box = useRef<HTMLDivElement | null>(null);
@@ -34,13 +35,15 @@ export const DeskMenu: FC<{ app: { key: string; name: string; qam?: { id: string
         const r = await appsControl(app.qam.id, act);
         msg = r.ok ? `${app.name}: ${act === "show" ? "mostrada" : act === "minimize" ? "minimizada" : act === "close" ? "cerrada" : "cierre forzado"}` : `No se pudo: ${r.error ?? "?"}`;
         if (r.ok && act === "show") after?.();
-      } else if (id === "open" || id === "show") { const r = await openDesktopApp(app.key, app.name); msg = r.ok ? `Abriendo ${app.name}` : `No se pudo abrir: ${r.error ?? "?"}`; if (r.ok) after?.(); }
+      }
+      else if (id === "open") { if (await openFromPanel(app, notify, after)) msg = `Abriendo ${app.name}`; }
+      else if (id === "show") { const r = await openDesktopApp(app.key, app.name); msg = r.ok ? `Abriendo ${app.name}` : `No se pudo abrir: ${r.error ?? "?"}`; if (r.ok) after?.(); }
       else if (id === "minimize") { const r = await minimizeDesktopApp(app.key, app.name); msg = r.ok ? `${app.name} minimizada` : `No se pudo minimizar: ${r.error ?? "?"}`; }
-      else if (id === "close") { const r = await closeDesktopApp(app.key, app.name); msg = r.ok ? `${app.name} cerrada` : `No se pudo cerrar: ${r.error ?? "?"}`; }
+      else if (id === "close") { const r = await closeDesktopApp(app.key, app.name); msg = r.ok ? `${app.name} cerrada` : r.state ? `${app.name} sigue abierta: quizá pregunta si guardar. Ábrela o fuerza el cierre` : `No se pudo cerrar: ${r.error ?? "?"}`; }
       else if (id === "kill") { const r = await killDesktopApp(app.key, app.name); msg = r.ok ? `${app.name}: cierre forzado` : `No se pudo forzar: ${r.error ?? "?"}`; }
     } catch (e) { msg = `Error: ${String(e).slice(0, 80)}`; }
     setBusy(false);
-    notify(msg);
+    if (msg) notify(msg);
     void loadRunning(true);
     onClose();
   };

@@ -38,7 +38,7 @@ import { BigKeyboardPage } from "./BigKeyboardPage";
 import { SwitcherPage } from "./SwitcherPage";
 import { HomeSwitch } from "./Selector";
 import { startLook } from "./look";
-import { SWITCHER_ROUTE, installSwitcherHook, toggleSwitcher } from "./switcher";
+import { SWITCHER_ROUTE, installSwitcherHook, openSwitcher, toggleSwitcher } from "./switcher";
 import { BIG_KEYBOARD_ROUTE, closeBigKeyboard, installKbHook, openBigKeyboard, toggleBigKeyboard } from "./bigKeyboard";
 import { Navigation, staticClasses } from "@decky/ui";
 import { useEffect, useState } from "react";
@@ -74,7 +74,7 @@ export default definePlugin(() => {
   let routeOn = false;
   const onKbCombo = (tapY?: number): void => { toggleBigKeyboard(Date.now(), tapY); };   // Steam + Y o toque en un texto (con su altura)
   let kbListening = false;
-  const onSwitcher = (): void => { toggleSwitcher(); };   // gesto de borde «ver apps» (lo avisa el backend)
+  const onSwitcher = (what?: string): void => { if (what === "cerrar") openSwitcher({ kind: "cerrar" }); else toggleSwitcher(); };   // gesto de borde «ver apps» (lo avisa el backend)
   let swListening = false;
   let swRoute = false;
   let homePatch: unknown = null;

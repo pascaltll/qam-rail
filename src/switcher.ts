@@ -8,6 +8,11 @@ export const SWITCHER_ROUTE = "/qam-rail/cambiador";
 const REASON = "cambiador";
 const OVERLAY_FALLBACK_MS = 2000;
 
+/** Un encargo en lugar de la mesa: tapar mientras se abre una app, o preguntar si se cierra la de delante. */
+export type SwitcherJob = { kind: "abrir"; key: string; name: string; icon: string | null; warn: string | null; run?: Promise<{ ok: boolean; already?: boolean; error?: string }> } | { kind: "cerrar" };
+let job: SwitcherJob | null = null;
+export const switcherJob = (): SwitcherJob | null => job;
+
 let shown = false;
 let overlayUp = false;
 let lastToggle = 0;
@@ -29,9 +34,10 @@ export function switcherPageReady(): Promise<unknown> {
   return Promise.resolve(desktopOverlay(true, REASON)).catch(() => undefined);
 }
 
-export function openSwitcher(): boolean {
-  if (shown) return true;
+export function openSwitcher(what: SwitcherJob | null = null): boolean {
+  if (shown) return what === null;
   try {
+    job = what;
     overlayUp = false;
     Navigation.Navigate(SWITCHER_ROUTE);
     shown = true;

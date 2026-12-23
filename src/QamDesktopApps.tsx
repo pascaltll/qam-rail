@@ -3,9 +3,10 @@
 import { Focusable } from "@decky/ui";
 import { useEffect, useMemo, useState, type FC, type ReactNode } from "react";
 
+import { openFromPanel } from "./deskLaunch";
 import { buildSections, pushRecent } from "./deskOrg";
 import {
-  desktopRunning, desktopScan, filterApps, isRunning, isPinned, loadPins, noteFor, openDesktopApp, setPinned, sourceLabel,
+  desktopRunning, desktopScan, filterApps, isRunning, isPinned, loadPins, noteFor, setPinned, sourceLabel,
   SCALES, desktopLook, padEdges, padTouch, scaleLabel, type DeskLook, type DesktopApp, type Pin,
 } from "./qamDesktop";
 import { DeskMenu } from "./QamDeskMenu";
@@ -42,7 +43,10 @@ export const QamDesktopApps: FC<{ notify: (t: string) => void; after?: () => voi
   };
   useEffect(() => { load(false); refreshRunning(); return tickEvery(refreshRunning, 6000, { name: "desktop-running" }); }, []);
 
-  const shown = useMemo(() => filterApps((apps ?? []).filter((a) => src === "all" || a.source === src), ""), [apps, src]);
+  // Con el modo tableta la lista vive en la mesa: aquí quedan solo las abiertas. Lo escondido (del escritorio, del sistema) se elige en la mesa.
+  const [tablet, setTabletState] = useState(tabletOn);
+  const inMesa = useMemo(() => (apps ?? []).filter((a) => !a.hidden), [apps]);
+  const shown = useMemo(() => filterApps(tablet ? (apps ?? []).filter((a) => running.includes(a.key)) : inMesa.filter((a) => src === "all" || a.source === src), ""), [apps, inMesa, src, tablet, running]);
 
   const act = async (a: DesktopApp, fn: () => Promise<string | void>) => {
     if (busy) return;
@@ -53,10 +57,8 @@ export const QamDesktopApps: FC<{ notify: (t: string) => void; after?: () => voi
     window.setTimeout(refreshRunning, 1200);
   };
   const open = (a: DesktopApp) => act(a, async () => {
-    const r = await openDesktopApp(a.key, a.name);
-    if (!r.ok) return `No se pudo abrir ${a.name}: ${r.error ?? "?"}`;
+    if (!(await openFromPanel({ ...a, icon: iconOf(a.key) }, notify, after))) return undefined;
     const nr = pushRecent(recent, a.key); setRecent(nr); lsSet("qr.deskRecent", nr);
-    after?.();
     return `Abriendo ${a.name}`;
   });
   const toggle = (a: DesktopApp) => act(a, async () => {
@@ -65,7 +67,7 @@ export const QamDesktopApps: FC<{ notify: (t: string) => void; after?: () => voi
     return r.ok ? (on ? `${a.name} agregada a QAM (Apps)` : `${a.name} quitada de QAM`) : `No se pudo: ${r.error}`;
   });
 
-  const counts = useMemo(() => { const c: Record<string, number> = { all: apps?.length ?? 0 }; for (const a of apps ?? []) c[a.source] = (c[a.source] ?? 0) + 1; return c; }, [apps]);
+  const counts = useMemo(() => { const c: Record<string, number> = { all: inMesa.length }; for (const a of inMesa) c[a.source] = (c[a.source] ?? 0) + 1; return c; }, [inMesa]);
   const opts = (["all", "flatpak", "appimage", "system"] as Src[]).filter((k) => k === "all" || counts[k]).map((k) => ({ value: k, label: `${k === "all" ? "Todas" : sourceLabel(k)} ${counts[k] ?? 0}` }));
 
   const rowOf = (a: DesktopApp, showGroup = false) => (
@@ -88,12 +90,12 @@ export const QamDesktopApps: FC<{ notify: (t: string) => void; after?: () => voi
 
   return (
     <Keep id="qam-desktop-apps" loading={apps === null}>
-      <Card title="Apps del equipo" help="steam" right={<span style={small}>{apps?.length ? `${apps.length}` : ""}</span>}>
-        {opts.length > 2 && <Segments opts={opts} value={src} onPick={(v: Src) => setSrc(v)} perRow={opts.length === 4 ? 4 : 3} />}
+      <Card title="Apps del equipo" help="steam" right={<span style={small}>{inMesa.length || ""}</span>}>
+        {!tablet && opts.length > 2 && <Segments opts={opts} value={src} onPick={(v: Src) => setSrc(v)} perRow={opts.length === 4 ? 4 : 3} />}
         {err && <div style={small}>{err}</div>}
         {apps !== null && !apps.length && !err && <div style={small}>No se encontraron apps de escritorio.</div>}
-        {apps !== null && !!apps.length && <div style={{ ...small, fontSize: 11 }}>A abre · X (o mantener pulsado) opciones: cerrar, agregar a QAM, tamaño…</div>}
-        <TabletSwitch notify={notify} after={after} />
+        {!tablet && !!inMesa.length && <div style={{ ...small, fontSize: 11 }}>A abre · X (o mantener pulsado) opciones: cerrar, agregar a QAM, tamaño…</div>}
+        <TabletSwitch notify={notify} after={after} onChange={setTabletState} />
         {top("Abiertas", sections.open)}
         {top("Favoritas", sections.favs)}
         {top("Recientes", sections.recent)}
@@ -114,7 +116,7 @@ export const QamDesktopApps: FC<{ notify: (t: string) => void; after?: () => voi
 };
 
 /** Modo tableta: la mesa de apps en lugar de las tarjetas, y táctil completo con los gestos de TABLET_TABLE. Al apagarlo vuelve el táctil que había. */
-const TabletSwitch: FC<{ notify: (t: string) => void; after?: () => void }> = ({ notify, after }) => {
+const TabletSwitch: FC<{ notify: (t: string) => void; after?: () => void; onChange: (on: boolean) => void }> = ({ notify, after, onChange }) => {
   const [on, setOn] = useState(tabletOn);
   const [busy, setBusy] = useState(false);
   const [look, setLook] = useState<DeskLook | null>(null);
@@ -135,7 +137,7 @@ const TabletSwitch: FC<{ notify: (t: string) => void; after?: () => void }> = ({
       }
       const l = await desktopLook(null, null, null, !on);
       if (l?.ok) setLook(l);
-      setOn(!on);
+      setOn(!on); onChange(!on);
       notify(on ? "Modo tableta: no" : "Modo tableta: desliza desde abajo para ver la mesa");
     } catch (e) { notify(`Error: ${String(e).slice(0, 80)}`); }
     setBusy(false);

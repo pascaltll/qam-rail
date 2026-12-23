@@ -9,7 +9,8 @@ import { tuneNote } from "./note";
 import { switcherNoteCss } from "./switcherNote";
 import { useOverlayPage } from "./overlayPage";
 import { backToSteam, desktopFront, loadRunning, openDesktopApp, qamEvent, runningAppsCached } from "./qamDesktop";
-import { closeSwitcherNow, isSwitcherOpen, setSwitcherExit, switcherPageReady, switcherRouteGone } from "./switcher";
+import { DeskJob } from "./DeskJob";
+import { switcherJob, closeSwitcherNow, isSwitcherOpen, setSwitcherExit, switcherPageReady, switcherRouteGone } from "./switcher";
 import { buildCards, initialFocus, type SwitcherCard } from "./switcherModel";
 import { tabletOn } from "./tablet";
 import { TabletDesk } from "./TabletDesk";
@@ -39,7 +40,8 @@ const Card: FC<{ card: SwitcherCard; autoFocus: boolean; onPick: (c: SwitcherCar
 export const SwitcherPage: FC = () => {
   const stale = useRef(!isSwitcherOpen()).current;
   const tablet = useRef(tabletOn()).current;   // se decide al abrir
-  const { hooked, pre } = useOverlayPage(stale, switcherPageReady, undefined, tablet);
+  const job = useRef(switcherJob()).current;
+  const { hooked, pre } = useOverlayPage(stale, switcherPageReady, undefined, tablet || !!job);
   const [closing, setClosing] = useState(false);
   const [cards, setCards] = useState<SwitcherCard[]>(() => buildCards(runningAppsCached(), null));
   const [front, setFront] = useState<string | null>(null);
@@ -72,11 +74,11 @@ export const SwitcherPage: FC = () => {
 
   if (stale) return <div />;
   const shownIn = !pre && !closing;
-  if (tablet) {
+  if (tablet || job) {
     return (
       <div ref={hooked} style={{ position: "fixed", inset: 0, background: "transparent" }}>
         <Focusable onCancel={(e: CustomEvent) => { e.stopPropagation(); close(); }} onCancelActionDescription="Cerrar" flow-children="row" style={{ position: "absolute", inset: 0 }}>
-          <TabletDesk shown={shownIn} front={front} close={close} />
+          {job ? <DeskJob job={job} shown={shownIn} close={close} /> : <TabletDesk shown={shownIn} front={front} close={close} />}
         </Focusable>
       </div>
     );
