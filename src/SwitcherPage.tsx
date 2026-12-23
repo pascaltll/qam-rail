@@ -7,8 +7,7 @@ import { fxStyle } from "./fx";
 import { noteSkin, uiPrefs } from "./appearance";
 import { tuneNote } from "./note";
 import { switcherNoteCss } from "./switcherNote";
-import { createFooterHider } from "./kbFooter";
-import { createShield, effectiveOpacity, waitSettled } from "./kbShield";
+import { useOverlayPage } from "./overlayPage";
 import { backToSteam, desktopFront, loadRunning, openDesktopApp, qamEvent, runningAppsCached } from "./qamDesktop";
 import { closeSwitcherNow, isSwitcherOpen, setSwitcherExit, switcherPageReady, switcherRouteGone } from "./switcher";
 import { buildCards, initialFocus, type SwitcherCard } from "./switcherModel";
@@ -37,37 +36,11 @@ const Card: FC<{ card: SwitcherCard; autoFocus: boolean; onPick: (c: SwitcherCar
 
 export const SwitcherPage: FC = () => {
   const stale = useRef(!isSwitcherOpen()).current;
-  const saved = useRef<Array<[HTMLElement, string]>>([]);
-  const rootEl = useRef<HTMLDivElement | null>(null);
-  const doc = useRef<Document | null>(null);
-  const hooked = useCallback((el: HTMLDivElement | null) => {
-    if (el) { for (let p: HTMLElement | null = el; p; p = p.parentElement) { saved.current.push([p, p.style.background]); p.style.background = "transparent"; } }
-    else { for (const [p, bg] of saved.current) p.style.background = bg; saved.current = []; }
-    rootEl.current = el; doc.current = el?.ownerDocument ?? doc.current;
-  }, []);
-  const [pre, setPre] = useState(true);
+  const { hooked, pre } = useOverlayPage(stale, switcherPageReady);
   const [closing, setClosing] = useState(false);
   const [cards, setCards] = useState<SwitcherCard[]>(() => buildCards(runningAppsCached(), null));
   const lite = fxStyle() === "no";
   const closer = useRef(createCloser(closeSwitcherNow, lite ? 0 : OUT_MS, () => setClosing(true))).current;
-
-  // mismo orden que el teclado: escudo → esperar al fundido de Steam → overlay → entra el contenido
-  useEffect(() => {
-    if (stale) return undefined;
-    const el = rootEl.current;
-    const d = doc.current;
-    if (!el || !d) return undefined;
-    const shield = createShield(el);
-    const hider = createFooterHider(d);
-    const run = () => { shield.apply(); hider.tick(); };
-    run();
-    const iv = window.setInterval(run, 300);
-    let gone = false;
-    let t: number | undefined;
-    const w = waitSettled(() => effectiveOpacity(el));
-    void w.done.then(() => (gone ? undefined : switcherPageReady())).then(() => { if (!gone) t = window.setTimeout(() => { if (!gone) setPre(false); }, 60); });
-    return () => { gone = true; w.cancel(); window.clearInterval(iv); if (t) window.clearTimeout(t); shield.restore(); hider.restore(); };
-  }, [stale]);
 
   useEffect(() => {
     if (stale) return undefined;

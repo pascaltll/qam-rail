@@ -17,8 +17,9 @@ export function pushRecent(list: string[], key: string, max = RECENT_MAX + 3): s
   return [key, ...list.filter((k) => k !== key)].slice(0, max);
 }
 
-const nm = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
-const byName = (a: DesktopApp, b: DesktopApp) => nm(a.name).localeCompare(nm(b.name));
+/** Para comparar nombres: sin acentos ni mayúsculas. */
+export const norm = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
+const byName = (a: DesktopApp, b: DesktopApp) => norm(a.name).localeCompare(norm(b.name));
 const GROUP_ORDER = ["Navegadores", "Multimedia", "Juegos y emuladores", "Herramientas", "Oficina", "Desarrollo"];
 const rank = (g: string): number => (g === "Otras" ? 999 : GROUP_ORDER.includes(g) ? GROUP_ORDER.indexOf(g) : 100);
 

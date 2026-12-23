@@ -3,9 +3,13 @@ vi.mock("@decky/api", () => ({ callable: () => async () => ({ ok: true }) }));
 
 import { HELP } from "../src/help";
 import { checkMessage } from "../src/qamApps";
-import { showOpenStrip, menuOptions, isRunning, filterApps, groupApps, splitRunning, isPinned, noteFor, sourceLabel, type DesktopApp } from "../src/qamDesktop";
+import { buildSections } from "../src/deskOrg";
+import { showOpenStrip, menuOptions, isRunning, filterApps, isPinned, noteFor, sourceLabel, type DesktopApp } from "../src/qamDesktop";
 
 const app = (name: string, source: DesktopApp["source"] = "flatpak", group = "Internet"): DesktopApp => ({ key: `${source}:${name}`, name, source, exec: [name], icon: null, group, desktop: null });
+
+// Los grupos los hace buildSections (una sola lista de órdenes; antes había otra igual en qamDesktop).
+const groupApps = (l: DesktopApp[]) => buildSections(l, [], [], [], {}).groups;
 
 describe("0.54 · apps de escritorio", () => {
   it("filtra sin acentos ni mayúsculas y ordena", () => {
@@ -22,9 +26,9 @@ describe("0.54 · apps de escritorio", () => {
   it("ordena los grupos: navegadores primero y separa las abiertas", () => {
     const g = groupApps([app("a", "flatpak", "Otras"), app("b", "flatpak", "Herramientas"), app("c", "flatpak", "Navegadores"), app("d", "flatpak", "Multimedia")]);
     expect(g.map((x) => x.group)).toEqual(["Navegadores", "Multimedia", "Herramientas", "Otras"]);
-    const r = splitRunning([app("a", "flatpak", ""), app("b", "flatpak", "")], ["flatpak:b"]);
+    const r = buildSections([app("a", "flatpak", ""), app("b", "flatpak", "")], ["flatpak:b"], [], [], {});
     expect(r.open.map((x) => x.key)).toEqual(["flatpak:b"]);
-    expect(r.rest.map((x) => x.key)).toEqual(["flatpak:a"]);
+    expect(r.groups.flatMap((x) => x.apps).map((x) => x.key)).toEqual(["flatpak:a"]);
   });
   it("la franja de apps abiertas solo aparece con apps abiertas", () => {
     expect(showOpenStrip([])).toBe(false);

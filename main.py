@@ -35,9 +35,11 @@ try:
 except ImportError:
     qam_gear = None
 try:
+    import qam_appstate
+    import qam_edge
     import qam_pad
 except ImportError:
-    qam_pad = None
+    qam_appstate = qam_edge = qam_pad = None
 try:
     import qam_cursor
     import qam_cursor_theme
@@ -779,7 +781,7 @@ class Plugin:
             front = next((k for k in keys if qam_desktop.app_gameid(k) == gid), None)
             mru = getattr(self, "_app_mru", [])
             order = [k for k in mru if k in keys] + [k for k in keys if k not in mru]
-            target = next((k for k in order if k != front), None)
+            target = qam_appstate.previous_app(order, front)
             self._tl("edge.cambiar", de=str(front)[:30], a=str(target)[:30], apps=len(keys))
             if target:
                 await self.desktop_run(target)
@@ -791,6 +793,20 @@ class Plugin:
         finally:
             self._edge_busy = False
 
+    async def _edge_back(self) -> None:
+        """Gesto «atrás»: la misma tecla que el botón B del mando en las apps (Alt+Izquierda)."""
+        try:
+            x = await self._kx()
+            wid = self._front_wid(x)
+            if not wid:
+                return
+            if not x.focus_within(wid):
+                x.focus(wid)
+            x.key(qam_pad.KEYS["B"])
+            x.flush()
+        except Exception as e:  # noqa: BLE001
+            self._pad_log(f"gesto de borde: no se pudo ir atrás ({e!r})")
+
     async def pad_edges(self, on=None, table=None, look=None) -> dict:
         """Gestos de borde del táctil (apagados por defecto): «on» y «table» {borde: acción}. Devuelve el estado guardado."""
         cfg = dict(self._touch_file())
@@ -798,7 +814,8 @@ class Plugin:
         if on is not None:
             ed["on"] = bool(on)
         if isinstance(table, dict):
-            ed["table"] = {k: v for k, v in table.items() if k in ("top", "bottom", "left", "right") and v in ("none", "qam", "keyboard", "switcher", "recents", "back", "home", "notifications")}
+            # La interfaz manda solo el borde que cambia: se suma a los demás (antes los borraba y volvían a lo de fábrica).
+            ed["table"] = {**(ed.get("table") or {}), **{k: v for k, v in table.items() if k in qam_edge.EDGES and v in qam_edge.ACTIONS}}
         if isinstance(look, list):   # [color de la gota, color al confirmar]; lista vacía = el de siempre
             ok = len(look) == 2 and all(isinstance(c, list) and len(c) == 3 and all(isinstance(v, int) and 0 <= v <= 255 for v in c) for c in look)
             ed.pop("look", None)
@@ -811,8 +828,7 @@ class Plugin:
             self._touch_cache = None
         except OSError:
             pass
-        table = {"top": "qam", "bottom": "recents", "left": "switcher", "right": "switcher"}   # = qam_edge.DEFAULT_TABLE
-        table.update(ed.get("table") or {})
+        table = {**qam_edge.DEFAULT_TABLE, **(ed.get("table") or {})}
         return {"on": bool(ed.get("on", True)), "table": table}
 
     async def _pad_env(self) -> tuple:
@@ -1447,47 +1463,35 @@ class Plugin:
         except (OSError, asyncio.TimeoutError):
             return 1, ""
 
-    def _icon_data(self, a: dict) -> str | None:
-        """Icono de una app de escritorio como data URL (con caché: se pide cada pocos segundos)."""
-        import base64
-        cache = self.__dict__.setdefault("_icon_cache", {})
-        k = a.get("key")
-        if k in cache:
-            return cache[k]
-        icon = None
-        p = qam_desktop.icon_path(a.get("icon"), _home()) if qam_desktop else None
-        if p and os.path.getsize(p) < 1_500_000:
-            try:
-                with open(p, "rb") as fh:
-                    low = p.lower()
-                    kind = "svg+xml" if low.endswith(".svg") else "jpeg" if low.endswith((".jpg", ".jpeg")) else "png"
-                    icon = f"data:image/{kind};base64," + base64.b64encode(fh.read()).decode()
-            except OSError:
-                icon = None
-        cache[k] = icon
-        return icon
-
     ICON_LIST_MAX = 200_000  # bytes: en listas, un icono mayor se queda con su letra
 
-    def _icon_small(self, a: dict) -> str | None:
-        """Icono pequeño (≤200 KB) de una app para las listas del menú de apps. Caché propia: se lee una vez por app y sesión."""
+    def _icon_read(self, a: dict, cache: str, sizes: tuple, limit: int) -> str | None:
+        """Icono de una app como data URL, leído una vez por app y sesión (`cache`: nombre de la caché)."""
         import base64
-        cache = self.__dict__.setdefault("_icon_small_cache", {})
+        seen = self.__dict__.setdefault(cache, {})
         k = a.get("key")
-        if k in cache:
-            return cache[k]
+        if k in seen:
+            return seen[k]
         icon = None
-        p = qam_desktop.icon_path(a.get("icon"), _home(), sizes=qam_desktop.ICON_SIZES_SMALL) if qam_desktop else None
+        p = qam_desktop.icon_path(a.get("icon"), _home(), sizes=sizes) if qam_desktop else None
         try:
-            if p and os.path.getsize(p) <= self.ICON_LIST_MAX:
+            if p and os.path.getsize(p) <= limit:
+                low = p.lower()
+                kind = "svg+xml" if low.endswith(".svg") else "jpeg" if low.endswith((".jpg", ".jpeg")) else "png"
                 with open(p, "rb") as fh:
-                    low = p.lower()
-                    kind = "svg+xml" if low.endswith(".svg") else "jpeg" if low.endswith((".jpg", ".jpeg")) else "png"
                     icon = f"data:image/{kind};base64," + base64.b64encode(fh.read()).decode()
         except OSError:
             icon = None
-        cache[k] = icon
+        seen[k] = icon
         return icon
+
+    def _icon_data(self, a: dict) -> str | None:
+        """Icono grande (tarjetas)."""
+        return self._icon_read(a, "_icon_cache", qam_desktop.ICON_SIZES if qam_desktop else (), 1_500_000)
+
+    def _icon_small(self, a: dict) -> str | None:
+        """Icono pequeño para las listas del menú de apps."""
+        return self._icon_read(a, "_icon_small_cache", qam_desktop.ICON_SIZES_SMALL if qam_desktop else (), self.ICON_LIST_MAX)
 
     async def desktop_icons(self, keys: list) -> dict:
         """Iconos pequeños (data URL o null) de las apps pedidas, máx. 24 por llamada. Lo pide el menú de apps solo para las filas que muestra."""
@@ -2074,9 +2078,13 @@ class Plugin:
         if ev == "qam.combo":
             self._ui()["combo_at"] = time.time()
         self._tl(ev, **data)
-        if ev == "edge.action":   # gesto de borde del táctil: la acción la ejecuta la interfaz (qam, teclado); el resto aún no está conectado
+        if ev == "edge.action":   # gesto de borde del táctil: qam, teclado y cambiador los abre la interfaz; el resto se hace aquí
             if data.get("action") == "switcher":
                 asyncio.ensure_future(self._edge_switch())
+            elif data.get("action") == "home":
+                asyncio.ensure_future(self.desktop_home())
+            elif data.get("action") == "back":
+                asyncio.ensure_future(self._edge_back())
             what = {"qam": ("qam_trans", "qam_open"), "keyboard": ("qam_kb",), "recents": ("qam_switcher",)}.get(data.get("action"))
             if what:
                 try:
@@ -2446,7 +2454,7 @@ class Plugin:
             self._tl("app.abrir_fallo", app=str(key)[:30], error=str(pl.get("error"))[:50])
             return pl
         self._tl("app.abrir", app=str(key)[:30])
-        self._app_mru = [str(key)] + [k for k in getattr(self, "_app_mru", []) if k != str(key)][:8]
+        self._app_mru = qam_appstate.mru_touch(getattr(self, "_app_mru", []), str(key))[:9]
         await self._vigilante_start(str(key))
         log = _path("desktop-run.log")
         try:

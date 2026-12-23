@@ -5,15 +5,13 @@ export type EdgeTable = Record<Edge, EdgeAction>;
 export interface EdgeState { on: boolean; table: EdgeTable }
 
 export const EDGES: readonly Edge[] = ["top", "bottom", "left", "right"];
-/** Acciones que de verdad ejecuta la interfaz hoy; el resto el backend solo las anota, así que no se ofrecen al ciclar. */
-export const EDGE_CYCLE: readonly EdgeAction[] = ["none", "qam", "keyboard", "switcher", "recents"];
+/** Acciones con función; «avisos» el backend solo la anota, así que no se ofrece al ciclar. */
+export const EDGE_CYCLE: readonly EdgeAction[] = ["none", "qam", "keyboard", "switcher", "recents", "back", "home"];
 const EDGE_NAME: Record<Edge, string> = { top: "Arriba", bottom: "Abajo", left: "Izquierda", right: "Derecha" };
-const ACTION_NAME: Record<EdgeAction, string> = { none: "nada", qam: "QAM", keyboard: "teclado", switcher: "app anterior", recents: "ver apps", back: "atrás", home: "inicio", notifications: "avisos" };
+const ACTION_NAME: Record<EdgeAction, string> = { none: "nada", qam: "QAM", keyboard: "teclado", switcher: "app anterior", recents: "ver apps", back: "atrás", home: "volver a Steam", notifications: "avisos" };
 
-export const edgeName = (e: Edge): string => EDGE_NAME[e];
-export const actionName = (a: EdgeAction): string => ACTION_NAME[a] ?? "nada";
 export const isConnected = (a: EdgeAction): boolean => EDGE_CYCLE.includes(a);
-/** Siguiente acción al pulsar el botón de un borde; una acción aún sin función (p. ej. «cambiar app») pasa a «nada». */
+/** Siguiente acción al pulsar el botón de un borde; una acción aún sin función (p. ej. «avisos») pasa a «nada». */
 export const nextAction = (a: EdgeAction): EdgeAction => {
   const i = EDGE_CYCLE.indexOf(a);
   return i < 0 ? "none" : EDGE_CYCLE[(i + 1) % EDGE_CYCLE.length];

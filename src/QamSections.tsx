@@ -26,6 +26,7 @@ import { PAUSED, PLAYING, appArt, albumArt, albumById, orderedArt, rememberArt, 
 import { barSkin, currentPalette, dockSurface } from "./appearance";
 import { AudioControls } from "./QamAudio";
 import { OVERLAY_LEVELS, perfStore, readExtras, readPerf, setExtra, step, type PerfView } from "./steamPerf";
+import { useLongPress } from "./longPress";
 import { useTap } from "./tap";
 import { DeskMenu } from "./QamDeskMenu";
 import { display } from "./display";
@@ -813,17 +814,11 @@ export function useApps(pinned: number[]) {
   return apps;
 }
 
-const LONG_PRESS_MS = 650;
 const AppIcon: FC<{ name: string; capsule?: string | null; icon?: ReactNode; bg?: string; onTap: () => void; onMenu?: () => void; size?: number; running?: boolean; fit?: boolean }> = ({ name, capsule, icon, bg, onTap, onMenu, size = 54, running, fit }) => {
-  const long = useRef(false);
-  const timer = useRef<number | null>(null);
-  const tap = useTap(() => { if (long.current) { long.current = false; return; } onTap(); });
+  const { tap, menu } = useLongPress(onTap, onMenu);
   const [f, setF] = useState(false);
-  const stop = () => { if (timer.current !== null) { window.clearTimeout(timer.current); timer.current = null; } };
-  const start = () => { if (!onMenu) return; long.current = false; stop(); timer.current = window.setTimeout(() => { long.current = true; timer.current = null; onMenu(); }, LONG_PRESS_MS); };
-  const menuProps = onMenu ? { onSecondaryButton: onMenu, onSecondaryActionDescription: "Opciones", onPointerDown: start, onPointerUp: stop, onPointerLeave: stop, onPointerCancel: stop } : {};
   return (
-    <Focusable data-qr="item" noFocusRing onActivate={tap} onClick={tap} onGamepadFocus={() => setF(true)} onGamepadBlur={() => setF(false)} {...(menuProps as object)}
+    <Focusable data-qr="item" noFocusRing onActivate={tap} onClick={tap} onGamepadFocus={() => setF(true)} onGamepadBlur={() => setF(false)} {...menu}
       style={{ width: fit ? undefined : 84, flex: fit ? "1 1 84px" : undefined, minWidth: fit ? 0 : undefined, maxWidth: fit ? 108 : undefined, display: "flex", flexDirection: "column", alignItems: "center", gap: 5, padding: fit ? "4px 0" : 4, borderRadius: 18, boxSizing: "border-box", background: f ? COLORS.track : "transparent", ...focusRing(f) }}>
       <div style={{ position: "relative", width: size, height: size, borderRadius: 18, overflow: "hidden", background: bg ?? (capsule ? "rgba(255,255,255,0.1)" : colorFor(name)), display: "flex", alignItems: "center", justifyContent: "center", color: "#fff", fontSize: 22, fontWeight: 700,
         boxShadow: "0 2px 6px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.18)", backgroundImage: capsule ? undefined : "linear-gradient(160deg, rgba(255,255,255,0.18), rgba(0,0,0,0.12))" }}>

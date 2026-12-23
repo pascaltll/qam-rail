@@ -1,7 +1,7 @@
 // Apps › «Steam»: apps de escritorio del equipo (navegadores, Discord, emuladores…). «Abrir» las lanza; «En Steam» crea o quita su atajo.
 // Navegación con mando: dos filas por app (nombre + acciones), sin barras dentro de una fila de chips.
 import { Focusable } from "@decky/ui";
-import { useEffect, useMemo, useRef, useState, type FC, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type FC, type ReactNode } from "react";
 
 import { buildSections, pushRecent } from "./deskOrg";
 import {
@@ -10,7 +10,7 @@ import {
 } from "./qamDesktop";
 import { DeskMenu } from "./QamDeskMenu";
 import { Card, Label, small } from "./QamSections";
-import { useTap } from "./tap";
+import { useLongPress } from "./longPress";
 import { tickEvery } from "./ticker";
 import { useDeskIcons } from "./deskIcons";
 import { AppGlyph, COLORS, Chip, ICONS2, Keep, Row, Segments, focusRing } from "./ui";
@@ -109,20 +109,13 @@ export const QamDesktopApps: FC<{ notify: (t: string) => void; after?: () => voi
   );
 };
 
-const LONG_MS = 650;
-
 /** Una app = una sola parada del mando: A abre o muestra, X (o mantener pulsado) abre el menú con todo lo demás. */
 const DeskRow: FC<{ app: DesktopApp; icon?: string | null; showGroup?: boolean; running: boolean; pinned: boolean; busy: boolean; onTap: () => void; onMenu: () => void; children?: ReactNode }> = ({ app, icon, showGroup, running, pinned, busy, onTap, onMenu, children }) => {
-  const long = useRef(false);
-  const timer = useRef<number | null>(null);
-  const tap = useTap(() => { if (long.current) { long.current = false; return; } onTap(); });
+  const { tap, menu } = useLongPress(onTap, onMenu);
   const [f, setF] = useState(false);
-  const stop = () => { if (timer.current !== null) { window.clearTimeout(timer.current); timer.current = null; } };
-  const start = () => { long.current = false; stop(); timer.current = window.setTimeout(() => { long.current = true; timer.current = null; onMenu(); }, LONG_MS); };
   return (
     <>
-      <Focusable data-qr="item" noFocusRing onActivate={tap} onClick={tap} onGamepadFocus={() => setF(true)} onGamepadBlur={() => setF(false)}
-        onSecondaryButton={onMenu} onSecondaryActionDescription="Opciones" onPointerDown={start} onPointerUp={stop} onPointerLeave={stop} onPointerCancel={stop}
+      <Focusable data-qr="item" noFocusRing onActivate={tap} onClick={tap} onGamepadFocus={() => setF(true)} onGamepadBlur={() => setF(false)} {...menu}
         style={{ display: "flex", alignItems: "center", gap: 10, minHeight: 44, padding: "4px 6px", borderRadius: 12, background: f ? COLORS.track : "transparent", ...focusRing(f) }}>
         <AppGlyph name={app.name} src={icon} />
         <div style={{ flex: 1, minWidth: 0 }}>

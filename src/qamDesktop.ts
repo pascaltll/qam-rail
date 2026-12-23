@@ -3,6 +3,7 @@
 import { callable } from "@decky/api";
 
 import { crumb } from "./crumbs";
+import { norm } from "./deskOrg";
 import { desktopScan, type DesktopApp } from "./qamApps";
 
 export { desktopScan };
@@ -46,29 +47,12 @@ export const desktopPinSet = callable<[key: string, on: boolean], { ok: boolean;
 const SOURCE_NAME: Record<string, string> = { flatpak: "Flatpak", appimage: "AppImage", system: "Sistema" };
 export const sourceLabel = (s: string): string => SOURCE_NAME[s] ?? s;
 
-const norm = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
 
 /** Puro: filtra por nombre o grupo, sin acentos ni mayúsculas, y ordena por nombre. */
 export function filterApps(apps: DesktopApp[], q: string): DesktopApp[] {
   const n = norm(q);
   const out = n ? apps.filter((a) => norm(a.name).includes(n) || norm(a.group || "").includes(n)) : apps.slice();
   return out.sort((a, b) => norm(a.name).localeCompare(norm(b.name)));
-}
-
-/** Orden de los grupos: lo más usado en Game Mode primero (Navegadores…); los desconocidos por nombre; «Otras» al final. */
-const GROUP_ORDER = ["Navegadores", "Multimedia", "Juegos y emuladores", "Herramientas", "Oficina", "Desarrollo"];
-const groupRank = (g: string): number => (g === "Otras" ? 999 : GROUP_ORDER.includes(g) ? GROUP_ORDER.indexOf(g) : 100);
-
-/** Puro: agrupa por categoría del escritorio (orden fijo, «Otras» al final). */
-export function groupApps(apps: DesktopApp[]): Array<{ group: string; apps: DesktopApp[] }> {
-  const m = new Map<string, DesktopApp[]>();
-  for (const a of apps) { const g = a.group || "Otras"; m.set(g, [...(m.get(g) ?? []), a]); }
-  return [...m.entries()].map(([group, list]) => ({ group, apps: list })).sort((a, b) => groupRank(a.group) - groupRank(b.group) || a.group.localeCompare(b.group));
-}
-
-/** Puro: separa las abiertas (van arriba, en su propia sección) del resto. */
-export function splitRunning(apps: DesktopApp[], running: string[]): { open: DesktopApp[]; rest: DesktopApp[] } {
-  return { open: apps.filter((a) => running.includes(a.key)), rest: apps.filter((a) => !running.includes(a.key)) };
 }
 
 /** Puro: ¿está agregada al cajón de QAM? */
