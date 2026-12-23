@@ -1,5 +1,14 @@
 # Cambios
 
+## dev.262 (rama agente/tactil-tablet: sin publicar, sin instalar en la Ally)
+- **Modo tableta** (Apps › Modo tableta, apagado de fábrica): deslizar desde abajo abre «la mesa», una página para el dedo con pestañas a la izquierda (Todo, Favoritas, AppImage, grupos), las apps abiertas arriba (tocar = mostrar, tirar hacia arriba = cerrar) y una cuadrícula de apps. Pone el táctil completo y los gestos: izquierda atrás, derecha app anterior, arriba el panel. Al apagarlo vuelve el táctil que había.
+- **Scroll con el dedo más firme:** eje fijado, sin salto al arrancar, sin inercia si el dedo se para antes de soltar, y empezar a desplazar cerca de un borde ya no se pierde como gesto.
+- **Gestos nuevos** de borde: «atrás» y «volver a Steam» (antes solo se anotaban).
+- **Gear Lever:** abre también AppImages sin integrar, y sigue escuchando si el plugin se recarga con Gear Lever abierto.
+- **Arreglo:** cambiar el gesto de un borde borraba lo elegido en los demás.
+- Mantener pulsada una app ya no saca el menú si el dedo se mueve para desplazar la lista.
+- Limpieza interna: página de overlay, pulsación larga, grupos, iconos y uso reciente tienen una sola versión.
+
 ## dev.261 (sin publicar, sin instalar en la Ally)
 - **Abrir AppImages desde Gear Lever en Modo Juego.** Causa: Gear Lever los abre con `flatpak-spawn --host gtk-launch`, que corre en un entorno sin pantalla (`cannot open display` en `desktop-run.log`, 22-12); y aunque se abrieran, gamescope no enseña una ventana sin etiqueta. Ahora la copia de Gear Lever abierta desde el panel pasa el pedido al plugin (`py_modules/qam_gear.py`) y este abre la app como si se tocara en la lista. Si en 2 s nadie lo recoge, se abre con `DISPLAY` pero sin etiqueta. Comprobado dentro del Flatpak sin abrir ninguna app; que la ventana se vea, sin confirmar.
 - Los AppImages integrados por Gear Lever (`env DESKTOPINTEGRATION=1 …`) salen como «AppImage» y no como «Sistema». Su clave no cambia: favoritas y atajos siguen valiendo.

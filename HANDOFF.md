@@ -1,5 +1,10 @@
 # Traspaso de la conversación (25-nov-2026, dev.104)
 
+## 23-12-2026 · dev.262 (rama agente/tactil-tablet, sin instalar)
+- Informe con medidas y decisiones pendientes: `docs/informes/qam-tablet.md`. Cambios en `CHANGELOG.md`.
+- Modo tableta: `src/tablet.ts` (ajuste y lógica), `src/tabletCss.ts`, `src/TabletDesk.tsx`; lo monta `SwitcherPage` si está encendido. `src/overlayPage.ts` es ahora lo común del teclado grande y el cambiador: **probar los dos** al instalar.
+- **Todo lo táctil y la mesa están sin confirmar en la Ally.** El plan de prueba está en el informe.
+
 ## 23-12-2026 · dev.261 (sin instalar)
 - Gear Lever y navegación con mando: causas y cambios en `CHANGELOG.md`. Las pruebas `tests/navPanel.test.ts` y `navZonas.test.ts` recorren cada zona con las reglas de Steam.
 - **Por probar en la Ally (Gear Lever):** cerrar Gear Lever si estaba abierto, abrirlo desde el panel, abrir un AppImage integrado: debe verse, y `desktop-tag.log` decir «Gear Lever pide X.desktop: abierta». Repetir con uno recién integrado y con uno sin integrar (este último puede no verse: no pasa por el plugin).

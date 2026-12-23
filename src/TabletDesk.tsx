@@ -137,7 +137,7 @@ export const TabletDesk: FC<{ shown: boolean; front: string | null; close: () =>
       <style>{css}</style>
       <Focusable {...({ "data-side": "1" } as object)} flow-children="column">
         <Focusable {...({ "data-tabs": "1" } as object)} flow-children="column">
-          {tabs.map((t) => <Hit key={t.id} mark={t.id === tab ? { "data-tab": "1", "data-on": "1" } : { "data-tab": "1" }} onTap={() => pick(t.id)}><span>{t.label}</span><span>{t.count}</span></Hit>)}
+          {tabs.map((t) => <Hit key={t.id} autoFocus={t.id === "todo" && runningAppsCached().length === 0} mark={t.id === tab ? { "data-tab": "1", "data-on": "1" } : { "data-tab": "1" }} onTap={() => pick(t.id)}><span>{t.label}</span><span>{t.count}</span></Hit>)}
         </Focusable>
         <Focusable {...({ "data-dock": "1" } as object)} flow-children="grid">
           <Hit mark={{ "data-btn": "1" }} onTap={() => { void backToSteam().then(close, close); }}><Icon d={ICONS2.home} size={24} color="currentColor" />Steam</Hit>
