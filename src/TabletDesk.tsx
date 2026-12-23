@@ -16,6 +16,7 @@ import { AppGlyph, Icon, ICONS2 } from "./ui";
 
 const LS_RECENT = "qr.deskRecent";
 const NO_FOLDS = new Proxy({}, { has: () => true, get: () => false }) as Record<string, boolean>;   // aquí todos los grupos van desplegados
+const ROOM_FIRST = 21, ROOM_STEP = 8;
 const recents = (): string[] => { try { return JSON.parse(window.localStorage.getItem(LS_RECENT) ?? "[]") as string[]; } catch { return []; } };
 let lastApps: DesktopApp[] = [];   // la mesa sale con lo de la última vez y se pone al día sola
 
@@ -107,10 +108,11 @@ export const TabletDesk: FC<{ shown: boolean; front: string | null; close: () =>
   const sections = useMemo(() => buildSections(seen, [], pins.map((p) => p.key), recent, NO_FOLDS), [seen, pins, recent]);
   const tabs = useMemo(() => deskTabs(seen, sections), [seen, sections]);
   const choosing = tab === CHOOSE;
-  // Durante la entrada solo se montan las apps que se ven; las demás, cuando la animación ya acabó.
-  const [full, setFull] = useState(false);
-  useEffect(() => { if (!shown || full) return undefined; const t = window.setTimeout(() => startTransition(() => setFull(true)), 320); return () => window.clearTimeout(t); }, [shown, full]);
-  const blocks = useMemo(() => { const b = choosing ? chooseBlocks(frozen) : deskBlocks(tab, seen, sections); return full ? b : firstApps(b, 21); }, [tab, choosing, frozen, seen, sections, full]);
+  // Durante la entrada solo se montan las apps que se ven; las demás, después y de pocas en pocas: todas a la vez eran un parón de ~100 ms.
+  const [room, setRoom] = useState(ROOM_FIRST);
+  const more = room < apps.length;
+  useEffect(() => { if (!shown || !more) return undefined; const t = window.setTimeout(() => startTransition(() => setRoom((n) => n + ROOM_STEP)), room === ROOM_FIRST ? 320 : 50); return () => window.clearTimeout(t); }, [shown, more, room]);
+  const blocks = useMemo(() => { const b = choosing ? chooseBlocks(frozen) : deskBlocks(tab, seen, sections); return more ? firstApps(b, room) : b; }, [tab, choosing, frozen, seen, sections, more, room]);
   const now = useMemo(() => new Map(apps.map((a) => [a.key, a])), [apps]);
   const iconOf = useDeskIcons(useMemo(() => blocks.flatMap((b) => b.apps.map((a) => a.key)), [blocks]));
 
@@ -226,6 +228,7 @@ export const TabletDesk: FC<{ shown: boolean; front: string | null; close: () =>
             </Focusable>
           </div>
         ))}
+        {tab === "todo" && !more && <Hit mark={{ "data-opt": "1" }} onTap={() => pick(CHOOSE)}><span>Elegir qué apps salen aquí</span>{apps.length > seen.length && <span data-sub="1">{apps.length - seen.length} fuera de la mesa</span>}</Hit>}
         </div>
       </div>
       <div ref={sheet} data-sheet="1" onClick={() => { if (slow) drop(); }}>

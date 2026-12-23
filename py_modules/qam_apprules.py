@@ -11,7 +11,7 @@ SYSTEM_ID = re.compile(r"^(io\.github\.ublue_os\..*|.*bazzite-updater|bazzite-.*
 KDE_KEEP = re.compile(r"^org\.kde\.kdeconnect\.app$", re.I)   # la única del escritorio que se usa desde aquí
 # Piezas de Waydroid que no son apps: teclado, servicios y el reinicio del contenedor.
 ANDROID_PART = re.compile(r"(inputmethod|\.gms$|container-restart|packageinstaller)", re.I)
-SESSION_ID = re.compile(r"(opengamepad-?ui|gamescope|^steam|plasma(shell|-desktop)|^org\.kde\.kwin|cage|weston|labwc|^sway)", re.I)
+SESSION_ID = re.compile(r"(opengamepad-?ui|gamescope|^steam$|plasma(shell|-desktop)|^org\.kde\.kwin|cage|weston|labwc|^sway)", re.I)
 # Gestores de juegos (se manejan como una app corriente aunque su categoría sea «Game»).
 LAUNCHER = re.compile(r"(hydra|^net\.lutris\.lutris$|heroic|bottles|ludusavi|proton(up|plus|tricks)|pupgui|greenlight|minus_?games|emudeck|rom.?manager|itch|xodus)", re.I)
 
@@ -54,7 +54,7 @@ def classify(app: dict, d: dict | None, wayland_only=lambda key: False) -> dict:
             hide = "sistema"
     if "/homebrew/qam-apps/" in run:   # app de QAM: ya viene pensada para esta pantalla
         return {"hide": hide, "risk": None, "plain": True}
-    if ("Game" in cats or "Emulator" in cats) and not LAUNCHER.search(key):
+    if ("Game" in cats or "Emulator" in cats) and not LAUNCHER.search(key) and not LAUNCHER.search(str(app.get("name", ""))):
         return {"hide": hide, "risk": "juego", "plain": True}
     if src == "flatpak" and wayland_only(key):
         return {"hide": hide, "risk": "wayland", "plain": False}

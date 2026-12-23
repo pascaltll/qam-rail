@@ -17,6 +17,7 @@ assert k("btrfs-assistant")["hide"] == "sistema" and k("bbrew", run="/usr/bin/xd
 assert k("cosa", run="/usr/bin/xdg-terminal-exec cosa")["hide"] == "sistema"
 assert k("io.github.kolunmi.Bazaar", cats="GTK;Utility;") == {"hide": None, "risk": None, "plain": False}
 # con cuidado
+assert k("Steam ROM Manager", cats="Game;") == {"hide": None, "risk": None, "plain": False}
 assert k("opengamepadui")["hide"] == "sesion"
 assert k("waydroid.com.instagram.android", cats="X-WayDroid-App;") == {"hide": None, "risk": "android", "plain": True}
 assert k("waydroid.com.google.android.inputmethod.latin", cats="X-WayDroid-App;")["hide"] == "pieza"

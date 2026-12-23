@@ -23,7 +23,7 @@ ${r} [data-side]{display:flex;flex-direction:column;min-height:0;background:var(
 ${r} [data-tabs]{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;padding:8px 0;display:flex;flex-direction:column;gap:5px;scrollbar-width:none}
 ${r} [data-tab]{flex:none;min-height:44px;width:124px;display:flex;align-items:center;justify-content:space-between;gap:6px;padding:0 10px;font-size:15px;border:2px solid var(--line);border-left:0;border-radius:0 12px 12px 0;background:var(--card)}
 ${r} [data-tab] span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-${r} [data-tab] span:last-child{color:var(--soft);font-size:12px}
+${r} [data-tab] span + span{color:var(--soft);font-size:12px}
 ${r} [data-tab][data-on]{width:138px;border-right-color:var(--paper);background:var(--mark2)}
 ${r} [data-dock]{flex:none;display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:7px;border-top:2px solid var(--line)}
 ${r} [data-btn]{min-height:46px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:12px;border:2px solid var(--line);border-radius:var(--rad);background:var(--card)}
@@ -48,6 +48,7 @@ ${r} [data-ask]{position:absolute;inset:0;z-index:6;display:flex;align-items:cen
 ${r} [data-paper]{width:340px;max-height:92%;overflow-y:auto;padding:16px 18px;display:flex;flex-direction:column;gap:8px;background:var(--paper);border:2px solid var(--line);border-radius:var(--rad);box-shadow:0 6px 18px rgba(0,0,0,.35)}
 ${r} [data-paper] p{margin:0 0 4px;font-size:15px;line-height:1.3}
 ${r} [data-opt]{min-height:46px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:16px;background:var(--card);border:2px solid var(--line);border-radius:var(--rad)}
+${r} [data-main] [data-opt]{margin:14px 0 0;max-width:280px}
 ${r} [data-opt=main],${r} [data-opt]:active{background:var(--mark);color:var(--onmark)}
 ${r} [data-opt=main] [data-sub],${r} [data-opt]:active [data-sub]{color:inherit}
 ${r} [data-opt][data-focus]{box-shadow:0 0 0 3px var(--mark2),0 0 0 5px var(--line)}
