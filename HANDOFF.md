@@ -1,6 +1,10 @@
 # Traspaso de la conversación (25-nov-2026, dev.104)
 
-## 23-12-2026 · dev.263 (rama agente/tactil-tablet, sin instalar)
+## 23-12-2026 · dev.264 (rama agente/tactil-tablet, sin instalar)
+- Reglas de apps: `py_modules/qam_apprules.py` (motivos, avisos, «tal cual») y `desktop-rules.json` (lo que cambia el usuario). Cierre: `Plugin.desktop_close`. Encargos sin mesa (abrir desde el panel, Select + B): `src/DeskJob.tsx`, `src/deskLaunch.ts`.
+- Hydra: `PadRunner._only_arrows`. Si Hydra corrige su tabla del mando («Linux XInput Controller» con mapeo estándar), la cruceta avanzará de dos en dos: entonces hay que quitarlo.
+
+## 23-12-2026 · dev.263 (rama agente/tactil-tablet, instalada el 23-12)
 - Informe: `docs/informes/qam-tablet.md`. La dev.262 sí se instaló y sus registros dieron las causas de Hydra y KDE Connect.
 - Aspecto de las apps: `py_modules/qam_look.py` (qué obedece cada familia, probado) y `desktop-look.json`. Ventanas tardías: `Plugin._on_windows` + `qam_fswatch.window_key`. Animación: `src/tabletFly.ts`.
 - La interfaz de Steam en la Ally mide 902×508 px CSS (escala 2,13): maquetar y medir con eso.

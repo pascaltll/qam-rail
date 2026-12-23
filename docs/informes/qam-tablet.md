@@ -1,6 +1,72 @@
 # QAM Rail: redundancias, AppImages, táctil y modo tableta (23-12-2026)
 
-Rama `agente/tactil-tablet`, desde dev.261, sin subir. La dev.262 (apartados 1 a 8) ya está instalada. La **dev.263** (segunda tanda, justo debajo) no: **nada de ella se ha probado en la Ally**.
+Rama `agente/tactil-tablet`, desde dev.261, sin subir. Las dev.262 y dev.263 ya están instaladas. La **dev.264** (tercera tanda, justo debajo) no: **nada de ella se ha probado en la Ally**.
+
+# Tercera tanda: dev.264
+
+## 1. La cruceta del mando en Hydra
+**Causa.** El mando sí llegaba: en los registros de las 12:25 la cruceta emite por el mando virtual de Steam, y Hydra lo tenía abierto. Pero Hydra 4.4.3 trata cualquier mando «X-Box» en Linux como si viniera sin ordenar, y busca la cruceta en los ejes 6 y 7. Chromium 146 lo entrega ya ordenado, con la cruceta en los botones 12 a 15, así que Hydra no ve nada.
+
+Con el código de Hydra y un mando simulado:
+
+| Control | Lo que entiende Hydra |
+|---|---|
+| Palanca izquierda, A, B | Lo correcto |
+| Cruceta | **Nada** |
+| Start / Select | Pulsar la palanca / botón de inicio |
+| Gatillo izquierdo / derecho | Select / Start |
+
+La dev.263 lo empeoró: antes mandábamos flechas con la cruceta y las callé al ceder el mando a Hydra.
+
+**Arreglo.** La cruceta vuelve a mandarse como flechas, que Hydra admite. Lo demás lo lee ella.
+
+- Probado: la Hydra real, aislada en otro gamescope, abre Big Picture y la flecha derecha mueve el foco al buscador. También descarté el foco de la ventana, con una página de prueba.
+- Sin confirmar: el mando físico en la Ally. La palanca debería funcionar ya; si tampoco va, hay otra causa.
+- Límites: con el cursor en un campo de texto Hydra ignora las flechas (usa la palanca). Start y Select siguen cambiados dentro de Hydra. Si Hydra lo corrige, la cruceta avanzará de dos en dos y habrá que quitar esto.
+
+## 2. Cerrar apps
+- En la mesa: la **✕** de la tarjeta, tirar hacia arriba, o X con el mando. Dentro de una app: **Select + B**, que pregunta antes.
+- Primero se le pide a la app, como su propia ✕. Cuando ya no tiene ventanas, se termina lo que quede en segundo plano.
+- Si abre un diálogo o no se cierra en 3,5 s, no se la mata: **Ver**, **Forzar cierre** o **Dejarla abierta**.
+- Probado con ventanas de prueba reales en seis casos. Sin confirmar con apps de verdad. Una pregunta dibujada dentro de la propia ventana no se distingue de «no se cierra»: sale el mismo aviso.
+
+## 3. Qué apps salen
+De las 120 que se detectan, quedan **86** en la mesa. Fuera, por motivo:
+
+| Motivo | Apps |
+|---|---|
+| Del escritorio (19) | Kate, Ark, Dolphin, Konsole, Spectacle, System Settings, System Monitor… |
+| Del sistema (11) | Bazzite Portal y Updater, Disks, Firewall, Btrfs Assistant, ROG Control Center… |
+| Piezas de Android (3) | Gboard, microG, reinicio de Waydroid |
+| Con su propio escritorio (1) | OpenGamepadUI |
+
+- Criterio: solo se quita lo que viene con el sistema. Las apps de KDE que instalaste tú (Haruna, Okular, Gwenview, KCalc) se quedan, y KDE Connect y las favoritas también.
+- Para cambiarlo: **Elegir apps**, la última pestaña o el botón al final de la lista.
+- «Quitar la lista de aplicaciones del mismo escritorio» se podía leer de dos formas y cubrí las dos: fuera las apps de KDE, y con el modo tableta encendido el panel solo muestra las abiertas.
+
+## 4. Apps que no están pensadas para esta capa
+- **Avisan la primera vez:** juegos, emuladores, Android (Waydroid) y las que solo admiten Wayland.
+- **Se abren tal cual**, sin zoom, oscuro ni cambio de tamaño: juegos, emuladores, Android y las apps de QAM como MiniTube.
+- Se cambia por app con X o manteniéndola pulsada: «Abrirla tal cual» o «Adaptarla a la pantalla».
+- No detecto por adelantado las que no soportan un tamaño pequeño: para esas está «Abrirla tal cual».
+
+## 5. Animaciones
+- La mesa entra y sale con un movimiento corto (170 ms), también al volver a Steam o al panel desde ella.
+- Interpreté «Firefox, pero no abriéndolo en el modo tableta» como que la animación también debe salir al abrir la app desde el panel. Así está: se cierra el panel, sube la hoja con el icono y se quita cuando la app tiene ventana. Las ya abiertas salen al momento, sin hoja.
+- Pasar de una app al panel con el gesto o Steam+A sigue usando la animación del panel.
+
+## 6. Fluidez
+- El parón que quedaba era montar todas las apps de golpe unos 0,7 s después de abrir la mesa (80-105 ms). Ahora se montan de ocho en ocho.
+- Peor fotograma al entrar, mediana, con la CPU a un cuarto: 67 ms frente a 83 en una medida y 50 frente a 50 en otra. **Es una mejora pequeña y con ruido**, porque el equipo estaba en uso. En la Ally, sin confirmar.
+
+## 7. El zoom del 150 %
+Salió de este mensaje que me llegó durante la segunda tanda: «cero que debemos poer un 150 % de szoon pode defeto apra probar». Sigue siendo una opción, de 100 a 200 %, y solo actúa en modo tableta.
+
+## 8. Qué probar al instalar
+1. Cerrar Hydra del todo, abrirla, entrar en Big Picture y moverse con la cruceta. Después, con la palanca.
+2. Select + B dentro de Firefox. Luego la ✕ de una app con algo sin guardar.
+3. Abrir Firefox desde el panel con el modo tableta apagado.
+4. Mesa: Elegir apps, y mantener pulsada una app.
 
 # Segunda tanda: dev.263
 

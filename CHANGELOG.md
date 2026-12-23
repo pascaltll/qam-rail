@@ -1,6 +1,16 @@
 # Cambios
 
-## dev.263 (rama agente/tactil-tablet: sin publicar, sin instalar en la Ally)
+## dev.264 (rama agente/tactil-tablet: sin publicar, sin instalar en la Ally)
+- **La cruceta del mando en el Big Picture de Hydra.** Hydra busca la cruceta en dos ejes que Chromium no le da (trata el mando virtual de Steam como si no viniera ya ordenado), y la dev.263 dejó de mandarle las flechas. Ahora se le manda la cruceta como flechas; palanca, A y B los lee ella. «Atrás» con el dedo es Escape.
+- **Cerrar apps:** ✕ en cada tarjeta de la mesa, además de tirar hacia arriba o X. **Select + B** pregunta si se cierra la app que se ve. Primero se le pide a la app; si abre un diálogo o no se cierra, no se la mata: Ver, Forzar cierre o Dejarla abierta. Antes iba directo a SIGTERM.
+- **Qué apps salen:** fuera las del escritorio KDE, las del sistema y las piezas de Android. «Elegir apps» (última pestaña, o al final de la lista) las pone y las quita. Las favoritas se ven siempre.
+- **Con el modo tableta, la lista de apps ya no está en el panel:** queda en la mesa, y en el panel solo las abiertas.
+- **Apps que no están pensadas para esta capa** (juegos, emuladores, Android, solo Wayland): avisan la primera vez. Juegos, emuladores, Android y apps de QAM se abren sin zoom, oscuro ni cambio de tamaño. Con X o manteniendo pulsada una app se cambia.
+- **Animaciones:** la mesa entra y sale con movimiento, y abrir una app desde el panel lleva la misma hoja, también sin modo tableta.
+- Las apps de la mesa se montan de pocas en pocas.
+- **Arreglos:** una ventana de Hydra que nunca se enseña contaba como lista; tras recargar el plugin con Hydra abierta su Big Picture no se marcaba; aviso falso de «no apareció ninguna ventana» al volver a una app.
+
+## dev.263 (rama agente/tactil-tablet: instalada en la Ally el 23-12, sin publicar)
 - **El Big Picture de Hydra se ve.** Hydra lo abre en otra ventana, y las ventanas que una app abría pasados 20 s no se marcaban: gamescope enseñaba la app de detrás (23-12, 12:00:57). Ahora se marcan al aparecer, también diálogos y selectores de archivos. En ese modo el mando lo lleva Hydra (antes haría además de ratón).
 - **KDE Connect:** su servicio se cerraba con error una y otra vez en Modo Juego porque se activaba sin pantalla. Ahora se arranca con ella antes de abrir la app, y sigue en marcha al cerrarla.
 - **Apps en oscuro** cuando el panel está oscuro (Apps › Apps en oscuro, encendido). Solo cambia la orden con la que se abre cada app.
