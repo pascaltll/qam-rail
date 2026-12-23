@@ -47,6 +47,14 @@ export function effectiveOpacity(el: HTMLElement): number {
   return op;
 }
 
+/** Lleva a su final los fundidos de los contenedores de Steam que envuelven a `el`: todo lo demás ya está oculto, así que solo eran espera (~0,5 s).
+ *  Se usa `finish()`, que avisa a la página igual que si hubieran terminado solos. Devuelve cuántos había. */
+export function finishFades(el: HTMLElement): number {
+  let n = 0;
+  for (let p: HTMLElement | null = el; p; p = p.parentElement) for (const a of p.getAnimations?.() ?? []) { try { a.finish(); n++; } catch { /* sin final (bucle): se deja */ } }
+  return n;
+}
+
 export interface SettleTimers { set: (f: () => void, ms: number) => unknown; clear: (t: unknown) => void }
 const defaultTimers: SettleTimers = { set: (f, ms) => setTimeout(f, ms), clear: (t) => clearTimeout(t as ReturnType<typeof setTimeout>) };
 

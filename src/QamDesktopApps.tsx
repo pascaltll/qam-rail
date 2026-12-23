@@ -6,7 +6,7 @@ import { useEffect, useMemo, useState, type FC, type ReactNode } from "react";
 import { buildSections, pushRecent } from "./deskOrg";
 import {
   desktopRunning, desktopScan, filterApps, isRunning, isPinned, loadPins, noteFor, openDesktopApp, setPinned, sourceLabel,
-  padEdges, padTouch, type DesktopApp, type Pin,
+  SCALES, desktopLook, padEdges, padTouch, scaleLabel, type DeskLook, type DesktopApp, type Pin,
 } from "./qamDesktop";
 import { DeskMenu } from "./QamDeskMenu";
 import { Card, Label, small } from "./QamSections";
@@ -117,6 +117,9 @@ export const QamDesktopApps: FC<{ notify: (t: string) => void; after?: () => voi
 const TabletSwitch: FC<{ notify: (t: string) => void; after?: () => void }> = ({ notify, after }) => {
   const [on, setOn] = useState(tabletOn);
   const [busy, setBusy] = useState(false);
+  const [look, setLook] = useState<DeskLook | null>(null);
+  useEffect(() => { let live = true; void desktopLook().then((l) => { if (live && l?.ok) setLook(l); }, () => null); return () => { live = false; }; }, []);
+  const put = (follow: boolean | null, zoom: number | null) => void desktopLook(follow, null, zoom, null).then((l) => { if (l?.ok) { setLook(l); notify("Se aplica al volver a abrir cada app"); } }, () => null);
   const flip = async () => {
     if (busy) return;
     setBusy(true);
@@ -130,6 +133,8 @@ const TabletSwitch: FC<{ notify: (t: string) => void; after?: () => void }> = ({
         const p = setTablet(false);
         if (p) { await padTouch(p.on, p.full, p.text); await padEdges(p.edges, { ...p.table }); }
       }
+      const l = await desktopLook(null, null, null, !on);
+      if (l?.ok) setLook(l);
       setOn(!on);
       notify(on ? "Modo tableta: no" : "Modo tableta: desliza desde abajo para ver la mesa");
     } catch (e) { notify(`Error: ${String(e).slice(0, 80)}`); }
@@ -138,6 +143,8 @@ const TabletSwitch: FC<{ notify: (t: string) => void; after?: () => void }> = ({
   return (
     <>
       <ToggleRow label="Modo tableta" note={on ? "Abajo: mesa · Izquierda: atrás · Derecha: app anterior · Arriba: panel" : "Las apps se manejan con el dedo, a pantalla completa"} on={on} onToggle={() => void flip()} />
+      {on && look && <Segments opts={SCALES.map((value) => ({ value, label: scaleLabel(value) }))} value={look.zoom} onPick={(v: number) => put(null, v)} />}
+      {look && <ToggleRow label="Apps en oscuro" note={look.follow ? "Cuando el panel está oscuro, las apps que abras también" : "Cada app con sus colores"} on={look.follow} onToggle={() => put(!look.follow, null)} />}
       {on && <Row gap={6}><Chip compact onClick={() => { after?.(); window.setTimeout(() => { if (!openSwitcher()) notify("No se pudo abrir la mesa"); }, 350); }}>Abrir la mesa</Chip></Row>}
     </>
   );

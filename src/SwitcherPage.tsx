@@ -38,11 +38,11 @@ const Card: FC<{ card: SwitcherCard; autoFocus: boolean; onPick: (c: SwitcherCar
 
 export const SwitcherPage: FC = () => {
   const stale = useRef(!isSwitcherOpen()).current;
-  const { hooked, pre } = useOverlayPage(stale, switcherPageReady);
+  const tablet = useRef(tabletOn()).current;   // se decide al abrir
+  const { hooked, pre } = useOverlayPage(stale, switcherPageReady, undefined, tablet);
   const [closing, setClosing] = useState(false);
   const [cards, setCards] = useState<SwitcherCard[]>(() => buildCards(runningAppsCached(), null));
   const [front, setFront] = useState<string | null>(null);
-  const tablet = useRef(tabletOn()).current;   // se decide al abrir
   const lite = fxStyle() === "no";
   const closer = useRef(createCloser(closeSwitcherNow, lite ? 0 : OUT_MS, () => setClosing(true))).current;
 

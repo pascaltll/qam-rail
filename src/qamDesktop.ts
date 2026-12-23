@@ -15,7 +15,12 @@ export interface DesktopPlan {
 }
 export interface Pin { key: string; name: string; source: string; icon: string | null }
 
-export const desktopRun = callable<[key: string], { ok: boolean; error?: string }>("desktop_run");
+export const desktopRun = callable<[key: string], { ok: boolean; already?: boolean; error?: string }>("desktop_run");
+/** Espera a que una app recién abierta tenga su ventana lista. */
+export const desktopShown = callable<[key: string, secs?: number], { ok: boolean }>("desktop_shown");
+export interface DeskLook { ok: boolean; follow: boolean; qam_dark: boolean; zoom: number; tablet: boolean }
+/** Aspecto con el que se abren las apps (`null` = no cambiar). */
+export const desktopLook = callable<[follow?: boolean | null, qamDark?: boolean | null, zoom?: number | null, tablet?: boolean | null], DeskLook>("desktop_look");
 export const desktopRunning = callable<[], { keys: string[]; apps?: Pin[] }>("desktop_running");
 export const desktopFront = callable<[], { key: string | null }>("desktop_front");
 export const desktopStop = callable<[key: string], { ok: boolean; error?: string | null }>("desktop_stop");
@@ -82,7 +87,7 @@ export async function setPinned(a: Pick<DesktopApp, "key" | "name">, on: boolean
 }
 
 /** Abre la app directamente (como el usuario, sin Steam). El backend avisa si se cierra enseguida con error. */
-export async function openDesktopApp(key: string, name: string): Promise<{ ok: boolean; error?: string }> {
+export async function openDesktopApp(key: string, name: string): Promise<{ ok: boolean; already?: boolean; error?: string }> {
   crumb(`abrir app de escritorio: ${name}`);
   try { return await desktopRun(key); } catch (err) { return { ok: false, error: String(err).slice(0, 80) }; }
 }

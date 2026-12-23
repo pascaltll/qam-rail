@@ -4,10 +4,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { createFooterHider } from "./kbFooter";
-import { createShield, effectiveOpacity, waitSettled } from "./kbShield";
+import { createShield, effectiveOpacity, finishFades, waitSettled } from "./kbShield";
 
-/** `stale`: la ruta salió del historial de Steam sin abrirla nosotros (no se toca nada). `onFooter`: alto de la leyenda de Steam que no se pudo ocultar. */
-export function useOverlayPage(stale: boolean, ready: () => Promise<unknown> | unknown, onFooter?: (h: number) => void): { hooked: (el: HTMLDivElement | null) => void; pre: boolean } {
+/** `stale`: la ruta salió del historial de Steam sin abrirla nosotros (no se toca nada). `onFooter`: alto de la leyenda de Steam que no se pudo ocultar. `fast`: no espera al fundido de Steam. */
+export function useOverlayPage(stale: boolean, ready: () => Promise<unknown> | unknown, onFooter?: (h: number) => void, fast = false): { hooked: (el: HTMLDivElement | null) => void; pre: boolean } {
   const saved = useRef<Array<[HTMLElement, string]>>([]);
   const root = useRef<HTMLDivElement | null>(null);
   const [pre, setPre] = useState(true);
@@ -26,7 +26,7 @@ export function useOverlayPage(stale: boolean, ready: () => Promise<unknown> | u
     const iv = window.setInterval(run, 300);   // Steam puede repintar lo suyo
     let gone = false;
     let t: number | undefined;
-    const w = waitSettled(() => effectiveOpacity(el));
+    const w = waitSettled(() => { if (fast) finishFades(el); return effectiveOpacity(el); }, fast ? { every: 25 } : {});
     void w.done.then(() => (gone ? undefined : ready())).then(() => { if (!gone) t = window.setTimeout(() => { if (!gone) setPre(false); }, 60); });
     return () => { gone = true; w.cancel(); window.clearInterval(iv); if (t) window.clearTimeout(t); shield.restore(); hider.restore(); };
   }, [stale]);

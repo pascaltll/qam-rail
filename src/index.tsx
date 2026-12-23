@@ -37,6 +37,7 @@ import { addEventListener, definePlugin, removeEventListener, routerHook, toaste
 import { BigKeyboardPage } from "./BigKeyboardPage";
 import { SwitcherPage } from "./SwitcherPage";
 import { HomeSwitch } from "./Selector";
+import { startLook } from "./look";
 import { SWITCHER_ROUTE, installSwitcherHook, toggleSwitcher } from "./switcher";
 import { BIG_KEYBOARD_ROUTE, closeBigKeyboard, installKbHook, openBigKeyboard, toggleBigKeyboard } from "./bigKeyboard";
 import { Navigation, staticClasses } from "@decky/ui";
@@ -249,7 +250,8 @@ export default definePlugin(() => {
     },
   };
 
-  whenActive(() => { (window as unknown as Record<string, unknown>).__qamRail = qamApi; });
+  let stopLook: (() => void) | null = null;
+  whenActive(() => { (window as unknown as Record<string, unknown>).__qamRail = qamApi; stopLook = startLook(); });
 
   const Content = () => {
     const [settings, setSettings] = useState<Settings>(current);
@@ -282,6 +284,7 @@ export default definePlugin(() => {
       unpatchDownloads();
       stopLink();
       if (swListening) { try { removeEventListener("qam_switcher", onSwitcher); } catch { /* nada */ } }
+      stopLook?.();
       try { unhookSw(); } catch { /* nada */ }
       try { routerHook.removeRoute(FORGE_ROUTE); } catch { /* nada */ }
       try { routerHook.removeRoute(FORGE_EXPLORE); } catch { /* nada */ }

@@ -40,10 +40,17 @@ export function deskBlocks(tab: string, apps: DesktopApp[], s: DeskSections): Ar
   return (tab === "todo" ? [{ title: "Favoritas", apps: s.favs }, { title: "Recientes", apps: s.recent }, ...g] : g).filter((b) => b.apps.length > 0);
 }
 
+/** Las primeras `n` apps de los bloques: lo que cabe en la pantalla, para pintarlo antes que el resto. */
+export function firstApps(blocks: Array<{ title: string; apps: DesktopApp[] }>, n: number): Array<{ title: string; apps: DesktopApp[] }> {
+  const out: Array<{ title: string; apps: DesktopApp[] }> = [];
+  for (const b of blocks) { if (n <= 0) break; out.push({ title: b.title, apps: b.apps.slice(0, n) }); n -= b.apps.length; }
+  return out;
+}
+
 // Tirar de una app abierta hacia arriba la cierra. Hasta 12 px no se decide nada; si va de lado, es la tira la que se desplaza.
 export const LIFT_SLOP = 12;
-export const LIFT_CLOSE = 90;
+export const LIFT_CLOSE = 54;
 export type Lift = "nada" | "tira" | "sube";
 export const liftKind = (dx: number, dy: number): Lift => (Math.hypot(dx, dy) < LIFT_SLOP ? "nada" : dy < 0 && -dy > Math.abs(dx) * 1.2 ? "sube" : "tira");
 /** Al soltar: ¿se cierra? Por recorrido, o por un golpe corto y rápido (px/ms). */
-export const liftCloses = (dy: number, ms: number): boolean => -dy >= LIFT_CLOSE || (-dy >= 36 && -dy / Math.max(1, ms) > 0.6);
+export const liftCloses = (dy: number, ms: number): boolean => -dy >= LIFT_CLOSE || (-dy >= 26 && -dy / Math.max(1, ms) > 0.6);

@@ -9,7 +9,7 @@ vi.mock("@decky/ui", () => ({
 }));
 import { buildSections } from "../src/deskOrg";
 import type { DesktopApp } from "../src/qamDesktop";
-import { deskBlocks, deskTabs, liftCloses, liftKind, setTablet, tabletOn } from "../src/tablet";
+import { deskBlocks, deskTabs, firstApps, liftCloses, liftKind, setTablet, tabletOn } from "../src/tablet";
 import { TabletDesk } from "../src/TabletDesk";
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -31,6 +31,12 @@ describe("modo tableta: lógica", () => {
     expect(deskTabs(APPS, s).map((t) => `${t.id}:${t.count}`)).toEqual(["todo:3", "favoritas:1", "appimage:1", "g:Navegadores:1", "g:Juegos y emuladores:1"]);
     expect(deskBlocks("appimage", APPS, s)[0].apps.map((a) => a.key)).toEqual(["Hydra"]);
     expect(deskBlocks("todo", APPS, s).flatMap((b) => b.apps.map((a) => a.key)).sort()).toEqual(["Firefox", "Hydra", "Kate"]);
+  });
+  it("primero lo que cabe: corta por el número pedido sin perder el orden", () => {
+    const b = [{ title: "a", apps: APPS }, { title: "b", apps: APPS }];
+    expect(firstApps(b, 4).map((x) => x.apps.length)).toEqual([3, 1]);
+    expect(firstApps(b, 3).map((x) => x.title)).toEqual(["a"]);
+    expect(firstApps(b, 99)).toEqual(b);
   });
   it("tirar hacia arriba cierra; de lado o poco, no", () => {
     expect(liftKind(3, -6)).toBe("nada");
@@ -55,6 +61,7 @@ describe("modo tableta: la mesa", () => {
     be.desktop_running = vi.fn(async () => ({ keys: ["Firefox"], apps: [{ key: "Firefox", name: "Firefox", source: "flatpak", icon: null }] }));
     be.desktop_pins = vi.fn(async () => ({ pins: [] }));
     be.desktop_run = vi.fn(async () => ({ ok: true }));
+    be.desktop_shown = vi.fn(async () => ({ ok: true }));
     be.desktop_stop = vi.fn(async () => ({ ok: true }));
     box = document.body.appendChild(document.createElement("div")); root = createRoot(box);
     await act(async () => { root.render(h(TabletDesk, { shown: true, front: null, close })); });
@@ -64,12 +71,28 @@ describe("modo tableta: la mesa", () => {
   it("tocar una app la abre y cierra la mesa", async () => {
     await act(async () => { $("[data-app]").find((e) => e.textContent?.includes("Hydra"))!.click(); });
     expect(be.desktop_run).toHaveBeenCalledWith("Hydra");
-    expect(close).toHaveBeenCalled();
+    await vi.waitFor(() => expect(close).toHaveBeenCalled());
+  });
+  it("la hoja tapa la app de detrás hasta que la nueva tiene ventana; si ya estaba abierta, no espera", async () => {
+    let ready!: (v: unknown) => void;
+    be.desktop_shown = vi.fn(() => new Promise((r) => { ready = r; }));
+    await act(async () => { $("[data-app]").find((e) => e.textContent?.includes("Hydra"))!.click(); });
+    await vi.waitFor(() => expect(be.desktop_shown).toHaveBeenCalled());
+    expect(close).not.toHaveBeenCalled();
+    expect($("[data-sheet]")[0].style.visibility).toBe("visible");
+    expect($("[data-sheet]")[0].textContent).toContain("Hydra");
+    await act(async () => { ready({ ok: true }); });
+    await vi.waitFor(() => expect(close).toHaveBeenCalledTimes(1));
+    be.desktop_shown.mockClear(); be.desktop_run.mockResolvedValueOnce({ ok: true, already: true });
+    await act(async () => { $("[data-card]")[0].click(); });
+    await vi.waitFor(() => expect(close).toHaveBeenCalledTimes(2));
+    expect(be.desktop_shown).not.toHaveBeenCalled();
   });
   it("si no abre, lo dice y la mesa se queda", async () => {
     be.desktop_run.mockResolvedValueOnce({ ok: false, error: "salió con código 127" });
     await act(async () => { $("[data-app]")[0].click(); });
-    expect($("[data-msg]")[0].textContent).toContain("127");
+    await vi.waitFor(() => expect($("[data-msg]")[0]?.textContent).toContain("127"));
+    await vi.waitFor(() => expect($("[data-sheet]")[0].style.visibility).toBe("hidden"));
     expect(close).not.toHaveBeenCalled();
   });
   it("tirar una app abierta hacia arriba la cierra; de lado no hace nada", async () => {
