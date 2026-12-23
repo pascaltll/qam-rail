@@ -1,6 +1,15 @@
 # Cambios
 
-## dev.262 (rama agente/tactil-tablet: sin publicar, sin instalar en la Ally)
+## dev.263 (rama agente/tactil-tablet: sin publicar, sin instalar en la Ally)
+- **El Big Picture de Hydra se ve.** Hydra lo abre en otra ventana, y las ventanas que una app abría pasados 20 s no se marcaban: gamescope enseñaba la app de detrás (23-12, 12:00:57). Ahora se marcan al aparecer, también diálogos y selectores de archivos. En ese modo el mando lo lleva Hydra (antes haría además de ratón).
+- **KDE Connect:** su servicio se cerraba con error una y otra vez en Modo Juego porque se activaba sin pantalla. Ahora se arranca con ella antes de abrir la app, y sigue en marcha al cerrarla.
+- **Apps en oscuro** cuando el panel está oscuro (Apps › Apps en oscuro, encendido). Solo cambia la orden con la que se abre cada app.
+- **Zoom del 150 %** para las apps en modo tableta (100 a 200 %). El que ya tenga elegido un navegador manda.
+- **La mesa** ocupa menos: la pantalla de Steam en la Ally mide 902×508, no 1280×720. Abrir y minimizar llevan animación (190-200 ms), y la hoja tapa la app de detrás hasta que la nueva tiene ventana.
+- **Más rápido:** la mesa no espera al fundido de Steam, y una app se marca al aparecer su ventana y no en la siguiente vuelta de 0,7 s.
+- La animación antigua (cambiar el tamaño de la app) queda fuera del modo tableta; fuera de él solo mueve la app que se ve, no todas las abiertas.
+
+## dev.262 (rama agente/tactil-tablet: instalada en la Ally el 23-12, sin publicar)
 - **Modo tableta** (Apps › Modo tableta, apagado de fábrica): deslizar desde abajo abre «la mesa», una página para el dedo con pestañas a la izquierda (Todo, Favoritas, AppImage, grupos), las apps abiertas arriba (tocar = mostrar, tirar hacia arriba = cerrar) y una cuadrícula de apps. Pone el táctil completo y los gestos: izquierda atrás, derecha app anterior, arriba el panel. Al apagarlo vuelve el táctil que había.
 - **Scroll con el dedo más firme:** eje fijado, sin salto al arrancar, sin inercia si el dedo se para antes de soltar, y empezar a desplazar cerca de un borde ya no se pierde como gesto.
 - **Gestos nuevos** de borde: «atrás» y «volver a Steam» (antes solo se anotaban).

@@ -1,6 +1,86 @@
 # QAM Rail: redundancias, AppImages, táctil y modo tableta (23-12-2026)
 
-Rama `agente/tactil-tablet`, desde dev.261. No está instalada ni subida: **nada de esto se ha tocado con el dedo en la Ally**.
+Rama `agente/tactil-tablet`, desde dev.261, sin subir. La dev.262 (apartados 1 a 8) ya está instalada. La **dev.263** (segunda tanda, justo debajo) no: **nada de ella se ha probado en la Ally**.
+
+# Segunda tanda: dev.263
+
+Los registros de la dev.262 en uso (12:00 a 12:03) dieron la causa de dos fallos.
+
+## A. Hydra en Big Picture
+- Es el modo de pantalla grande de Hydra 4.4.3. Lo abre en **otra ventana** y esconde la normal. El plugin solo marcaba ventanas durante los primeros 20 s, así que gamescope enseñó Bazaar, que estaba detrás.
+- Ahora se marca al aparecer: 22 ms en la prueba. La misma prueba falla con la dev.262.
+- Ocupa toda la pantalla y el mando lo lleva Hydra. Steam+A, Steam+Y, el táctil y los gestos siguen.
+- Al 150 % le quedan 1280×720, parecido a una consola portátil.
+- Sin confirmar: que Hydra reciba el mando en Modo Juego.
+
+## B. KDE Connect
+- Su servicio se cerraba con error cada 1-2 s (`could not connect to display`), porque en Modo Juego se activa sin pantalla. La app se abría, pero sin dispositivos.
+- Ahora el plugin lo arranca bien antes de abrir la app, y sigue en marcha al cerrarla para que el celular siga conectado.
+- Sus ventanas de aviso o permiso se asignan a la app que se ve.
+- El ratón y el teclado del celular llegan por la misma vía que el teclado grande. Por el código no chocan con los gestos, que leen la pantalla táctil directamente.
+- Sin confirmar: emparejar, notificaciones y entrada remota con un celular de verdad.
+
+## C. Apps en oscuro
+Cuando el panel está oscuro (Pizarra u otro tema oscuro), las apps se abren oscuras. **Tu panel está ahora en claro**, así que no verás el cambio hasta pasarlo a oscuro. No se toca la configuración del escritorio: solo la orden con la que se abre cada app.
+
+| Tipo de app | Resultado |
+|---|---|
+| libadwaita, GTK 3 y 4, Dolphin, KWrite, KDE Connect | Oscuras, vistas en una pantalla virtual |
+| Chromium, Edge, Hydra y otras Electron | Llevan la opción de forzar oscuro; Chromium ya salía oscuro sin ella, así que no se vio la diferencia |
+| Firefox y Flatpaks que no son de GNOME | Sin confirmar |
+| Flatpaks de KDE, GTK 3 de GNOME, AppImages que no son Electron | Pueden quedarse claros |
+
+Las apps ya abiertas no cambian hasta volver a abrirlas.
+
+## D. Zoom del 150 %
+- Lo pequeño eran las **apps**: corren al 100 % en 1920×1080. En modo tableta se abren al 150 %, y se puede elegir de 100 a 200 % en Apps.
+- Chromium, Qt y KDE quedan exactos. Las apps GTK 4 (Gear Lever, Bazaar) solo saben ampliar al doble, así que salen al 200 %. LocalSend y otras hechas con Flutter: sin confirmar.
+- **Edge (125 %) y Firefox (200 %) conservan el zoom que ya tenías puesto.**
+- La mesa no necesitaba zoom: Steam ya la amplía 2,13 veces. Necesitaba ocupar menos, y ahora caben dos filas más de apps.
+
+## E. Animaciones y fluidez
+- **Abrir** (200 ms): una hoja crece desde el icono y tapa la pantalla hasta que la app tiene ventana. Antes se veía mientras la app de detrás; con Hydra fueron 9 s.
+- **Minimizar** (190 ms): al deslizar desde abajo, la hoja encoge hasta la tarjeta de la app.
+- Si tarda más de 4 s lo dice, y tocando se vuelve a la mesa.
+
+Simulado con la pantalla real (902×508), la CPU a 1/4 y un fundido de Steam de 0,5 s:
+
+| | dev.262 | dev.263 |
+|---|---|---|
+| Del gesto a ver la mesa | 660-760 ms | 175-210 ms |
+| Peor fotograma al entrar (página ya cargada) | 50-67 ms | 50-67 ms |
+| Peor fotograma al entrar (primera vez) | 200 ms | 83 ms |
+| Desplazar la cuadrícula, fotogramas de más de 25 ms | 0-1 de unos 240 | 2-4 de unos 480 |
+| Marcar una ventana nueva | hasta 700 ms | 28 ms |
+
+En la Ally, la dev.262 tardó 890-1160 ms del gesto a la mesa. Lo que tarde la dev.263 allí está sin confirmar.
+
+**Hallazgo aparte:** con un juego delante, Hydra gastaba un 55 % de un núcleo y LocalSend un 16 %, aunque no se vieran. Congelarlas al minimizar lo evitaría, pero pararía también las descargas de Hydra. No lo he hecho.
+
+## F. Pruebas
+653 de interfaz (1 omitida) y 73 archivos de Python, todas bien. Con la máquina cargada, `navPanel` agota sus 5 s y pasa al darle más margen.
+
+## G. Instalar la dev.263
+Reinicia Decky y pide la contraseña:
+
+    cd ~/Games/QAM/qam-rail-agente
+    bash scripts/install.sh qam-rail-dev-0.56.0-dev.263.zip
+
+Después hay que **cerrar y volver a abrir** cada app para que coja el zoom y el oscuro.
+
+## H. Qué probar
+1. Hydra: abrir, entrar en Big Picture, moverse con el mando y salir.
+2. KDE Connect: que aparezca el celular; emparejar y usarlo como ratón.
+3. Abrir una app desde la mesa y volver deslizando desde abajo.
+4. Pasar el panel a Pizarra y abrir Dolphin, Gear Lever y Hydra.
+5. Teclado grande y cambiador con el modo tableta apagado.
+
+## I. Decisiones
+1. ¿El 150 % vale para todo, o se bajan Gear Lever y Bazaar, que salen al 200 %?
+2. ¿Edge y Firefox pasan también al 150 %?
+3. ¿Se congelan las apps minimizadas, con una lista de excepciones como Hydra?
+
+# Primera tanda: dev.262
 
 «Sección X» se ha entendido como la **capa X**: la capa donde se ven las apps de escritorio abiertas desde el QAM, más lo que las maneja (lista de apps del panel y cambiador). Los AppImages se abren desde esa lista o desde Gear Lever y se ven en esa misma capa.
 
@@ -34,6 +114,8 @@ Se enciende en Apps › Modo tableta (apagado de fábrica). Al apagarlo vuelve e
 - Tocar una app abierta la muestra; tirar de ella hacia arriba la cierra (con el mando, X).
 - Si una app no abre, la mesa se queda y dice el error.
 - Gestos: abajo, mesa; izquierda, atrás; derecha, app anterior; arriba, panel. «Atrás» y «volver a Steam» no funcionaban como gestos; ahora sí.
+
+**Corrección:** esta tabla se midió a 1280×720, que no es el tamaño real de la Ally; valen las medidas del apartado E.
 
 Medido en un Chromium de escritorio con la CPU a 1/4 y las 120 apps reales. **Es una simulación, no la Ally:**
 
@@ -69,7 +151,7 @@ Sin tocar:
 
 Pruebas al terminar: 646 de interfaz (1 omitida) y 70 archivos de Python, todas bien. Tipos y compilación, bien.
 
-## 6. Instalar por terminal
+## 6. Instalar la dev.262 (sustituida por la dev.263)
 Reinicia Decky y pide la contraseña:
 
     cd ~/Games/QAM/qam-rail-agente
@@ -86,7 +168,7 @@ Volver a la estable: `bash scripts/canal.sh estable`. Volver a la dev anterior: 
 5. Apagarlo y ver que los gestos de antes vuelven.
 
 ## 8. Decisiones para el usuario
-1. ¿Se instala la dev.262?
+1. (Ya instalada.)
 2. ¿Valen los cuatro gestos? La alternativa para la derecha es «volver a Steam».
 3. ¿El modo tableta sigue apagado de fábrica?
 4. ¿Se conservan `QamRemotePlay.tsx` y `fpsTarget.ts`?

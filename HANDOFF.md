@@ -1,5 +1,11 @@
 # Traspaso de la conversación (25-nov-2026, dev.104)
 
+## 23-12-2026 · dev.263 (rama agente/tactil-tablet, sin instalar)
+- Informe: `docs/informes/qam-tablet.md`. La dev.262 sí se instaló y sus registros dieron las causas de Hydra y KDE Connect.
+- Aspecto de las apps: `py_modules/qam_look.py` (qué obedece cada familia, probado) y `desktop-look.json`. Ventanas tardías: `Plugin._on_windows` + `qam_fswatch.window_key`. Animación: `src/tabletFly.ts`.
+- La interfaz de Steam en la Ally mide 902×508 px CSS (escala 2,13): maquetar y medir con eso.
+- Si la máquina está cargada, `tests/navPanel.test.ts` agota los 5 s: repetir con `--testTimeout=60000`.
+
 ## 23-12-2026 · dev.262 (rama agente/tactil-tablet, sin instalar)
 - Informe con medidas y decisiones pendientes: `docs/informes/qam-tablet.md`. Cambios en `CHANGELOG.md`.
 - Modo tableta: `src/tablet.ts` (ajuste y lógica), `src/tabletCss.ts`, `src/TabletDesk.tsx`; lo monta `SwitcherPage` si está encendido. `src/overlayPage.ts` es ahora lo común del teclado grande y el cambiador: **probar los dos** al instalar.
