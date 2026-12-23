@@ -810,7 +810,7 @@ class Plugin:
                 return
             if not x.focus_within(wid):
                 x.focus(wid)
-            x.key(qam_pad.KEYS["B"])
+            x.key("Escape" if self._pad_is_apps(x) else qam_pad.KEYS["B"])   # el Big Picture de Hydra vuelve con Escape
             x.flush()
         except Exception as e:  # noqa: BLE001
             self._pad_log(f"gesto de borde: no se pudo ir atrás ({e!r})")

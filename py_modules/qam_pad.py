@@ -77,6 +77,9 @@ except ImportError:  # pragma: no cover
     qam_edge = qam_edgefx = None
 
 
+ARROWS = frozenset(("Up", "Down", "Left", "Right"))
+
+
 class PadMapper:
     """Estado del mando → acciones. `feed_*` devuelve acciones de un evento; `tick` el movimiento continuo y las repeticiones de la cruceta.
     Acciones: ("button", n, pulsado) · ("key", "ctrl+Tab")."""
@@ -1726,9 +1729,15 @@ class PadRunner:
         self._own_pad = own
         self.log("mando: lo lleva la app de delante" if own else "mando: vuelve a hacer de ratón")
 
+    @staticmethod
+    def _only_arrows(acts: list) -> list:
+        """Lo que se manda a una app que lee el mando: solo la cruceta, como flechas. Chromium entrega el mando virtual de Steam ya ordenado y Hydra
+        lo lee como si no (por llamarse «X-Box» en Linux): busca la cruceta en dos ejes que no existen. Palancas y botones sí le llegan."""
+        return [a for a in acts if a[0] == "key" and a[1] in ARROWS]
+
     def _apply_acts(self, acts: list) -> None:
         if self._own_pad:
-            return
+            acts = self._only_arrows(acts)
         for a in acts:
             try:
                 apply_action(self._x, a)
@@ -1951,7 +1960,7 @@ class PadRunner:
         rescan = False
         acts, dx, dy, wv, wh = self.mapper.tick(now - last, now)
         if self._own_pad:
-            acts, dx, dy, wv, wh = [], 0, 0, 0, 0
+            acts, dx, dy, wv, wh = self._only_arrows(acts), 0, 0, 0, 0
         try:
             for a in acts:
                 apply_action(self._x, a)

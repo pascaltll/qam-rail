@@ -81,6 +81,20 @@ async def main(tmp):
     v.pon("GAMESCOPE_FOCUSED_WINDOW", [bp])
     assert await hasta(lambda: p._pad._own_pad) is not None, "el mando actuaría dos veces"
     assert p._pad._key_event(304, 1, "e", time.monotonic()) and p._pad._apply_acts([("button", 1, True)]) is None
+    # pero la cruceta sí se manda, como flechas: Hydra lee el mando virtual de Steam con una tabla que no es la suya y la cruceta no le llega
+    teclas = []; p._pad._x.key = lambda k, gap=None: teclas.append(k); raton = []; p._pad._x.button = lambda n, on: raton.append(n)
+    ahora = time.monotonic()
+    for code, val in ((17, 1), (17, 0), (16, -1), (16, 0)): p._pad._apply_acts(p._pad._abs_event(code, val, "e", {}, ahora))
+    for code in (305, 307, 315): p._pad._apply_acts(p._pad._key_event(code, 1, "e", ahora))   # B, X y Start los lee ella
+    p._pad._apply_acts(p._pad._abs_event(5, 255, "e", {5: (0, 255)}, ahora))
+    assert teclas == ["Down", "Left"] and not raton, (teclas, raton)
+    p._pad._abs_event(17, 1, "e", {}, ahora); time.sleep(0.6); teclas.clear(); p._pad._output_tick(time.monotonic(), ahora)
+    assert teclas == ["Down"], "al mantenerla, sigue avanzando"
+    p._pad._abs_event(17, 0, "e", {}, ahora); del p._pad._x.key, p._pad._x.button
+    # «Atrás» con el dedo: en Big Picture es Escape (Alt+Izquierda no hace nada allí)
+    k = await p._kx(); k.key = teclas.append; k.focus_within = lambda w: True; teclas.clear()
+    await p._edge_back(); assert teclas == ["Escape"], teclas
+    del k.key, k.focus_within
     # al salir, la ventana de siempre vuelve y el mando hace otra vez de ratón
     x.x11.XDestroyWindow(x.dpy, bp); x.x11.XMapWindow(x.dpy, h); v.pon("GAMESCOPE_FOCUSED_WINDOW", [h])
     assert await hasta(lambda: not p._pad._own_pad) is not None and tag(h) == [gh]
