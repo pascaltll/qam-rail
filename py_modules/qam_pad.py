@@ -811,7 +811,12 @@ class TouchScroll:
     con lo que se mueve el puntero (que gamescope mueve con el mismo toque); mientras no se aprende se supone según la forma de la pantalla."""
 
     CLICK_PX = 34.0   # recorrido del dedo por cada «clic» de rueda (ajustable: «px» en touch-scroll.json)
-    DEAD_PX = 12.0    # por debajo es un toque, no un arrastre
+    DEAD_PX = 16.0    # por debajo es un toque, no un arrastre (≈ 1,3 mm en la Ally: lo que rueda la yema al apoyarse)
+    AXIS_RATIO = 1.7   # un arrastre así de recto se queda en su eje (≈ 30°): el temblor del dedo no mueve la página de lado
+    VEL_S = 0.1        # la velocidad al soltar es la de la última décima de segundo…
+    STILL_S = 0.06     # …y si el dedo llevaba este tiempo quieto, ninguna
+    FLING_MAX = 6000.0  # px/s: tope de la inercia
+    FLICK_S = 0.25     # lanzar otra vez, con un toque más corto que esto, suma lo que quedaba de inercia
     FLING_MIN = 380.0  # px/s al soltar para que haya inercia
     FRICTION = 2.6     # menos fricción: se desliza más, como en una tableta
 
@@ -843,6 +848,7 @@ class TouchScroll:
         self.zoom = 0
         self.fling = (0.0, 0.0)
         self.tr = None   # grabadora: tr(evento, **datos) o None
+        self.carry = (0.0, 0.0)    # inercia que había al apoyar este dedo
         self.last_pos: dict = {}   # ranura → [x, y] de su último contacto (el núcleo NO repite un valor igual al anterior de la ranura)
         self._reset()
 
@@ -853,8 +859,8 @@ class TouchScroll:
         self.moved = False
         self.hold = self.drag = False
         self.acc = [0.0, 0.0]
-        self.vel = [0.0, 0.0]
-        self.t = None
+        self.path: list = []       # (hora, x, y) recorridos en px de pantalla: de aquí sale la velocidad al soltar
+        self.axis = None           # "x"/"y": arrastre recto, fijado a ese eje
 
     def mapping(self) -> tuple:
         """(eje del táctil que mueve Y de pantalla, signo, eje que mueve X, signo)."""
@@ -948,6 +954,7 @@ class TouchScroll:
             self.suppress = max(abs(self.fling[0]), abs(self.fling[1])) > 80   # un toque que solo frena la inercia no hace clic
             if self.tr:
                 self.tr("dedo.abajo", inercia=round(max(abs(self.fling[0]), abs(self.fling[1]))), frena=self.suppress)
+            self.carry = self.fling
             self.fling = (0.0, 0.0)   # un dedo nuevo detiene la inercia
             self._reset()
             self.t_down = now
@@ -966,8 +973,7 @@ class TouchScroll:
                     self.last_tap = (now, x, y)
             if self.moved and not self.drag:
                 self._learn()
-                if max(abs(self.vel[0]), abs(self.vel[1])) >= self.FLING_MIN:
-                    self.fling = (self.vel[0], self.vel[1])
+                self.fling = self._throw(now)
             self._reset()
 
     def _frame(self, now: float, ptr: tuple | None) -> tuple:
@@ -982,7 +988,7 @@ class TouchScroll:
         if self.start is None:
             self.start = self.last = cur
             self.ptr0 = ptr
-            self.t = now
+            self.path = [(now, 0.0, 0.0)]
             if self.full:
                 x, y = self.to_abs(*cur)
                 lt, lx, ly = self.last_tap
@@ -993,8 +999,7 @@ class TouchScroll:
         sx, sy = self.to_screen(cur[0] - self.last[0], cur[1] - self.last[1])
         tx, ty = self.to_screen(cur[0] - self.start[0], cur[1] - self.start[1])
         self.last = cur
-        dt = max(1e-3, now - (self.t or now))
-        self.t = now
+        self.path = [p for p in self.path[-40:] if now - p[0] <= 2 * self.VEL_S] + [(now, tx, ty)]
         if self.full:
             self.poll(now)
         if not self.moved:
@@ -1013,14 +1018,37 @@ class TouchScroll:
                 self.actions.append(("move", x, y))
                 if self.tr:
                     self.tr("scroll.inicio", puntero=f"{x},{y}")
-            sx, sy = tx, ty   # lo recorrido hasta pasar la zona muerta cuenta
+            if abs(ty) > self.AXIS_RATIO * abs(tx):
+                self.axis = "y"
+            elif abs(tx) > self.AXIS_RATIO * abs(ty):
+                self.axis = "x"
+            over = 1 - self.DEAD_PX / (tx * tx + ty * ty) ** 0.5   # la página arranca desde donde se pasó la zona muerta: sin salto
+            sx, sy = tx * over, ty * over
         if self.drag:
             x, y = self.to_abs(*cur)
             self.actions.append(("move", x, y))
             return (0, 0)
-        self.vel[0] = 0.6 * self.vel[0] + 0.4 * (sx / dt)
-        self.vel[1] = 0.6 * self.vel[1] + 0.4 * (sy / dt)
-        return self._clicks(sx, sy)
+        return self._clicks(*self._on_axis(sx, sy))
+
+    def _on_axis(self, x: float, y: float) -> tuple:
+        return (0.0 if self.axis == "y" else x, 0.0 if self.axis == "x" else y)
+
+    def _throw(self, now: float) -> tuple:
+        """Inercia al soltar: la velocidad media de la última décima de segundo, no la del último fotograma (que un lote leído tarde disparaba)."""
+        if not self.path or now - self.path[-1][0] > self.STILL_S:
+            return (0.0, 0.0)
+        t1, x1, y1 = self.path[-1]
+        t0, x0, y0 = next(p for p in self.path if t1 - p[0] <= self.VEL_S)
+        dt = max(1 / 120, t1 - t0)
+        vx, vy = self._on_axis((x1 - x0) / dt, (y1 - y0) / dt)
+        if max(abs(vx), abs(vy)) < self.FLING_MIN:
+            return (0.0, 0.0)
+        out = []
+        for v, old in ((vx, self.carry[0]), (vy, self.carry[1])):
+            if v * old > 0 and now - self.t_down <= self.FLICK_S:
+                v += old
+            out.append(max(-self.FLING_MAX, min(self.FLING_MAX, v)))
+        return (out[0], out[1])
 
     HOLD_S = 0.45     # mantener quieto el dedo: clic derecho (o, si luego se arrastra, seleccionar)
 
@@ -1144,6 +1172,7 @@ class PadRunner:
         self.touch_fn = touch or (lambda: None)
         self._tfds: dict = {}       # event → fd de una pantalla táctil
         self._ts: dict = {}         # event → TouchScroll
+        self._tclock: set = set()   # pantallas cuyos eventos traen la hora en el mismo reloj que time.monotonic()
         self._tnoted: set = set()
         self._edge: dict = {}       # event → [EdgeRecognizer, retener rueda, última posición] (gestos de borde; apagados por defecto)
         self._edge_sig = None
@@ -1329,6 +1358,11 @@ class PadRunner:
             self._ts[ev].tr = self._tr
             self._open_hiwheel()
             self._tfds[ev] = fd
+            try:
+                fcntl.ioctl(fd, 0x400445A0, struct.pack("i", time.CLOCK_MONOTONIC))   # EVIOCSCLOCKID: solo cambia el reloj de ESTE descriptor
+                self._tclock.add(ev)
+            except OSError:
+                self._tclock.discard(ev)
             loop.add_reader(fd, self._tread, ev)
             self.log(f"táctil: leyendo {ev} «{d['name']}» ejes {rx} × {ry}, pantalla {self._x.screen_size()}")
 
@@ -1342,21 +1376,27 @@ class PadRunner:
             return
         if not self.is_active or self._x is None or self.touch_fn() is None:
             ts.abort()   # el panel o el teclado están delante: este toque no es para la app
+            self._edge.pop(id(ts), None)   # ni el gesto de borde a medias
             if ts.actions and self._x is not None:
                 try:
                     self._touch_apply(ts)
                 except Exception:  # noqa: BLE001
                     pass
             return
-        evs = [struct.unpack_from(EVENT_FMT, data, i)[2:] for i in range(0, len(data) - EVENT_SIZE + 1, EVENT_SIZE)]
-        self._touch_feed(ts, evs, time.monotonic())
+        raw = [struct.unpack_from(EVENT_FMT, data, i) for i in range(0, len(data) - EVENT_SIZE + 1, EVENT_SIZE)]
+        now = time.monotonic()
+        # Si el bucle se retrasó, varios fotogramas se leen de golpe: con la hora de cada uno la velocidad del dedo sale bien.
+        times = [min(now, r[0] + r[1] / 1e6) for r in raw] if ev in self._tclock else None
+        self._touch_feed(ts, [r[2:] for r in raw], now, times)
 
-    def _touch_feed(self, ts: "TouchScroll", evs: list, now: float) -> None:
+    def _touch_feed(self, ts: "TouchScroll", evs: list, now: float, times: list | None = None) -> None:
         """Pasa eventos (tipo, código, valor) del táctil por el TouchScroll y manda lo que piden (clics, rueda, zoom). Lo usan el lector real
-        (`_tread`) y la autoprueba del navegador, que inyecta toques sintéticos por el MISMO camino."""
+        (`_tread`) y la autoprueba del navegador, que inyecta toques sintéticos por el MISMO camino. `times`: hora de cada evento según el núcleo (si falta, `now` para todos)."""
         cfg = self.touch_fn() or {}
         er = self._edge_state(ts, cfg)
-        for typ, code, val in evs:
+        for i, (typ, code, val) in enumerate(evs):
+            if times:
+                now = times[i]
             ptr = self._x.pointer() if (typ == EV_SYN and ts.down) else None
             was = ts.learned
             if not ts.down and not ts.multi:   # empieza un toque: se decide cómo se desplaza la app que está delante (vale también para su inercia)
@@ -1367,8 +1407,7 @@ class PadRunner:
                     self.log(f"táctil: sin rueda fina en este toque: {e}")
             v, h = ts.feed(typ, code, val, now, ptr)
             if er is not None and typ == EV_SYN:
-                if self._edge_step(ts, er, now):
-                    v = h = 0
+                v, h = self._edge_wheel(ts, er, now, v, h)
             if ts.learned != was:
                 self.log(f"táctil: ejes aprendidos (eje Y de pantalla ← eje {ts.learned[0]} signo {ts.learned[1]}; eje X ← {ts.learned[2]} signo {ts.learned[3]})")
             z = ts.take_zoom()
@@ -1406,7 +1445,8 @@ class PadRunner:
             except ValueError:
                 self._edge_table = qam_edge.GestureTable()
             sw, sh = ts.screen
-            self._edge[id(ts)] = [qam_edge.EdgeRecognizer(qam_edge.EdgeConfig(width=sw, height=sh)), False, None, False]
+            live = tuple(e for e in qam_edge.EDGES if self._edge_table.resolve(e) != "none")   # un borde en «nada» es pantalla normal
+            self._edge[id(ts)] = [qam_edge.EdgeRecognizer(qam_edge.EdgeConfig(width=sw, height=sh, edges=live)), False, None, False, [0, 0]]
         return self._edge[id(ts)]
 
     def _edge_fx(self, kind: str, d: dict, pt) -> None:
@@ -1432,6 +1472,21 @@ class PadRunner:
         except Exception as e:  # noqa: BLE001 — solo estética
             self.log(f"indicador de borde: {e!r}")
 
+    def _edge_wheel(self, ts: "TouchScroll", er: list, now: float, v: int, h: int) -> tuple:
+        """Rueda que sale en este fotograma: retenida mientras el dedo pueda ser un gesto de borde y devuelta entera si resulta que era scroll."""
+        held, gesture = er[4], er[0].committed
+        if self._edge_step(ts, er, now):
+            held[0] += v
+            held[1] += h
+            return (0, 0)
+        gesture = gesture or er[0].committed
+        v, h = v + held[0], h + held[1]
+        er[4] = [0, 0]
+        if gesture and er[0].dead:   # fue un gesto (hecho o arrepentido): la app de debajo no se mueve, tampoco por inercia
+            ts.fling = (0.0, 0.0)
+            return (0, 0)
+        return (v, h)
+
     def _edge_step(self, ts: "TouchScroll", er: list, now: float) -> bool:
         """Un fotograma del táctil → reconocedor de borde. Devuelve True si hay que retener la rueda (el dedo empezó en un borde y aún no se sabe
         si es gesto o scroll). Al pasar `commit` no hay clic al soltar; al confirmarse el gesto se avisa de la acción."""
@@ -1455,7 +1510,7 @@ class PadRunner:
         for kind, d in evs:
             self._edge_fx(kind, d, pt)
             if kind == "edge.start":
-                er[1] = True
+                er[1], er[4] = True, [0, 0]
             elif kind in ("edge.cancel", "edge.swipe"):
                 er[1] = False
             if kind == "edge.commit":
@@ -1977,6 +2032,11 @@ class PadRunner:
             scan_at = 0.0
         return scan_at
 
+    def _frame_s(self) -> float:
+        """Pausa hasta el siguiente fotograma: 120 por segundo solo mientras dura la inercia fina (la pantalla de la Ally); si no, 60."""
+        gliding = self._hi is not None and any(ts.gain > 0 and ts.fling != (0.0, 0.0) for ts in self._ts.values())
+        return 1 / 120 if gliding else 1 / 60
+
     async def run(self) -> None:
         asyncio.ensure_future(self._watch())
         last = time.monotonic()
@@ -1988,7 +2048,7 @@ class PadRunner:
                     last = now - 1 / 60   # primer fotograma tras estar inactivo: no es un parón del bucle
                 scan_at = self._step(now, last, scan_at)
                 last = now
-                await asyncio.sleep(1 / 60)
+                await asyncio.sleep(self._frame_s())
             else:
                 self.restore_touch_mode()   # otra cosa delante (Steam, el panel): vuelve el modo táctil de antes
                 try:

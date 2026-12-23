@@ -24,6 +24,8 @@ class EdgeConfig:
     commit: int = 90          # recorrido a partir del cual se avisa «commit» mientras se arrastra
     max_time: float = 0.9     # s desde que se apoya el dedo
     max_skew: float = 0.6     # desvío lateral permitido respecto al recorrido (tan del ángulo)
+    scroll: int = 24          # movimiento a lo largo del borde, sin entrar, a partir del cual es scroll y no un gesto
+    edges: tuple = EDGES      # bordes con gesto; los demás son pantalla normal
     min_speed: float = 120.0  # px/s medios mínimos (descarta arrastres lentos que son otra cosa, p. ej. scroll)
 
 
@@ -34,7 +36,7 @@ def edge_at(cfg: EdgeConfig, x: float, y: float) -> list:
     if y >= cfg.height - 1 - cfg.zone: out.append("bottom")
     if x <= cfg.zone: out.append("left")
     if x >= cfg.width - 1 - cfg.zone: out.append("right")
-    return out
+    return [e for e in out if e in cfg.edges]
 
 
 def _inward(edge: str, dx: float, dy: float) -> tuple:
@@ -91,6 +93,8 @@ class EdgeRecognizer:
                     if s > d * self.cfg.max_skew + 8:
                         return self._cancel("skew")
                     self.edge = e
+                elif all(s > self.cfg.scroll and s > d for d, s in (_inward(c, dx, dy) for c in self.cands)):
+                    return self._cancel("scroll")   # va a lo largo del borde: es scroll; sin esto quedaba retenido hasta `max_time`
             if self.edge is not None:
                 d, s = _inward(self.edge, dx, dy)
                 if d < -20:

@@ -31,9 +31,9 @@ def drag(gain, dy=-300, steps=20):
 # sin ganancia (apps no medidas): los clics de siempre
 ts, out = drag(0.0)
 assert sum(v for v, _h in out) == 300 // 34, out
-# Edge a escala 1,25: 300 px de dedo → 240 unidades (= 300 px de página), en muchos pasos pequeños y hacia abajo
+# Edge a escala 1,25: 300 px de dedo menos la zona muerta (16) → 227 unidades (= 284 px de página), en muchos pasos pequeños y hacia abajo
 ts, out = drag(0.8)
-assert 238 <= sum(v for v, _h in out) <= 240, sum(v for v, _h in out)
+assert 225 <= sum(v for v, _h in out) <= 228, sum(v for v, _h in out)
 assert sum(1 for v, _h in out if v) >= 18 and max(v for v, _h in out) < 30, out
 # la inercia sigue en las mismas unidades
 ts.feed(q.EV_ABS, q.ABS_MT_TRACKING_ID, -1, 0.35)
