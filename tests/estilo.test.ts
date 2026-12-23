@@ -3,7 +3,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-const FILES = ["note", "switcherNote", "steamHome", "steamGame", "steamPages", "steamDialogs", "steamMenu", "steamBars"].map((f) => `src/${f}.ts`).concat("src/Selector.tsx");
+const FILES = ["note", "switcherNote", "tabletCss", "steamHome", "steamGame", "steamPages", "steamDialogs", "steamMenu", "steamBars"].map((f) => `src/${f}.ts`).concat("src/Selector.tsx");
 const guide = readFileSync("docs/estilo-libreta.md", "utf8").toLowerCase();
 
 describe("estilo Libreta", () => {

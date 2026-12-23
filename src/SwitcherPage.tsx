@@ -11,6 +11,8 @@ import { useOverlayPage } from "./overlayPage";
 import { backToSteam, desktopFront, loadRunning, openDesktopApp, qamEvent, runningAppsCached } from "./qamDesktop";
 import { closeSwitcherNow, isSwitcherOpen, setSwitcherExit, switcherPageReady, switcherRouteGone } from "./switcher";
 import { buildCards, initialFocus, type SwitcherCard } from "./switcherModel";
+import { tabletOn } from "./tablet";
+import { TabletDesk } from "./TabletDesk";
 import { useTap } from "./tap";
 import { AppGlyph, COLORS, Icon, ICONS2, focusRing } from "./ui";
 
@@ -39,13 +41,15 @@ export const SwitcherPage: FC = () => {
   const { hooked, pre } = useOverlayPage(stale, switcherPageReady);
   const [closing, setClosing] = useState(false);
   const [cards, setCards] = useState<SwitcherCard[]>(() => buildCards(runningAppsCached(), null));
+  const [front, setFront] = useState<string | null>(null);
+  const tablet = useRef(tabletOn()).current;   // se decide al abrir
   const lite = fxStyle() === "no";
   const closer = useRef(createCloser(closeSwitcherNow, lite ? 0 : OUT_MS, () => setClosing(true))).current;
 
   useEffect(() => {
     if (stale) return undefined;
     let on = true;
-    void Promise.all([loadRunning(true), desktopFront().catch(() => ({ key: null }))]).then(([, f]) => { if (on) setCards(buildCards(runningAppsCached(), f?.key ?? null)); });
+    void Promise.all([loadRunning(true), desktopFront().catch(() => ({ key: null }))]).then(([, f]) => { if (on) { setFront(f?.key ?? null); setCards(buildCards(runningAppsCached(), f?.key ?? null)); } });
     return () => { on = false; };
   }, [stale]);
 
@@ -57,6 +61,7 @@ export const SwitcherPage: FC = () => {
   useEffect(() => { if (!stale) return undefined; try { Navigation.NavigateBack(); } catch { /* nada */ } return undefined; }, [stale]);
   useEffect(() => { if (stale) return undefined; qamEvent("switcher.abre").catch(() => undefined); return () => { qamEvent("switcher.cierra").catch(() => undefined); }; }, [stale]);
 
+  const close = useCallback(() => { closer.request(); }, [closer]);
   const pick = useCallback((c: SwitcherCard) => {
     if (c.current) { closer.request(); return; }
     // se cambia con el overlay aún arriba (la app nueva se ve detrás) y después se cierra
@@ -67,6 +72,15 @@ export const SwitcherPage: FC = () => {
 
   if (stale) return <div />;
   const shownIn = !pre && !closing;
+  if (tablet) {
+    return (
+      <div ref={hooked} style={{ position: "fixed", inset: 0, background: "transparent" }}>
+        <Focusable onCancel={(e: CustomEvent) => { e.stopPropagation(); close(); }} onCancelActionDescription="Cerrar" flow-children="row" style={{ position: "absolute", inset: 0 }}>
+          <TabletDesk shown={shownIn} front={front} close={close} />
+        </Focusable>
+      </div>
+    );
+  }
   const note = noteSkin() && uiPrefs().apps !== false;
   return (
     <div ref={hooked} onClick={() => closer.request()} {...((note ? { "data-qsw-note": "1" } : {}) as Record<string, unknown>)}

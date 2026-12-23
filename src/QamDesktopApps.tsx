@@ -6,14 +6,17 @@ import { useEffect, useMemo, useState, type FC, type ReactNode } from "react";
 import { buildSections, pushRecent } from "./deskOrg";
 import {
   desktopRunning, desktopScan, filterApps, isRunning, isPinned, loadPins, noteFor, openDesktopApp, setPinned, sourceLabel,
-  type DesktopApp, type Pin,
+  padEdges, padTouch, type DesktopApp, type Pin,
 } from "./qamDesktop";
 import { DeskMenu } from "./QamDeskMenu";
 import { Card, Label, small } from "./QamSections";
 import { useLongPress } from "./longPress";
+import { openSwitcher } from "./switcher";
+import { TABLET_TABLE, setTablet, tabletOn } from "./tablet";
+import type { EdgeTable } from "./edgeGestures";
 import { tickEvery } from "./ticker";
 import { useDeskIcons } from "./deskIcons";
-import { AppGlyph, COLORS, Chip, ICONS2, Keep, Row, Segments, focusRing } from "./ui";
+import { AppGlyph, COLORS, Chip, ICONS2, Keep, Row, Segments, ToggleRow, focusRing } from "./ui";
 
 type Src = "all" | "flatpak" | "appimage" | "system";
 
@@ -90,6 +93,7 @@ export const QamDesktopApps: FC<{ notify: (t: string) => void; after?: () => voi
         {err && <div style={small}>{err}</div>}
         {apps !== null && !apps.length && !err && <div style={small}>No se encontraron apps de escritorio.</div>}
         {apps !== null && !!apps.length && <div style={{ ...small, fontSize: 11 }}>A abre · X (o mantener pulsado) opciones: cerrar, agregar a QAM, tamaño…</div>}
+        <TabletSwitch notify={notify} after={after} />
         {top("Abiertas", sections.open)}
         {top("Favoritas", sections.favs)}
         {top("Recientes", sections.recent)}
@@ -106,6 +110,36 @@ export const QamDesktopApps: FC<{ notify: (t: string) => void; after?: () => voi
         <Row gap={6}><Chip compact icon={ICONS2.refresh} onClick={() => { load(true); notify("Buscando apps…"); }}>Buscar de nuevo</Chip></Row>
       </Card>
     </Keep>
+  );
+};
+
+/** Modo tableta: la mesa de apps en lugar de las tarjetas, y táctil completo con los gestos de TABLET_TABLE. Al apagarlo vuelve el táctil que había. */
+const TabletSwitch: FC<{ notify: (t: string) => void; after?: () => void }> = ({ notify, after }) => {
+  const [on, setOn] = useState(tabletOn);
+  const [busy, setBusy] = useState(false);
+  const flip = async () => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      if (!on) {
+        const [t, e] = await Promise.all([padTouch(), padEdges()]);
+        await padTouch(true, true, true);
+        await padEdges(true, { ...TABLET_TABLE });
+        setTablet(true, { on: t.on, full: t.full, text: t.text, edges: e.on, table: e.table as EdgeTable });
+      } else {
+        const p = setTablet(false);
+        if (p) { await padTouch(p.on, p.full, p.text); await padEdges(p.edges, { ...p.table }); }
+      }
+      setOn(!on);
+      notify(on ? "Modo tableta: no" : "Modo tableta: desliza desde abajo para ver la mesa");
+    } catch (e) { notify(`Error: ${String(e).slice(0, 80)}`); }
+    setBusy(false);
+  };
+  return (
+    <>
+      <ToggleRow label="Modo tableta" note={on ? "Abajo: mesa · Izquierda: atrás · Derecha: app anterior · Arriba: panel" : "Las apps se manejan con el dedo, a pantalla completa"} on={on} onToggle={() => void flip()} />
+      {on && <Row gap={6}><Chip compact onClick={() => { after?.(); window.setTimeout(() => { if (!openSwitcher()) notify("No se pudo abrir la mesa"); }, 350); }}>Abrir la mesa</Chip></Row>}
+    </>
   );
 };
 
