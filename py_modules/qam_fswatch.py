@@ -3,6 +3,7 @@ mensaje `_NET_WM_STATE`, y con gamescope nadie lo contesta (así que no pasa nad
 `_NET_WM_STATE_FULLSCREEN` (lo que haría un gestor de ventanas); la autoprueba vio que así sí entra. Las funciones puras se prueban sin X."""
 import ctypes
 import ctypes.util
+import re
 import struct
 
 CLIENT_MESSAGE = 33
@@ -40,6 +41,22 @@ def popup_target(focused, ours: set, current: list):
     if focused is None or focused not in ours or current:
         return None
     return focused
+
+
+HELPER_RE = re.compile(r"xdg-desktop-portal|polkit|kdeconnect", re.I)   # ventanas de ayuda que abre otro proceso para la app que se ve
+
+
+def window_key(classes: list, known: dict, last, front, foreign) -> str | None:
+    """¿De qué app nuestra es una ventana corriente recién abierta, pasado el rato en que se vigila la app? La que ya tuvo ventanas de esa clase
+    (`known`: clave → clases). Si hay varias, la última abierta. Un selector de archivos o un permiso es de la app que se ve (`front`).
+    `foreign(clases, clave)`: la clase es de otra app conocida."""
+    cls = {c for c in classes if c}
+    if not cls:
+        return None
+    mine = [k for k, v in known.items() if cls & set(v) and not str(k).startswith("qam:") and not foreign(classes, k)]
+    if mine:
+        return last if last in mine else mine[0] if len(mine) == 1 else None
+    return front if front and any(HELPER_RE.search(c) for c in cls) else None
 
 
 def wants_fullscreen(msg, wm_state: int, fullscreen: int, currently: bool):
@@ -83,6 +100,7 @@ class FsWatch:
             raise OSError(f"no se pudo abrir la pantalla {display}")
         root = x11.XDefaultRootWindow(self.dpy)
         x11.XSelectInput(self.dpy, root, SUBSTRUCTURE_NOTIFY)
+        self._normal: list = []   # ventanas corrientes (diálogos, la de Big Picture de Hydra…) mapeadas desde la última vez
         self._mapped: list = []   # ventanas override-redirect que se han mapeado desde la última vez que se pidieron
         self.wm_state = x11.XInternAtom(self.dpy, b"_NET_WM_STATE", 0)
         self.fullscreen = x11.XInternAtom(self.dpy, b"_NET_WM_STATE_FULLSCREEN", 0)
@@ -100,13 +118,18 @@ class FsWatch:
                 out.append(m)
                 continue
             mp = parse_map_notify(buf.raw)
-            if mp is not None and mp[1]:
-                self._mapped.append(mp[0])
+            if mp is not None:
+                (self._mapped if mp[1] else self._normal).append(mp[0])
         return out
 
     def take_mapped(self) -> list:
         """Ventanas override-redirect (menús, listas, tooltips) mapeadas desde la última llamada; las entrega una sola vez."""
         out, self._mapped = self._mapped, []
+        return out
+
+    def take_normal(self) -> list:
+        """Ventanas corrientes mapeadas desde la última llamada; las entrega una sola vez."""
+        out, self._normal = self._normal, []
         return out
 
     def atom_name(self, atom: int) -> str:

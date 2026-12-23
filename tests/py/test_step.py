@@ -104,6 +104,7 @@ class FW:
     def atom_name(self, a): return f"A{a}"
     def poll(self): m, self.msgs = self.msgs, []; return m
     def take_mapped(self): return []
+    def take_normal(self): return []
 r, logs, evs = runner()
 r._x.state = {}
 r._x.wm_state = lambda w: ["_NET_WM_STATE_FULLSCREEN"] if r._x.state.get(w) else []

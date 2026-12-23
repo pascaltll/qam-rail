@@ -31,6 +31,10 @@ try:
 except ImportError:
     qam_desktop = None
 try:
+    import qam_look
+except ImportError:
+    qam_look = None
+try:
     import qam_gear
 except ImportError:
     qam_gear = None
@@ -187,6 +191,8 @@ class Plugin:
                 self._pad.kmode_fn = self._kmode
                 self._pad.gain_fn = self._scroll_gain
                 self._pad.native_fn = self._touch_native
+                self._pad.window_fn = self._on_windows
+                self._pad.own_pad_fn = self._pad_is_apps
                 self._spawn(self._pad.run())
             if qam_blackbox is not None and qam_pad is not None:
                 self._spawn(self._wd_loop())
@@ -543,7 +549,9 @@ class Plugin:
             speed = min(4.0, max(0.3, float(cfg.get("speed", 1.0))))
         except (TypeError, ValueError):
             speed = 1.0
-        return speed * per_scale / qam_desktop.clean_opts(self._desk_opts().get(key))["scale"]
+        own = self._desk_opts().get(key) or {}
+        scale = qam_desktop.clean_opts(own)["scale"] if "scale" in own else self.__dict__.get("_run_zoom", {}).get(str(key), 1.0)
+        return speed * per_scale / scale
 
     def _touch_native(self, x) -> bool:
         """¿La app de delante es un Chromium/Edge con «Toque nativo» encendido? (solo ahí está medido)."""
@@ -1752,8 +1760,10 @@ class Plugin:
         self._tag_log(f"== {key}: ventanas antes {len(before)}, clases conocidas {sorted(known)}" + (f", por PID ({path})" if path else ""))
         t_open = time.monotonic()
         first_ms = None
-        for i in range(28):
-            await asyncio.sleep(0.7)
+        i = -1
+        while i < (27 if done else 85):   # ~20 s; hasta 60 si aún no hay ventana (la primera vez, Hydra tardó 10,7 s)
+            if await self._tag_pause(0.7):
+                i += 1
             wins = await self._x_windows(prefix, display)
             alive = {w["id"] for w in wins}
             for k in [k for k in claims if k not in alive]:
@@ -1794,12 +1804,161 @@ class Plugin:
                 await self._fit_window(w["id"], str(key))
                 if qam_desktop.auto_fullscreen_key(str(key)):
                     asyncio.ensure_future(self._auto_fs(w["id"], str(key)))
-                await self._base_layer(prefix, display, key, True)
+                if i < 28 or getattr(self, "_desk_last", key) == key:   # si tardó tanto que ya se abrió otra app, no se le pone encima
+                    await self._base_layer(prefix, display, key, True)
+                self._shown_evt(key).set()
             if done and i % 5 == 4 and getattr(self, "_desk_last", key) == key:
                 await self._base_layer(prefix, display, key, True)  # Steam puede reescribir la lista: se vuelve a poner delante
         if not done:   # vigilante: la app se lanzó pero en ~20 s no apareció ninguna ventana que marcar
             self._tl("app.sin_ventana", app=str(key)[:30], segundos=round(time.monotonic() - t_open), ventanas=len(wins))
             self._tag_log(f"  !! {key}: no apareció ninguna ventana en {round(time.monotonic() - t_open)} s")
+
+    async def _tag_pause(self, secs: float) -> bool:
+        """Espera `secs`, o menos si se abre una ventana nueva (avisa `_on_windows`). True si pasó el tiempo entero."""
+        waits = self.__dict__.setdefault("_tag_waits", set())
+        fut = asyncio.get_running_loop().create_future()
+        waits.add(fut)
+        nap = asyncio.ensure_future(asyncio.sleep(secs))
+        try:
+            await asyncio.wait({fut, nap}, return_when=asyncio.FIRST_COMPLETED)
+            return not fut.done()
+        finally:
+            waits.discard(fut)
+            nap.cancel()
+
+    def _shown_evt(self, key: str) -> asyncio.Event:
+        return self.__dict__.setdefault("_shown_evts", {}).setdefault(str(key), asyncio.Event())
+
+    async def desktop_shown(self, key: str, secs: float = 20) -> dict:
+        """Espera a que la app recién abierta tenga su ventana lista para verse (la mesa se queda tapando hasta entonces)."""
+        try:
+            await asyncio.wait_for(self._shown_evt(key).wait(), min(60.0, max(0.1, float(secs))))
+            return {"ok": True}
+        except asyncio.TimeoutError:
+            return {"ok": False}
+
+    def _on_windows(self, wids: list) -> None:
+        """Ventanas corrientes recién abiertas en X: se reparten a sus apps en el momento. Las de una app recién lanzada las recoge su vigilante, al
+        que se despierta; las que llegan después (el Big Picture de Hydra, un diálogo) antes se quedaban sin `STEAM_GAME` y gamescope no las enseñaba."""
+        for fut in list(self.__dict__.get("_tag_waits", ())):
+            if not fut.done():
+                fut.set_result(None)
+        x = getattr(self._pad, "_x", None)
+        if x is None or qam_desktop is None:
+            return
+        import qam_fswatch
+        for wid in wids:
+            try:
+                if hex(wid) in self._claims or x.cardinals("STEAM_GAME", wid):
+                    continue
+                front = self._front_wid(x)
+                classes = x.wm_class(wid)
+                others = self._other_keys()
+                key = qam_fswatch.window_key(classes, self._desk_classes, getattr(self, "_desk_last", None), self._front_key(front) if front else None,
+                                             lambda c, k: qam_desktop.class_owner(c, k, others) == "other")
+                if not key:
+                    continue
+                ok = x.set_cardinal(wid, "STEAM_GAME", qam_desktop.app_gameid(key))
+                self._claims[hex(wid)] = key
+                g = x.geometry(wid)
+                full = bool(g and min(g) >= 200 and g != x.screen_size() and not x.is_dialog(wid) and not qam_desktop.is_browser_key(key))
+                if full:
+                    x.resize(wid, *x.screen_size())
+                x.flush()
+                self._tag_log(f"  {hex(wid)} {classes} {g}: ventana nueva de {key} → {'marcada' if ok else 'falló'}{', a pantalla completa' if full else ''}")
+                self._tl("app.ventana_nueva", app=str(key)[:30], ok=bool(ok))
+            except Exception as e:  # noqa: BLE001 — nunca debe parar el mando
+                self._tag_log(f"  {hex(wid)}: ventana nueva sin repartir ({e!r})")
+
+    def _pad_is_apps(self, x) -> bool:
+        """El Big Picture de Hydra (ventana a pantalla completa) lee el mando él solo; su ventana normal, no."""
+        wid = self._front_wid(x)
+        return bool(wid and any("hydralauncher" in c.lower() for c in x.wm_class(wid)) and "_NET_WM_STATE_FULLSCREEN" in x.wm_state(wid))
+
+    # ---- Aspecto de las apps: oscuro como el panel y zoom del modo tableta ----
+    def _look(self) -> dict:
+        try:
+            with open(_path("desktop-look.json"), encoding="utf-8") as fh:
+                return qam_look.clean(json.load(fh))
+        except (OSError, ValueError):
+            return qam_look.clean(None)
+
+    async def desktop_look(self, follow=None, qam_dark=None, zoom=None, tablet=None) -> dict:
+        """Lee o cambia el aspecto con el que se abren las apps. Vale para la próxima vez que se abra cada una."""
+        if qam_look is None:
+            return {"ok": False}
+        cur = self._look()
+        new = qam_look.clean({**cur, **{k: v for k, v in (("follow", follow), ("qam_dark", qam_dark), ("zoom", zoom), ("tablet", tablet)) if v is not None}})
+        if new != cur:
+            try:
+                with open(_path("desktop-look.json"), "w", encoding="utf-8") as fh:
+                    json.dump(new, fh)
+            except OSError as e:
+                return {"ok": False, "error": str(e)[:100], **cur}
+        return {"ok": True, **new}
+
+    def _dress(self, key: str, pl: dict) -> dict:
+        """Pone el aspecto en la orden de lanzamiento; devuelve las variables. Si algo falla, la app se abre como siempre."""
+        if qam_look is None:
+            return {}
+        try:
+            look, home, src = self._look(), _home(), pl.get("source", "")
+            chromium = pl.get("browser") == "chromium" or qam_look.is_electron(pl["argv"], src, key, home, qam_desktop.appimage_of(pl["argv"]))
+            own = "scale" in (self._desk_opts().get(str(key)) or {})
+            pl["argv"], env = qam_look.apply(pl["argv"], look, src, chromium, qam_look.flatpak_runtime(key, home) if src == "flatpak" else "",
+                                             firefox=pl.get("browser") == "firefox", own_scale=own)
+            self.__dict__.setdefault("_run_zoom", {})[str(key)] = 1.0 if own else qam_look.zoom_of(look)
+            if qam_look.is_dark(look) and src == "system" and qam_look.KDECONNECT_RE.match(str(key)):
+                pl["argv"] = self._dark_kde(pl["argv"], home)
+                env.pop("QT_QPA_PLATFORMTHEME", None)
+            self._tag_log(f"  aspecto: {'oscuro' if qam_look.is_dark(look) else 'el suyo'}, zoom {'propio' if own else qam_look.zoom_of(look)}{', Chromium' if chromium else ''}")
+            return env
+        except Exception as e:  # noqa: BLE001
+            self._tag_log(f"  aspecto: sin aplicar ({e!r})")
+            return {}
+
+    @staticmethod
+    def _dark_kde(argv: list, home: str) -> list:
+        import shutil
+        bw, dst, src = shutil.which("bwrap"), _path("kdeglobals-oscuro"), os.path.join(home, ".config/kdeglobals")
+        if not bw or not os.path.isfile(src) or not os.path.isfile(qam_look.BREEZE_DARK):
+            return argv
+        with open(src, encoding="utf-8") as a, open(qam_look.BREEZE_DARK, encoding="utf-8") as b:
+            text = qam_look.dark_kdeglobals(a.read(), b.read())
+        with open(dst, "w", encoding="utf-8") as fh:
+            fh.write(text)
+        os.chmod(dst, 0o644)
+        return qam_look.wrap_kdeglobals(argv, dst, home, bw)
+
+    async def _kdeconnect_ready(self, prefix: list, display: str) -> None:
+        """Arranca el servicio de KDE Connect si no está. En Modo Juego lo activa D-Bus sin DISPLAY y se cierra con error una y otra vez: la app se
+        queda sin dispositivos (23-12, `could not connect to display`). Sigue en marcha al cerrar la app, que es lo que espera el celular."""
+        import shutil
+        exe = shutil.which("kdeconnectd")
+        if not exe:
+            return
+
+        async def run(*cmd):
+            proc = await asyncio.create_subprocess_exec(*prefix, *cmd, env=self._user_env(), stdin=asyncio.subprocess.DEVNULL,
+                                                        stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.DEVNULL)
+            out, _ = await asyncio.wait_for(proc.communicate(), 5)
+            return out.decode("utf-8", "replace")
+
+        async def up():
+            bus = "org.freedesktop.DBus"
+            return "true" in await run("busctl", "--user", "call", bus, "/org/freedesktop/DBus", bus, "NameHasOwner", "s", "org.kde.kdeconnect")
+        try:
+            if await up():
+                return
+            await run("systemd-run", "--user", "--collect", "--quiet", "--unit=qam-kdeconnectd", f"--setenv=DISPLAY={display}", "--", exe)
+            for _ in range(20):
+                if await up():
+                    self._tag_log("  KDE Connect: servicio en marcha")
+                    return
+                await asyncio.sleep(0.1)
+            self._tag_log("  KDE Connect: el servicio no contesta")
+        except (OSError, asyncio.TimeoutError) as e:
+            self._tag_log(f"  KDE Connect: servicio sin arrancar ({e!r})")
 
     async def _auto_fs(self, wid, key: str) -> None:
         """Una vez por ventana nueva: espera a que la app cargue y le manda su tecla de pantalla completa (Stremio: F11). Sin verificar en el equipo."""
@@ -1904,6 +2063,8 @@ class Plugin:
         """La animación de volver a la app (la ventana crece del 78 % al 100 %) está APAGADA por defecto desde dev.118: redimensionar Firefox/Edge
         en cada paso les hace recomponer la página (se notaba como tirón), ya provocó una caída de Steam (dev.35) y dejó a Chromium encogido (dev.4x).
         Quien la encendió a mano con el interruptor la conserva."""
+        if qam_look is not None and self._look()["tablet"]:   # la mesa ya anima abrir y minimizar sin tocar el tamaño de la app
+            return False
         try:
             with open(_path("desktop-anim.json"), encoding="utf-8") as fh:
                 return bool(json.load(fh).get("on", False))
@@ -2296,6 +2457,8 @@ class Plugin:
             return None
         try:
             w, h = x.screen_size()
+            front = self._front_wid(x) if hasattr(x, "cardinals") else None
+            wids = [front] if front in wids else wids   # las demás apps abiertas no se ven: redimensionarlas solo les daba trabajo
             first = qam_pad.grow_steps(w, h)[0]
             for wid in wids:
                 x.resize(wid, *first)
@@ -2465,6 +2628,8 @@ class Plugin:
         prefix, seen = await self._user_session()
         display = seen.get("DISPLAY") or ":0"
         self._xauth = seen.get("XAUTHORITY") or None
+        if qam_look is not None and qam_look.KDECONNECT_RE.match(str(key)):
+            await self._kdeconnect_ready(prefix, display)
         if str(key) == getattr(qam_gear, "KEY", None):
             pl["argv"] = self._gear_ready(pl["argv"], display)
         before = {w["id"] for w in await self._x_windows(prefix, display)}
@@ -2480,7 +2645,9 @@ class Plugin:
             self._tag_log(f"== {key}: en marcha sin ventanas; se vuelve a lanzar")
             if (await self._systemctl_user("is-active", "--quiet", unit + ".service"))[0] == 0:
                 unit += "-fwd"
-        sets = []
+        self._shown_evt(key).clear()
+        look_env = await asyncio.to_thread(self._dress, str(key), pl)
+        sets = [f"--setenv={k}={v}" for k, v in look_env.items()]
         if "DISPLAY" not in seen:
             sets.append("--setenv=DISPLAY=:0")
         cwd = pl["dir"] if os.path.isdir(pl["dir"]) else _home()
@@ -2492,9 +2659,11 @@ class Plugin:
         except OSError as e:
             return {"ok": False, "error": str(e)[:120]}
         self._spawn(self._desk_tag(key, prefix, display, before))
-        try:
-            await asyncio.wait_for(proc.wait(), 1.5)
-        except asyncio.TimeoutError:
+        ends = [asyncio.ensure_future(proc.wait()), asyncio.ensure_future(self._shown_evt(key).wait())]
+        await asyncio.wait(ends, timeout=1.5, return_when=asyncio.FIRST_COMPLETED)   # con su ventana ya puesta no hay nada más que esperar
+        for f in ends:
+            f.cancel()
+        if proc.returncode is None:
             try:
                 proc.kill()  # el cliente de systemd-run; la app sigue en su unidad
             except ProcessLookupError:

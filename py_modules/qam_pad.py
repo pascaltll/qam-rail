@@ -384,23 +384,35 @@ class XOut:
         self.x11.XFree(data)
         return vals
 
+    def wm_class(self, wid: int) -> list:
+        """Las dos palabras de WM_CLASS de una ventana ([] si no tiene)."""
+        return [c for c in self._text(wid, "WM_CLASS").split("\0") if c]
+
+    def is_dialog(self, wid: int) -> bool:
+        """Ventana de diálogo: lo dice su tipo o depende de otra."""
+        kind = self.x11.XInternAtom(self.dpy, b"_NET_WM_WINDOW_TYPE", 0)
+        dlg = self.x11.XInternAtom(self.dpy, b"_NET_WM_WINDOW_TYPE_DIALOG", 0)
+        tr = ctypes.c_ulong()
+        self.x11.XGetTransientForHint.argtypes = [ctypes.c_void_p, ctypes.c_ulong, ctypes.POINTER(ctypes.c_ulong)]
+        return dlg in self._atoms(wid, kind) or bool(self.x11.XGetTransientForHint(self.dpy, int(wid), ctypes.byref(tr)) and tr.value)
+
+    def _text(self, wid: int, name: str) -> str:
+        """Propiedad de texto de una ventana, entera ('' si no la tiene)."""
+        atom = self.x11.XInternAtom(self.dpy, name.encode(), 1)
+        if not atom:
+            return ""
+        typ, fmt, n, after = ctypes.c_ulong(), ctypes.c_int(), ctypes.c_ulong(), ctypes.c_ulong()
+        data = ctypes.c_void_p()
+        rc = self.x11.XGetWindowProperty(self.dpy, int(wid), atom, 0, 256, 0, 0, ctypes.byref(typ), ctypes.byref(fmt), ctypes.byref(n),
+                                         ctypes.byref(after), ctypes.byref(data))
+        out = ctypes.string_at(data.value, n.value).decode("utf-8", "replace") if rc == 0 and data.value and fmt.value == 8 else ""
+        if data.value:
+            self.x11.XFree(data)
+        return out
+
     def window_title(self, wid: int) -> str:
         """Título de una ventana (_NET_WM_NAME, o WM_NAME): sirve para saber en qué página está un navegador sin mirar la pantalla. '' si no hay."""
-        for name in ("_NET_WM_NAME", "WM_NAME"):
-            atom = self.x11.XInternAtom(self.dpy, name.encode(), 1)
-            if not atom:
-                continue
-            typ, fmt, n, after = ctypes.c_ulong(), ctypes.c_int(), ctypes.c_ulong(), ctypes.c_ulong()
-            data = ctypes.c_void_p()
-            rc = self.x11.XGetWindowProperty(self.dpy, int(wid), atom, 0, 256, 0, 0, ctypes.byref(typ), ctypes.byref(fmt), ctypes.byref(n),
-                                             ctypes.byref(after), ctypes.byref(data))
-            if rc == 0 and data.value and fmt.value == 8 and n.value:
-                raw = ctypes.string_at(data.value, n.value)
-                self.x11.XFree(data)
-                return raw.decode("utf-8", "replace")
-            if data.value:
-                self.x11.XFree(data)
-        return ""
+        return self._text(wid, "_NET_WM_NAME") or self._text(wid, "WM_NAME")
 
     def pointer(self) -> tuple | None:
         """Posición (x, y) del puntero en pantalla, o None si no se pudo leer."""
@@ -1161,6 +1173,9 @@ class PadRunner:
         self.kmode_fn = None        # () → (mod_mode, char_mode) guardados por la autoprueba, o None
         self.gain_fn = None         # (x) → unidades de rueda fina por píxel de dedo para la app de delante; 0 = clics de siempre
         self._hi: HiWheel | None = None
+        self.window_fn = None       # (ventanas corrientes recién abiertas) → None
+        self.own_pad_fn = None      # (x) → True si la app de delante lee el mando ella sola (Big Picture de Hydra)
+        self._own_pad = False
         self.native_fn = None       # (x) → True si la app de delante recibe el toque real (QAM no agarra la pantalla)
         self._native = False
         self._native_prev = 1       # modo táctil de gamescope que había antes de pasar a nativo
@@ -1702,7 +1717,18 @@ class PadRunner:
         except Exception:  # noqa: BLE001
             pass
 
+    def _set_own_pad(self, own: bool) -> None:
+        """La app de delante lee el mando: dejamos de hacerlo de ratón (si no, cada botón actuaría dos veces). Steam+A, Steam+Y y el táctil siguen."""
+        if own == self._own_pad:
+            return
+        if own:
+            self._apply_acts(self.mapper.reset())   # nada queda pulsado
+        self._own_pad = own
+        self.log("mando: lo lleva la app de delante" if own else "mando: vuelve a hacer de ratón")
+
     def _apply_acts(self, acts: list) -> None:
+        if self._own_pad:
+            return
         for a in acts:
             try:
                 apply_action(self._x, a)
@@ -1820,6 +1846,10 @@ class PadRunner:
                     self._x.close()
                     self._x = None
                 self.log(f"mando: error al comprobar el primer plano: {e}")
+            try:
+                self._set_own_pad(bool(on and self.own_pad_fn is not None and self.own_pad_fn(self._x)))
+            except Exception as e:  # noqa: BLE001
+                self.log(f"mando: no se sabe si la app lo lee: {e!r}")
             if on != self.is_active:
                 self.log(f"mando: {'activo' if on else 'inactivo'}")
                 self.event("pad.activo" if on else "pad.inactivo")
@@ -1920,6 +1950,8 @@ class PadRunner:
         """Mando y táctil → X en este fotograma. Devuelve True si hay que buscar el táctil ya (el panel o el teclado se acaban de cerrar)."""
         rescan = False
         acts, dx, dy, wv, wh = self.mapper.tick(now - last, now)
+        if self._own_pad:
+            acts, dx, dy, wv, wh = [], 0, 0, 0, 0
         try:
             for a in acts:
                 apply_action(self._x, a)
@@ -1966,6 +1998,9 @@ class PadRunner:
                 return
         import qam_fswatch
         msgs = self._fsw.poll()
+        fresh = self._fsw.take_normal()
+        if fresh and self.window_fn is not None:
+            self.window_fn(fresh)
         self._tag_popups(qam_fswatch)
         for msg in msgs:
             win = msg[0]
