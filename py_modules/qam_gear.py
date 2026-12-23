@@ -1,5 +1,6 @@
 """Abrir apps desde Gear Lever en Game Mode. Gear Lever abre un AppImage con `flatpak-spawn --host gtk-launch X.desktop`, y eso corre en el entorno de
 `flatpak-session-helper`, que en Game Mode no tiene DISPLAY («cannot open display»). Además, aunque se abriera, gamescope no enseña una ventana sin STEAM_GAME.
+Si el AppImage no está integrado, Gear Lever ejecuta su ruta tal cual, con el mismo problema.
 Aquí: un `flatpak-spawn` propio, solo para la copia de Gear Lever que abre QAM Rail, que deja el pedido en un archivo; el plugin lo recoge y abre la app
 por el camino de siempre (`desktop_run`: DISPLAY, etiqueta y capa base). Si nadie recoge el pedido en 2 s, la abre él mismo con DISPLAY."""
 import os
@@ -14,8 +15,13 @@ real="${QAM_GEAR_REAL:-/usr/bin/flatpak-spawn}"
 dir="$(dirname "$0")"
 [ "$1" = --host ] || exec "$real" "$@"
 shift
-if [ "$1" = gtk-launch ] && [ $# -eq 2 ]; then
-  printf '%s\\n' "$2" > "$dir/pedido.tmp" && mv -f "$dir/pedido.tmp" "$dir/pedido"
+abrir=
+case "$1" in
+  gtk-launch) [ $# -eq 2 ] && abrir=1 ;;
+  /*) abrir=1 ;;
+esac
+if [ -n "$abrir" ]; then
+  printf '%s\\n' "$@" > "$dir/pedido.tmp" && mv -f "$dir/pedido.tmp" "$dir/pedido"
   n=0
   while [ $n -lt 20 ]; do
     [ -e "$dir/pedido" ] || exit 0
@@ -46,16 +52,18 @@ def wrap(argv: list, folder: str, display: str) -> list:
     return [*argv[:2], f"--env=PATH={folder}:/app/bin:/usr/bin", f"--env=QAM_GEAR_DISPLAY={display}", *argv[2:]]
 
 
-def asked(folder: str) -> str | None:
-    """Nombre del `.desktop` pedido, o None. Solo un nombre de archivo: nada de rutas."""
+def asked(folder: str) -> list | None:
+    """Lo que pide abrir Gear Lever, o None: ["gtk-launch", "X.desktop"] (integrado) o ["/ruta/x.AppImage", opciones…] (sin integrar)."""
     try:
         with open(os.path.join(folder, ASK), encoding="utf-8") as fh:
-            name = fh.read(300).strip()
+            args = fh.read(8000).rstrip("\n").split("\n")
     except (OSError, UnicodeDecodeError):
         return None
-    if not name.endswith(".desktop"):
-        name += ".desktop"
-    return name if re.fullmatch(r"[^/\0\n]{1,200}\.desktop", name) and not name.startswith(".") else None
+    if args[0] == "gtk-launch" and len(args) == 2:
+        name = args[1] if args[1].endswith(".desktop") else args[1] + ".desktop"
+        # Solo un nombre de archivo: nada de rutas.
+        return ["gtk-launch", name] if re.fullmatch(r"[^/\0\n]{1,200}\.desktop", name) and not name.startswith(".") else None
+    return args if os.path.isabs(args[0]) and len(args) <= 40 else None
 
 
 def drop(folder: str) -> None:

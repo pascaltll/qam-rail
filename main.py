@@ -195,6 +195,8 @@ class Plugin:
                 self._spawn(self._dblqam_loop())
             if qam_modo is not None and (qam_channel is None or _active() == _me()):
                 self._spawn(self._modo_loop())
+            if qam_gear is not None and os.path.isdir(_path("gear-bin")):   # Gear Lever pudo quedarse abierto mientras se recargaba el plugin
+                self._gear_listen(_path("gear-bin"))
         except Exception as exc:  # noqa: BLE001
             decky.logger.error(f"mando: {exc}")
         try:  # enlace con apps (Forgeinator): solo la copia activa abre el socket
@@ -1296,9 +1298,12 @@ class Plugin:
         have = {a.get("key") for a in apps}
         return apps + [a for k, a in getattr(self, "_gear_apps", {}).items() if k not in have]
 
-    def _gear_app(self, name: str) -> dict | None:
-        """Ficha del `.desktop` que pide Gear Lever (los deja en ~/.local/share/applications)."""
-        path = os.path.join(_home(), ".local", "share", "applications", name)
+    def _gear_app(self, args: list) -> dict | None:
+        """Ficha de lo que pide Gear Lever: un `.desktop` de ~/.local/share/applications (integrado) o la ruta de un AppImage (sin integrar)."""
+        if args[0] != "gtk-launch":
+            path = qam_desktop.appimage_of(args)
+            return {**qam_desktop.entry_from_appimage(path), "exec": args} if path and os.path.isfile(path) else None
+        path = os.path.join(_home(), ".local", "share", "applications", args[1])
         try:
             with open(path, encoding="utf-8") as fh:
                 return qam_desktop.entry_from_desktop(path, fh.read(qam_desktop.MAX_DESKTOP_BYTES), _home())[0]
@@ -1308,28 +1313,37 @@ class Plugin:
     async def _gear_step(self, folder: str) -> str | None:
         """Atiende un pedido de Gear Lever, si lo hay: abre esa app como si se tocara en el panel. Devuelve su clave. Uno que no entendemos se deja
         ahí: a los 2 s lo abre el propio `flatpak-spawn` de Gear Lever."""
-        name = qam_gear.asked(folder)
-        app = self._gear_app(name) if name else None
+        args = qam_gear.asked(folder)
+        app = self._gear_app(args) if args else None
         if not app:
             return None
         qam_gear.drop(folder)
         key = str(app["key"])
         self.__dict__.setdefault("_gear_apps", {})[key] = app
         r = await self.desktop_run(key)
-        self._tag_log(f"Gear Lever pide {name}: {'abierta' if r.get('ok') else r.get('error')}")
+        self._tag_log(f"Gear Lever pide {os.path.basename(args[-1] if args[0] == 'gtk-launch' else args[0])}: {'abierta' if r.get('ok') else r.get('error')}")
         return key
 
     async def _gear_loop(self, folder: str) -> None:
-        """Mientras Gear Lever tenga ventana mira 4 veces por segundo si pide abrir algo. Se apaga 30 s después de cerrarse."""
+        """Mientras Gear Lever siga abierto mira 4 veces por segundo si pide abrir algo. Se apaga a los 30 s de cerrarse."""
         seen = time.monotonic()
-        while time.monotonic() - seen < 30:
+        while True:
             await asyncio.sleep(0.25)
             try:
                 if qam_gear.KEY in self._claims.values():
                     seen = time.monotonic()
+                elif time.monotonic() - seen >= 30:   # sin ventana anotada (tras recargar el plugin se pierde la nota): manda si sigue en marcha
+                    if qam_gear.KEY not in await self._flatpak_running():
+                        return
+                    seen = time.monotonic()
                 await self._gear_step(folder)
             except Exception as e:  # noqa: BLE001 — un pedido malo no debe dejar sordo a Gear Lever
                 self._tag_log(f"Gear Lever: {str(e)[:120]}")
+
+    def _gear_listen(self, folder: str) -> None:
+        t = getattr(self, "_gear_t", None)
+        if t is None or t.done():
+            self._gear_t = asyncio.ensure_future(self._gear_loop(folder))
 
     def _gear_ready(self, argv: list, display: str) -> list:
         """Prepara Gear Lever para que sus «Abrir» funcionen en Game Mode; devuelve la orden con la que lanzarlo."""
@@ -1339,9 +1353,7 @@ class Plugin:
         except OSError as e:
             self._tag_log(f"Gear Lever: sin preparar ({e})")
             return argv
-        t = getattr(self, "_gear_t", None)
-        if t is None or t.done():
-            t = self._gear_t = asyncio.ensure_future(self._gear_loop(folder))
+        self._gear_listen(folder)
         return qam_gear.wrap(argv, folder, display)
 
     async def desktop_plan(self, key: str) -> dict:

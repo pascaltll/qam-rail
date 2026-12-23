@@ -33,6 +33,7 @@ def test_shim():
     f = g.install(os.path.join(tmp, "bin con espacio"))
     assert spawn(f, "--host", "which", "gtk-launch") == "--host --env=DISPLAY=:0 which gtk-launch"
     assert spawn(f, "--otra", "x") == "--otra x"
+    assert spawn(f, "--host", "/x/a b.AppImage", "--uno") == "--host --env=DISPLAY=:0 /x/a b.AppImage --uno"
     # nadie recoge el pedido: a los 2 s lo abre él, con DISPLAY
     assert spawn(f, "--host", "gtk-launch", "hydra.desktop") == "--host --env=DISPLAY=:0 gtk-launch hydra.desktop"
     assert g.asked(f) is None
@@ -47,12 +48,12 @@ def test_shim():
     t = threading.Thread(target=plugin); t.start()
     assert spawn(f, "--host", "gtk-launch", "hydra.desktop") == ""
     t.join()
-    assert got == ["hydra.desktop"]
+    assert got == [["gtk-launch", "hydra.desktop"]]
 
 
 def test_asked_solo_nombres():
     f = g.install(os.path.join(tmp, "b2"))
-    for bad in ("../../x.desktop", "/etc/x.desktop", "", ".x.desktop"):
+    for bad in ("gtk-launch\n../../x.desktop", "gtk-launch\n/etc/x.desktop", "", "gtk-launch\n.x.desktop", "x.desktop", "rm\n-rf"):
         with open(os.path.join(f, g.ASK), "w") as fh:
             fh.write(bad)
         assert g.asked(f) is None, bad
@@ -85,14 +86,21 @@ def test_pedido_abre_por_el_camino_del_panel():
     f = g.install(os.path.join(tmp, "b3"))
     def ask(name):
         with open(os.path.join(f, g.ASK), "w") as fh:
-            fh.write(name + "\n")
+            fh.write("gtk-launch\n" + name + "\n" if name.endswith(".desktop") else name + "\n")
     async def go():
         assert await p._gear_step(f) is None and not opened
         ask("hydra.desktop")
         assert await p._gear_step(f) == "hydra" and opened == [("hydra", "Hydra")]
         assert g.asked(f) is None
         ask("noexiste.desktop")                  # no se entiende: se deja para el respaldo del flatpak-spawn
-        assert await p._gear_step(f) is None and g.asked(f) == "noexiste.desktop"
+        assert await p._gear_step(f) is None and g.asked(f) == ["gtk-launch", "noexiste.desktop"]
+        # sin integrar: Gear Lever ejecuta la ruta
+        ai = os.path.join(tmp, "Suelta 1.AppImage"); open(ai, "w").close()
+        ask(ai + "\n--no-sandbox")
+        k = await p._gear_step(f)
+        assert opened[-1][0] == k and k.startswith("ai-") and p._gear_apps[k]["exec"] == [ai, "--no-sandbox"]
+        ask("/usr/bin/true")                      # no es un AppImage: no se toca
+        assert await p._gear_step(f) is None
     asyncio.run(go())
 
 
